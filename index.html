@@ -10729,6 +10729,13 @@ const MPS_REGISTRAR=(()=>{
     'html[data-theme="dark"] #imws .btn{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.14)}',
     '#imws .btn.pri{color:var(--text,#13272b)!important;border-color:rgba(47,158,95,.55);font-weight:600}',
     'html[data-theme="dark"] #imws .btn.pri,html[data-theme="dark"] #imws .btn.pri:is(:hover,:focus-visible){color:#eef3f4!important;border-color:rgba(92,255,157,.45);box-shadow:inset 0 0 0 1px rgba(92,255,157,.10)}',
+    /* retro buttons: square corners, monospace, the green accent edge on every button */
+    '#imws .btn{border-radius:6px!important;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace!important;letter-spacing:.03em;border:1px solid rgba(47,158,95,.5)!important;transition:border-color .15s,box-shadow .15s,color .15s}',
+    '#imws .btn:hover,#imws .btn:focus-visible{border-color:#2f9e5f!important;box-shadow:0 0 0 1px rgba(47,158,95,.25),0 0 10px rgba(92,255,157,.18)}',
+    'html[data-theme="dark"] #imws .btn{border-color:rgba(92,255,157,.38)!important}',
+    'html[data-theme="dark"] #imws .btn:hover,html[data-theme="dark"] #imws .btn:focus-visible{border-color:#5cff9d!important;color:#5cff9d;box-shadow:0 0 0 1px rgba(92,255,157,.2),0 0 12px rgba(92,255,157,.22)}',
+    'html[data-theme="dark"] #imws .btn.pri{border-color:rgba(92,255,157,.7)!important;background:rgba(92,255,157,.07)!important}',
+    '#imws .btn:disabled{border-color:rgba(127,140,150,.3)!important;box-shadow:none!important}',
     '#imws .btn:hover{background:rgba(255,255,255,.85)}',
     'html[data-theme="dark"] #imws .btn:hover{background:rgba(255,255,255,.12)}',
     '#imws summary{font-size:14px;font-weight:550;letter-spacing:.01em}',
