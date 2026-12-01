@@ -14691,8 +14691,8 @@ const MPS_REGISTRAR=(()=>{
   // ================= v20: legible slider tabs, divided sections inside sliders, one progress line on each card tab =================
   try{
     const st=elem('style');st.textContent=[
-      '.mps-rail-tab,.mps-pv-tab,.mps-insp-tab,.mps-activity-tab{font:800 12px ui-monospace,Menlo,Consolas,monospace!important;letter-spacing:.22em!important;color:#7dffb1!important;padding:16px 8px!important;transform:none!important;text-shadow:0 0 6px rgba(92,255,157,.45)}',
-      '.mps-activity-tab{transform:translateY(-50%)!important}',
+      '.mps-rail-tab,.mps-pv-tab,.mps-insp-tab,.mps-activity-tab{font:800 12px ui-monospace,Menlo,Consolas,monospace!important;letter-spacing:.22em!important;color:#7dffb1!important;padding:16px 8px!important;transform:rotate(180deg)!important;text-shadow:0 0 6px rgba(92,255,157,.45)}',
+      '.mps-activity-tab{transform:translateY(-50%) rotate(180deg)!important}',
       // sections inside sliders: tinted blocks with space between them; the slider scrolls when needed
       '.mps-rail-in,.mps-pv-in,.mps-insp-inner,.mps-activity-body{overflow:auto}',
       '.mps-rail-sec,.mps-pv-in>*,.mps-insp-inner .mps-tb-grp,.mps-activity-body>.mps-jobs,.mps-activity-body>.mps-record{background:color-mix(in srgb,#2f9e5f 6%,transparent);border:1px solid rgba(47,158,95,.16);border-radius:12px;padding:10px!important;margin:0 0 8px!important}',
