@@ -9988,7 +9988,7 @@ const MPS_REGISTRAR=(()=>{
   }
   const root=document.documentElement, box=document.getElementById('im_box');if(!box)return;
   const ui=document.createElement('section');ui.id='heif_zarr_panel';
-  ui.innerHTML='<div role="status" class="cnote hz-status" data-hz="status"></div><div data-hz="work" hidden><div class="hz-inspect-title" data-hz="inspecttitle" role="heading" aria-level="3">Inspect image</div><div class="hz-controls"><button class="btn sm" data-hz="fit" type="button">Fit whole image</button><button class="btn sm hmip-color-toggle" data-hz="color" type="button" aria-pressed="false">Color channels</button><button class="btn sm" data-hz="out" aria-label="Zoom out" type="button">−</button><button class="btn sm" data-hz="in" aria-label="Zoom in" type="button">+</button><label>Channels <select data-hz="channels"></select></label><label data-hz="blackwrap" hidden>Black <input type="number" step="any" data-hz="black"></label><label data-hz="whitewrap" hidden>White <input type="number" step="any" data-hz="white"></label><label data-hz="zwrap" hidden>Z plane <input type="number" min="1" step="1" data-hz="z" value="1"></label><input type="range" min="1" step="1" data-hz="zslide" aria-label="Browse Z planes" value="1" hidden><label data-hz="twrap" hidden>Time <input type="number" min="1" step="1" data-hz="t" value="1"></label><button class="btn sm" data-hz="close" type="button">Close inspector</button></div><canvas aria-label="OME-Zarr mosaic. Drag to pan, use the buttons to zoom."></canvas><div class="cnote" data-hz="info"></div><div data-hz="signal" class="hsignal"></div></div>';
+  ui.innerHTML='<div role="status" class="cnote hz-status" data-hz="status"></div><div data-hz="work" hidden><div class="hz-inspect-title" data-hz="inspecttitle" role="heading" aria-level="3">Inspector</div><div class="hz-controls"><button class="btn sm" data-hz="fit" type="button">Fit whole image</button><button class="btn sm hmip-color-toggle" data-hz="color" type="button" aria-pressed="false">Color channels</button><button class="btn sm" data-hz="out" aria-label="Zoom out" type="button">−</button><button class="btn sm" data-hz="in" aria-label="Zoom in" type="button">+</button><label>Channels <select data-hz="channels"></select></label><label data-hz="blackwrap" hidden>Black <input type="number" step="any" data-hz="black"></label><label data-hz="whitewrap" hidden>White <input type="number" step="any" data-hz="white"></label><label data-hz="zwrap" hidden>Z plane <input type="number" min="1" step="1" data-hz="z" value="1"></label><input type="range" min="1" step="1" data-hz="zslide" aria-label="Browse Z planes" value="1" hidden><label data-hz="twrap" hidden>Time <input type="number" min="1" step="1" data-hz="t" value="1"></label><button class="btn sm" data-hz="close" type="button">Close inspector</button></div><canvas aria-label="OME-Zarr mosaic. Drag to pan, use the buttons to zoom."></canvas><div class="cnote" data-hz="info"></div><div data-hz="signal" class="hsignal"></div></div>';
   box.insertBefore(ui,box.firstChild);
   let importSurface=null, notifyAnalysis=()=>{},analysisCopying=false;
   const q=id=>ui.querySelector('[data-hz="'+id+'"]'), cv=ui.querySelector('canvas'), g=cv.getContext('2d');
@@ -10080,7 +10080,7 @@ const MPS_REGISTRAR=(()=>{
   function presentAtView(v){if(!ds||!v||v.z<=1)return;if(!cv.width||cv.clientWidth<40){pendingView={...v};return;}pendingView=null;const fk=Math.min(cv.width/ds.W,cv.height/ds.H);matrix.k=fk*v.z;matrix.ox=cv.width/2-v.cx*ds.W*matrix.k;matrix.oy=cv.height/2-v.cy*ds.H*matrix.k;bounds();queue();}
   function present(d,channel=null,display=d,stackRow=null){
     ++loadId;++jobId;++autoStamp;planeRow=stackRow;detailSource=d;
-    q('inspecttitle').textContent=(stackRow?'Z planes · '+stackRow.label:'Inspect image');
+    q('inspecttitle').textContent=(stackRow?'Z planes · '+stackRow.label:'Inspector');
     q('close').textContent=stackRow?'Close Z planes':'Close inspector';
     ds={...display,channels:d.channels.map(c=>({...c,rgb:[...c.rgb]}))};
     const sel=q('channels'),order=orderedChannelIndices(d);sel.replaceChildren();
@@ -12702,10 +12702,11 @@ const MPS_REGISTRAR=(()=>{
   // ---- sliding menus: stay open; hide after 5 minutes without use (never while the pointer is over them or you are typing in them) and on a click outside ----
   // several sliders can be open together: using one never closes another, and none hides while the pointer is over any slider
   const SLIDERS='.mps-activity,.mps-insp-rail,.mps-plate-rail,.mps-pv,.mps-ribbon,.mps-drawer';
-  window.__mpsIdle=(el,hide,ms=300000)=>{   // 5 minutes without use
+  const STAY='.mps-activity,.mps-insp-rail,.mps-plate-rail,.mps-pv';   // these stay open until their tab is clicked
+  window.__mpsIdle=(el,hide,ms=300000)=>{if(el.matches?.(STAY))return ()=>{};   // 5 minutes without use
 let t=0;const tick=()=>{if(el.matches(':hover')||document.querySelector(SLIDERS.split(',').map(x=>x+':hover').join(','))||(el.contains(document.activeElement)&&document.activeElement.matches('input,select,textarea'))){t=setTimeout(tick,1200);return;}hide();};
     return ()=>{clearTimeout(t);t=setTimeout(tick,ms);};};
-  window.__mpsOutside=(el,isOpen,hide)=>addEventListener('pointerdown',e=>{if(!isOpen()||el.contains(e.target)||e.target.closest?.('dialog,.mps-toast,.mps-invite,.mps-blocks,'+SLIDERS))return;hide();},true);
+  window.__mpsOutside=(el,isOpen,hide)=>el.matches?.(STAY)?null:addEventListener('pointerdown',e=>{if(!isOpen()||el.contains(e.target)||e.target.closest?.('dialog,.mps-toast,.mps-invite,.mps-blocks,'+SLIDERS))return;hide();},true);
   // ================= Plate map (read-only), thumbnails, farm (HPC) script =================
   // HELLO WORLD in international Morse code, slow: 1 unit = 0.3 s; dot = 1 unit on, dash = 3, gap inside a letter = 1,
   // between letters = 3, between words = 7 (and 7 before it repeats). The light stays dim green when off.
@@ -12976,7 +12977,7 @@ let t=0;const tick=()=>{if(el.matches(':hover')||document.querySelector(SLIDERS.
   const railIn=elem('div');railIn.className='mps-rail-in';
   const railSec=(t,...k)=>{const sc=elem('section');sc.className='mps-rail-sec';sc.append(Object.assign(elem('h3',t),{className:'mps-rail-h'}),...k);return sc;};
   railIn.append(railSec('WELLS',plateBar2),railSec('GROUPS',groupsBar),railSec('THUMBNAILS',plateBar));
-  plateRail.append(railTab,railIn);railTab.onclick=()=>plateRail.classList.toggle('is-open');
+  plateRail.append(railTab,railIn);railTab.onclick=()=>plateRail.classList.toggle('is-open');plateRail.classList.add('is-open');   // open by default
   {const idle=window.__mpsIdle(plateRail,()=>plateRail.classList.remove('is-open'));for(const ev of ['pointerdown','pointermove','keydown','wheel'])plateRail.addEventListener(ev,idle,{passive:true});railTab.addEventListener('click',idle);
    window.__mpsOutside(plateRail,()=>plateRail.classList.contains('is-open'),()=>plateRail.classList.remove('is-open'));}
   plateRow.append(plateRail,plateWrap,plateSide);
@@ -14321,6 +14322,7 @@ let t=0;const tick=()=>{if(el.matches(':hover')||document.querySelector(SLIDERS.
     tab.onclick=()=>{const o=!panel.classList.contains('is-open');setOpen(o);if(o)later();else clearTimeout(hideT);};
     for(const ev of ['pointerdown','pointermove','keydown','wheel'])panel.addEventListener(ev,()=>{if(panel.classList.contains('is-open'))later();},{passive:true});
     close.onclick=()=>{pinned=false;setOpen(false);};
+    setTimeout(()=>setOpen(true),300);   // open by default; its tab or × closes it
 
 
     MPS_REC.box.open=true;
@@ -14362,7 +14364,7 @@ let t=0;const tick=()=>{if(el.matches(':hover')||document.querySelector(SLIDERS.
       '.mps-insp-jobs .mps-mono{flex:1 1 120px!important}'
     ].join('');document.head.append(st);
     const resize=()=>setTimeout(()=>{try{size();}catch{}window.dispatchEvent(new Event('resize'));},320);
-    tab.onclick=()=>{rail.classList.toggle('is-open');resize();};
+    tab.onclick=()=>{rail.classList.toggle('is-open');resize();};rail.classList.add('is-open');   // open by default
     {const shut=()=>{if(rail.classList.contains('is-open')){rail.classList.remove('is-open');resize();}};const idle=window.__mpsIdle(rail,shut);window.__mpsOutside(rail,()=>rail.classList.contains('is-open'),shut);for(const ev of ['pointerdown','pointermove','keydown','wheel'])rail.addEventListener(ev,idle,{passive:true});tab.addEventListener('click',idle);}
     resize();
   }catch(e){console.error('MPsStudio block failed:',e);}
@@ -14527,6 +14529,7 @@ let t=0;const tick=()=>{if(el.matches(':hover')||document.querySelector(SLIDERS.
     if(Object.keys(cur).length)setTimeout(apply,600);   // after the other blocks have added their styles
   }catch(e){console.error('MPsStudio block failed:',e);}
 
+  try{const t=elem('div','Image Panel');t.className='hz-inspect-title mps-card-title';t.setAttribute('role','heading');t.setAttribute('aria-level','3');grid.prepend(t);}catch(e){console.error('MPsStudio block failed:',e);}
   // ================= v20: panel tools in a slim vignette on the LEFT of the image panels (opens on click) =================
   try{
     const bar=panelToolbar;if(bar){
@@ -14545,6 +14548,7 @@ let t=0;const tick=()=>{if(el.matches(':hover')||document.querySelector(SLIDERS.
       ].join('');document.head.append(st);
       const hideLater=window.__mpsIdle(vg,()=>{vg.classList.remove('is-open');push();});window.__mpsOutside(vg,()=>vg.classList.contains('is-open'),()=>{vg.classList.remove('is-open');push();});const push=()=>{host.style.transition='padding-left .28s cubic-bezier(.2,.8,.2,1)';host.style.paddingLeft=vg.classList.contains('is-open')?'262px':'46px';};push();   // closed: room for the tab so it never covers the panel
       tab.onclick=()=>{vg.classList.toggle('is-open');push();if(vg.classList.contains('is-open'))hideLater();};
+      vg.classList.add('is-open');push();   // open by default
       for(const ev of ['pointerdown','pointermove','keydown','wheel'])vg.addEventListener(ev,()=>{if(vg.classList.contains('is-open'))hideLater();},{passive:true});
 
     }
@@ -14813,7 +14817,19 @@ let t=0;const tick=()=>{if(el.matches(':hover')||document.querySelector(SLIDERS.
   // ================= v20: legible slider tabs, divided sections inside sliders, one progress line on each card tab =================
   try{
     const st=elem('style');st.textContent=[
-      '.mps-rail-tab,.mps-pv-tab,.mps-insp-tab,.mps-activity-tab{font:800 12px ui-monospace,Menlo,Consolas,monospace!important;letter-spacing:.22em!important;color:#7dffb1!important;padding:16px 8px!important;transform:rotate(180deg)!important;text-shadow:0 0 6px rgba(92,255,157,.45)}',
+      // one look for every slider tab: same font, size and card color, attached flush to the edge of its card (no floating pills)
+      '.mps-rail-tab,.mps-pv-tab,.mps-insp-tab,.mps-activity-tab{font:600 11px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace!important;letter-spacing:.22em!important;color:#5cff9d!important;background:var(--hz-section,#1b2326)!important;border:1px solid rgba(92,255,157,.3)!important;padding:14px 7px!important;box-shadow:none!important;text-shadow:none!important;transform:rotate(180deg)!important}',
+      '.mps-pv-tab,.mps-insp-tab{border-right:0!important;border-radius:9px 0 0 9px!important}',   /* rotated: this is the visible left edge, flush with the card */
+      '.mps-activity-tab{border-left:0!important;border-radius:0 9px 9px 0!important}',
+      '.mps-rail-tab{border-radius:9px!important}',
+      '.mps-rail-tab:hover,.mps-pv-tab:hover,.mps-insp-tab:hover,.mps-activity-tab:hover{background:color-mix(in srgb,#5cff9d 8%,var(--hz-section,#1b2326))!important;border-color:rgba(92,255,157,.55)!important}',
+      // panel and inspector tabs sit at the same height, right at the left edge of their cards
+      '#imws [data-hz="work"]{position:relative;padding-left:40px!important}',
+      '.mps-insp-tab{position:absolute!important;left:0!important;top:52px!important;margin:0!important}',
+      '.mps-pv-tab{top:52px!important}',
+      '.mps-insp-rail{margin-right:8px}',
+      // card titles
+      '.mps-card-title{margin:0 0 8px;font-weight:700;color:var(--text)}',
       '.mps-activity-tab{transform:translateY(-50%) rotate(180deg)!important}',
       // sections inside sliders: tinted blocks with space between them; the slider scrolls when needed
       '.mps-rail-in,.mps-pv-in,.mps-insp-inner,.mps-activity-body{overflow:auto}',
@@ -14939,6 +14955,7 @@ let t=0;const tick=()=>{if(el.matches(':hover')||document.querySelector(SLIDERS.
       const b=document.querySelector('#imws .imwsb');if(b){b.style.transition='padding-bottom .3s';b.style.paddingBottom=v?(rib.offsetHeight+16)+'px':'';}   // the workspace moves up while it is open
       if(v)ribIdle();};
     tab.onclick=()=>setOpen(!rib.classList.contains('is-open'));
+    {const sc=document.querySelector('#imws .imwsb');let was=false;sc?.addEventListener('scroll',()=>{const atEnd=sc.scrollTop+sc.clientHeight>=sc.scrollHeight-6;if(atEnd&&!was&&!rib.classList.contains('is-open'))setOpen(true);was=atEnd;},{passive:true});}   // scrolled to the very bottom: the ribbon pops up
     const ribIdle=window.__mpsIdle(rib,()=>setOpen(false));window.__mpsOutside(rib,()=>rib.classList.contains('is-open'),()=>setOpen(false));
     for(const ev of ['pointerdown','pointermove','keydown'])rib.addEventListener(ev,()=>{if(rib.classList.contains('is-open'))ribIdle();},{passive:true});
     setInterval(()=>{const r=document.documentElement,cur=r.dataset.heifAnalysisMode==='registrar'?'registrar':r.dataset.heifWorkspace;for(const [k,b] of Object.entries(tb))b.setAttribute('aria-current',String(k===cur?'page':false));},800);
@@ -18372,20 +18389,28 @@ if(document.readyState==='loading') document.addEventListener('DOMContentLoaded'
 <script>
 /* Public edition: only Image Visualization is open; the other tools are listed as coming soon. */
 (()=>{
-  const OPEN=new Set(['start','imaging']);
+  const OPEN=new Set(['start','imaging']);let ADMIN=false;try{ADMIN=localStorage.getItem('mps-dev')==='1';}catch{}
   const base=window.heifOpenWorkspace;
-  if(typeof base==='function')window.heifOpenWorkspace=function(next,...rest){if(!OPEN.has(next)){soon();return;}return base.call(this,next,...rest);};
+  if(typeof base==='function')window.heifOpenWorkspace=function(next,...rest){if(!ADMIN&&!OPEN.has(next)){soon();return;}return base.call(this,next,...rest);};
+  // developer access: typing the password anywhere on the page unlocks every tool in this browser (only its SHA-256 is stored here)
+  const H='d4c363025fb95b88563b72ac9f9914ba5e04b66d6e6b39591b90fffdd97a5f75';let typed='';
+  addEventListener('keydown',async e=>{if(ADMIN||e.key.length!==1)return;typed=(typed+e.key).slice(-8);if(typed.length<8)return;
+    try{const d=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(typed));const hex=[...new Uint8Array(d)].map(b=>b.toString(16).padStart(2,'0')).join('');
+      if(hex===H){ADMIN=true;try{localStorage.setItem('mps-dev','1');}catch{}unlock();try{window.__mpsToast?.('Developer access on: every tool is open in this browser.');}catch{}}}catch{}},true);
+  function unlock(){
+    for(const b of document.querySelectorAll('[data-mps-soon]')){if(b.dataset.mpsKey)b.dataset.heifOpen=b.dataset.mpsKey;b.disabled=false;delete b.dataset.mpsSoon;const li=b.closest('li');li?.classList.remove('is-planned');li?.querySelector('.heif-start-status.mps-soon-note')?.remove();if(b.classList.contains('rb'))b.textContent=b.textContent.replace(' · soon','');b.title='';}
+    st.textContent='';}
   function soon(){try{window.__mpsToast?.('Coming soon. Only Image Visualization is open in this edition.');}catch{}}
   function mark(){
     for(const b of document.querySelectorAll('#heif_start [data-heif-open]')){
       if(OPEN.has(b.dataset.heifOpen)||b.dataset.mpsSoon)continue;
-      b.dataset.mpsSoon='1';b.disabled=true;b.removeAttribute('data-heif-open');
+      if(ADMIN)return;b.dataset.mpsSoon='1';b.dataset.mpsKey=b.dataset.heifOpen;b.disabled=true;b.removeAttribute('data-heif-open');
       const li=b.closest('li');li?.classList.add('is-planned');
       li?.querySelector('.heif-list-notes')?.remove();
-      if(li&&!li.querySelector('.heif-start-status')){const p=document.createElement('p');p.className='heif-start-status';p.textContent='Coming soon';li.append(p);}
+      if(li&&!li.querySelector('.heif-start-status')){const p=document.createElement('p');p.className='heif-start-status mps-soon-note';p.textContent='Coming soon';li.append(p);}
     }
     // tool buttons elsewhere (bottom ribbon, analysis shortcuts) show as coming soon too
-    for(const b of document.querySelectorAll('.mps-ribbon button.rb')){if(/Image Analysis|Spot-to-cell/.test(b.textContent)&&!b.dataset.mpsSoon){b.dataset.mpsSoon='1';b.disabled=true;b.title='Coming soon';b.textContent+=' · soon';}}
+    if(ADMIN)return;for(const b of document.querySelectorAll('.mps-ribbon button.rb')){if(/Image Analysis|Spot-to-cell/.test(b.textContent)&&!b.dataset.mpsSoon){b.dataset.mpsSoon='1';b.disabled=true;b.title='Coming soon';b.textContent+=' · soon';}}
   }
   const st=document.createElement('style');
   st.textContent='#mainmenu,#b_fries,#b_new{display:none!important}#heif_start .heif-launch-inventory .heif-list-row{display:block}#heif_start .heif-launch-inventory .heif-start-status{margin:4px 0 0}';   // workflow menus are not part of this edition
@@ -18393,7 +18418,8 @@ if(document.readyState==='loading') document.addEventListener('DOMContentLoaded'
   if(document.readyState==='loading')addEventListener('DOMContentLoaded',mark);else mark();
   setInterval(mark,1500);
   // a saved session that was in another tool comes back to the start page
-  setTimeout(()=>{const w=document.documentElement.dataset.heifWorkspace;if(w&&!OPEN.has(w)&&!(w==='analysis'&&false))try{base('start');}catch{}},400);
+  if(ADMIN)st.textContent='';
+  setTimeout(()=>{const w=document.documentElement.dataset.heifWorkspace;if(!ADMIN&&w&&!OPEN.has(w)&&!(w==='analysis'&&false))try{base('start');}catch{}},400);
 })();
 </script>
 </body>
