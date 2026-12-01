@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="light" data-heif-workspace="start">
-<head><script>window.__MPS_CLOUD_URL="https://script.google.com/macros/s/AKfycbyQi8VxSO70W33zziBZXCb0CA9Wb3PB450TrARNmZopj3gwO47m9fBO-BRKYy6ef03B/exec";</script><script>window.__MPS_BUILD={id:"1374251396",built:"2026-12-01 14:27",kind:"test",ver:"25"};</script>
+<head><script>window.__MPS_CLOUD_URL="https://script.google.com/macros/s/AKfycbyQi8VxSO70W33zziBZXCb0CA9Wb3PB450TrARNmZopj3gwO47m9fBO-BRKYy6ef03B/exec";</script><script>window.__MPS_BUILD={id:"c8cbe5c3f2",built:"2026-12-01 14:55",kind:"test",ver:"26"};</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
@@ -14163,6 +14163,20 @@ let t=0;const tick=()=>{if(el.matches(':hover')||document.querySelector(SLIDERS.
       const B=window.__MPS_BUILD||{id:'?',built:'?',kind:'working'};
       const SITE='https://sctwissell.github.io/mpsstudio/';
       const grab=async f=>{try{const t=await fetch(SITE+f+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'');const m=t.match(/__MPS_BUILD=\{id:"([^"]+)",built:"([^"]+)"(?:,kind:"[^"]*")?(?:,ver:"([^"]*)")?/);return m?{id:m[1],built:m[2],ver:m[3]||''}:null;}catch{return null;}};
+      /* auto-update: a browser may hand back an older saved copy of the plain link for a few minutes after a release.
+         On load, ask GitHub (no cache) for the newest stamp; if this copy is older, reload once onto the newest copy. */
+      if(B.kind==='live'||B.kind==='test'){
+        if(/^\?v=[^&]*$/.test(location.search))try{history.replaceState(null,'',location.pathname+location.hash);}catch{}
+        const t0=Date.now();
+        grab(B.kind==='live'?'index.html':'beta.html').then(nw=>{
+          if(!nw||nw.id===B.id)return;
+          if(!(String(nw.built)>String(B.built)||(+nw.ver||0)>(+B.ver||0)))return;
+          const key='mps-upd-'+nw.id;let tried=false;try{tried=!!sessionStorage.getItem(key);}catch{}
+          if(tried||Date.now()-t0>15000)return;
+          try{sessionStorage.setItem(key,'1');}catch{}
+          location.replace(location.pathname+'?v='+encodeURIComponent(nw.ver||nw.id)+location.hash);
+        });
+      }
       let done=false;
       async function check(){
         done=true;vbox.replaceChildren(Object.assign(elem('div','VERSION CHECK'),{className:'mps-vc-h'}),Object.assign(elem('div','> checking GitHub…'),{className:'mps-vc-l'}));
