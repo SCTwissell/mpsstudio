@@ -8624,7 +8624,8 @@ const HEIF_VOLUME=(()=>{
       const bytes=buffers[i>>2],lane=i%4;
       const style=lut(k),idx=a.shape.map(()=>0);
       const place=(ax,p)=>{if(ax<0)return 0;idx[ax]=Math.floor(p/a.chunks[ax]);return p%a.chunks[ax]*a.stride[ax];};
-      const base=place(d.c,k)+place(d.t,time), lo=style.lo,span=style.hi-style.lo||1,gamma=style.gamma||1;
+      const base=place(d.c,k)+place(d.t,time),gamma=style.gamma||1;
+      const raw=new Float32Array(w*h*z).fill(-Infinity);   // brightest raw value per display voxel
       for(let zz=0;zz<d.nz;zz++){
         if(!alive())return null;
         const zoff=place(d.z,zz),plane=Math.floor(zz*z/d.nz)*w*h;
@@ -8632,18 +8633,21 @@ const HEIF_VOLUME=(()=>{
           if(!alive())return null;
           idx[d.x]=cx;idx[d.y]=cy;
           const rd=await d.chunk(l,idx);
-          for(const [y,iy] of yrows){const off=base+zoff+iy*a.stride[d.y],o=(plane+y*w)*4+lane;
+          for(const [y,iy] of yrows){const off=base+zoff+iy*a.stride[d.y],o=plane+y*w;
             for(const [x,ix] of xcols){
               const value=rd(off+ix*a.stride[d.x]);
-              let f=Number.isFinite(value)?clamp((value-lo)/span,0,1):0;
-              if(gamma!==1)f=Math.pow(f,gamma);if(style.invert&&Number.isFinite(value))f=1-f;
-              const at=o+x*4,v=Math.round(f*255);
-              if(v>bytes[at])bytes[at]=v;
+              if(Number.isFinite(value)&&value>raw[o+x])raw[o+x]=value;
             }
           }
         }
         if(++done%4===0||done===total){progress(done,total);await new Promise(ok=>setTimeout(ok,0));}
       }
+      // black at the stack's background (median), white at its 99.9th percentile; never stricter than the panel's LUT
+      const pick=[],stepN=Math.max(1,Math.floor(raw.length/200000));for(let q=0;q<raw.length;q+=stepN)if(raw[q]>-Infinity)pick.push(raw[q]);
+      pick.sort((p1,p2)=>p1-p2);const Q=f=>pick.length?pick[Math.min(pick.length-1,Math.floor(f*(pick.length-1)))]:0;
+      const lo=Math.min(style.lo,Q(.5)),hi0=Math.max(Q(.999),lo+1e-6),hi=Math.max(lo+1e-6,Math.min(style.hi,hi0)),span=hi-lo;
+      for(let q=0;q<raw.length;q++){const value=raw[q];if(value===-Infinity)continue;
+        let f=clamp((value-lo)/span,0,1);if(gamma!==1)f=Math.pow(f,gamma);if(style.invert)f=1-f;bytes[q*4+lane]=Math.round(f*255);}
     }
     const x=d.um>0?d.um:1,y=d.umY>0?d.umY:x;
     const zSpacing=d.umZ||d.acquisition?.zSpacingUm;
