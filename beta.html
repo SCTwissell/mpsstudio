@@ -14553,7 +14553,7 @@ let t=0;const tick=()=>{if(el.matches(':hover')||document.querySelector(SLIDERS.
     const clearDone=elem('button','Clear finished');clearDone.type='button';clearDone.className='btn sm';clearDone.onclick=()=>{for(const r of [...jobsBox.querySelectorAll('.mps-job-row.is-done')])r.remove();};
     body.append(h1,jobsBox,clearDone,h2,MPS_REC.box);
     panel.append(tab,head,body);(document.getElementById('imws')||document.body).append(panel);
-    const body0=document.querySelector('#imws .imwsb');const setOpen=v=>{panel.classList.toggle('is-open',v);tab.setAttribute('aria-expanded',String(v));if(body0){body0.style.transition='padding-right .3s cubic-bezier(.2,.8,.2,1)';body0.style.paddingRight=v?(panel.offsetWidth+12)+'px':'';}};
+    const body0=document.querySelector('#imws .imwsb');const setOpen=v=>{panel.classList.toggle('is-open',v);tab.setAttribute('aria-expanded',String(v));if(body0){body0.style.transition='padding-right .3s cubic-bezier(.2,.8,.2,1)';body0.style.paddingRight=v?(panel.offsetWidth+12)+'px':(Math.max(30,tab.offsetWidth)+12)+'px';}};   // closed: room for the tall tab, so it never covers the cards
     let hideT=0,pinned=false;
     const idleA=window.__mpsIdle(panel,()=>setOpen(false));const later=()=>idleA();window.__mpsOutside(panel,()=>panel.classList.contains('is-open'),()=>setOpen(false));
     tab.onclick=()=>{const o=!panel.classList.contains('is-open');setOpen(o);if(o)later();else clearTimeout(hideT);};
@@ -14564,7 +14564,8 @@ let t=0;const tick=()=>{if(el.matches(':hover')||document.querySelector(SLIDERS.
     const reapply=()=>{const ws=document.getElementById('imws');if(!ws||ws.hidden)return;if(!userClosed)setOpen(true);else if(panel.classList.contains('is-open'))setOpen(true);};
     setTimeout(reapply,300);
     {const ws=document.getElementById('imws');if(ws)new MutationObserver(()=>setTimeout(reapply,60)).observe(ws,{attributes:true,attributeFilter:['hidden']});}
-    try{new ResizeObserver(()=>{if(panel.classList.contains('is-open')&&body0)body0.style.paddingRight=(panel.offsetWidth+12)+'px';}).observe(panel);}catch{}
+    try{new ResizeObserver(()=>{if(body0)body0.style.paddingRight=panel.classList.contains('is-open')?(panel.offsetWidth+12)+'px':(Math.max(30,tab.offsetWidth)+12)+'px';}).observe(panel);}catch{}
+    if(body0&&!panel.classList.contains('is-open'))body0.style.paddingRight='42px';
 
 
     MPS_REC.box.open=true;
