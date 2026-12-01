@@ -8698,7 +8698,7 @@ const HEIF_VOLUME=(()=>{
   }
   function create({onClose=()=>{},onMethods=null}={}){
     const el=document.createElement('section');el.className='hz-volume';el.hidden=true;
-    el.innerHTML='<div class="hz-volume-head"><h3 data-v="title">3D Z-stack</h3><div class="hz-volume-actions"><button type="button" class="hz-method-link" data-v="methods" hidden>How 3D works</button><button type="button" class="btn sm" data-v="close">Close 3D</button></div></div><p class="cnote" data-v="status" role="status"></p><div data-v="view" hidden><canvas data-v="canvas" tabindex="0" aria-label="Interactive three-dimensional Z-stack"></canvas><p class="cnote">Drag to orbit · Shift-drag to pan · Pinch or scroll to zoom · Arrow keys to rotate</p><div class="hz-volume-controls" data-v="controls"></div><div class="hz-volume-channels" data-v="channels" aria-label="Visible 3D channels"></div></div>';
+    el.innerHTML='<div class="hz-volume-head"><h3 data-v="title">3D Z-stack</h3><div class="hz-volume-actions"><button type="button" class="hz-method-link" data-v="methods" hidden>How 3D works</button><button type="button" class="btn sm" data-v="close">Close 3D</button></div></div><p class="cnote" data-v="status" role="status"></p><div data-v="view" hidden><canvas data-v="canvas" tabindex="0" aria-label="Interactive three-dimensional Z-stack"></canvas><p class="cnote">Drag to orbit · Shift-drag to pan · Pinch to zoom (scrolling scrolls the page) · Arrow keys to rotate</p><div class="hz-volume-controls" data-v="controls"></div><div class="hz-volume-channels" data-v="channels" aria-label="Visible 3D channels"></div></div>';
     const get=k=>el.querySelector('[data-v="'+k+'"]'), canvas=get('canvas');
     const e=(tag,text)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;return n;};
     let ctx=null,state=null,volume=null,token=0,frame=0,pointer=null,pinch=null,settle=0;
@@ -8734,7 +8734,7 @@ const HEIF_VOLUME=(()=>{
       pointer.x=ev.clientX;pointer.y=ev.clientY;queue();
     };
     canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=()=>{pointer=null;queue();};
-    canvas.addEventListener('wheel',ev=>{if(!state)return;ev.preventDefault();if(pinch!==null)return;
+    canvas.addEventListener('wheel',ev=>{if(!state||(!ev.ctrlKey&&!ev.shiftKey&&!ev.altKey))return;ev.preventDefault();if(pinch!==null)return;
       if(ev.shiftKey){state.shift[0]+=ev.deltaY*.003;queue();}
       else{const r=canvas.getBoundingClientRect(),cx=(ev.clientX-r.left)/r.width*2-1,cy=1-(ev.clientY-r.top)/r.height*2,z0=state.zoom;zoomBy(Math.exp(-clamp(ev.deltaY,-100,100)*(ev.ctrlKey?.014:.0035)));const f=state.zoom/z0;state.shift[0]=cx-(cx-state.shift[0])*f;state.shift[1]=cy-(cy-state.shift[1])*f;queue();}   // zoom toward the pointer
       settleSoon();
@@ -11156,9 +11156,9 @@ const MPS_REGISTRAR=(()=>{
     const zBody=elem('div');zBody.className='mps-zoom-body';
     const sw=(t,c)=>{const l=elem('label');l.className='mps-zoom-switch';c.setAttribute('role','switch');l.append(elem('span',t),c);return l;};
     const linkC=elem('input');linkC.type='checkbox';linkC.checked=false;
-    const wheelC=elem('input');wheelC.type='checkbox';wheelC.checked=true;
+    const wheelC=elem('input');wheelC.type='checkbox';wheelC.checked=false;zoomState.wheel=false;   // off: scrolling over images scrolls the page
     const zReset=elem('button','Reset zoom');zReset.type='button';zReset.className='btn sm';
-    const zHelp=elem('p','Pinch or scroll over an image to zoom. Drag to draw a green box, then ZOOM or FULL RES. Option-drag moves a zoomed image. Click outside the box to remove it.');zHelp.className='mps-zoom-help';
+    const zHelp=elem('p','Pinch to zoom. Scrolling always scrolls the page. Drag to draw a green box, then ZOOM or FULL RES. Option-drag or Option-scroll moves a zoomed image.');zHelp.className='mps-zoom-help';
     zBody.append(sw('Same zoom on all images (off: each image on its own; images in the same group zoom together)',linkC),sw('Mouse wheel zooms',wheelC),zHelp,zReset);zBox.append(zSum,zBody);
     {const st=elem('style');st.textContent=[
       '.mps-zoom-card>summary{display:flex;align-items:center;gap:8px}',
@@ -11210,7 +11210,7 @@ const MPS_REGISTRAR=(()=>{
       }
       const cv=e.target.closest?.('.hmip-tile')?.querySelector('canvas')||e.target.closest?.('td')?.querySelector('.hmip-tile canvas');if(!cv||!cv.mpsThumb)return;
       if(e.ctrlKey||(zoomState.wheel&&isMouse(e))){e.preventDefault();const d=e.deltaMode===1?e.deltaY*16:e.deltaY;zoomAt(cv,Math.exp(-d*(e.ctrlKey?.01:.002)),e.clientX,e.clientY);return;}
-      const row=cv.mpsThumb.row,v=viewOf(row);if(v.z<=1)return;
+      const row=cv.mpsThumb.row,v=viewOf(row);if(v.z<=1||!e.altKey)return;   // Option + scroll moves a zoomed image; plain scrolling scrolls the page
       e.preventDefault();const r=cv.getBoundingClientRect(),k0=Math.min(cv.width/row.d.W,cv.height/row.d.H);
       v.cx+=e.deltaX/r.width*cv.width/(row.d.W*k0)/v.z;v.cy+=e.deltaY/r.height*cv.height/(row.d.H*k0)/v.z;clampView(v);zoomState.last=row;redraw(row);
     },{passive:false});
@@ -14075,7 +14075,8 @@ let t=0;const tick=()=>{if(el.matches(':hover')||document.querySelector(SLIDERS.
   cv.addEventListener('wheel',e=>{
     if(!ds||e.target.closest?.('.mps-zbox'))return;
     const mouse=e.deltaMode===1||(e.deltaX===0&&Math.abs(e.deltaY)>=40&&Number.isInteger(e.deltaY));
-    if(e.ctrlKey||mouse)return;   // the normal handler zooms
+    if(e.ctrlKey)return;   // pinch: the normal handler zooms
+    if(!e.altKey){e.stopImmediatePropagation();return;}   // plain scrolling scrolls the page; Option + scroll moves the image
     e.preventDefault();e.stopImmediatePropagation();
     const r=cv.getBoundingClientRect();matrix.ox-=e.deltaX*cv.width/r.width;matrix.oy-=e.deltaY*cv.height/r.height;bounds();queue();
   },{passive:false,capture:true});
@@ -14905,6 +14906,93 @@ let t=0;const tick=()=>{if(el.matches(':hover')||document.querySelector(SLIDERS.
       '#imws .hz-qc-table{table-layout:fixed;width:100%}',
       '#imws .hz-qc-table td,#imws .hz-qc-table th{overflow-wrap:anywhere;white-space:normal}',
       '@media (max-width:520px){.mps-mth-item{grid-template-columns:1fr}}'
+    ].join('');document.head.append(st);
+  }catch(e){console.error('MPsStudio block failed:',e);}
+
+  // ================= v20: left vignette stack beside the Image Panel: PANEL TOOLS · CHANNEL LAYOUT · MATCH LUTS · CHANNEL LUTS · INSPECTOR =================
+  // closed by default; a click on a tab opens it (one at a time), a second click or × closes it
+  try{
+    const host=grid,oldPv=host.querySelector(':scope>.mps-pv'),pvIn=oldPv?.querySelector('.mps-pv-in');
+    const stack=elem('div');stack.className='mps-vstack';stack.setAttribute('role','tablist');stack.setAttribute('aria-label','Panel menus');host.append(stack);
+    const all=[];let openV=null;
+    const PAD_CLOSED=44,W=300;
+    const push=()=>{host.style.transition='padding-left .28s cubic-bezier(.2,.8,.2,1)';host.style.paddingLeft=(PAD_CLOSED+(openV?W+12:0))+'px';
+      host.style.minHeight=Math.max(0,stack.scrollHeight+70)+'px';};
+    function setOpen(v,on){for(const x of all){const o=x===v&&on;x.panel.classList.toggle('is-open',o);x.tab.setAttribute('aria-selected',String(o));}openV=on?v:null;push();}
+    function add(name,nodes,help,cls){
+      const tab=elem('button');tab.type='button';tab.className='mps-vtab';tab.setAttribute('role','tab');tab.setAttribute('aria-selected','false');tab.title=help;tab.append(elem('span',name));
+      const panel=elem('aside');panel.className='mps-vpanel';panel.setAttribute('aria-label',name);
+      const head=elem('div');head.className='mps-vhead';const h=elem('b',name);const x=elem('button','×');x.type='button';x.className='mps-vx';x.setAttribute('aria-label','Close '+name);head.append(h,x);
+      const body=elem('div');body.className='mps-vbody'+(cls?' '+cls:'');body.append(...nodes.filter(Boolean));panel.append(head,body);host.append(panel);stack.append(tab);
+      const v={tab,panel,body};all.push(v);
+      tab.onclick=()=>setOpen(v,openV!==v);x.onclick=()=>setOpen(v,false);return v;
+    }
+    // channel layout block (layout menu + its buttons) and the "Hide Channel LUTs" switch, which the CHANNEL LUTS vignette now replaces
+    const layoutBlock=[...(pvIn?.children||[])].find(c=>c.querySelector?.('.hmip-layout'))||null;
+    try{dockTrigger.hidden=true;dockHidden=false;syncDock();}catch{}   // the LUT editor is always available inside its vignette
+    // PANEL TOOLS: everything that was in the old panel slider except the channel layout block
+    const toolNodes=[...(pvIn?.children||[])].filter(c=>c!==layoutBlock);
+    add('PANEL TOOLS',toolNodes,'Groups, quick zoom, big image placement, Auto LUTs, DecLUTs','is-tools');
+    add('CHANNEL LAYOUT',[layoutBlock],'How channels are laid out in the panel, color channels, Auto LUTs, DecLUTs','is-tools');
+    // MATCH LUTS: the match table, always open inside its vignette
+    try{matchBox.open=true;matchBox.classList.add('mps-in-vg');}catch{}
+    add('MATCH LUTS',[matchBox],'Group images and copy one image’s display range to the others');
+    // CHANNEL LUTS: the per-channel LUT editor moves here from the right edge
+    try{lutDock.classList.add('mps-in-vg');}catch{}
+    add('CHANNEL LUTS',[lutDock],'Black, white and gamma for each channel; zoom settings');
+    // INSPECTOR: the big image's tools (view, zoom, quick zoom, pixels loaded, box) and its progress
+    const insp=document.querySelector('.mps-insp-inner');const inspNodes=insp?[...insp.children]:[];
+    add('INSPECTOR',inspNodes,'Tools for the big image (Inspector): fit, zoom, quick zoom, raw pixels, green box','is-tools is-insp');
+    if(oldPv)oldPv.style.display='none';
+    setOpen(null,false);
+    new ResizeObserver(push).observe(stack);
+    // ---- Inspector card: × and a working light next to its title, instead of the "Close inspector" button ----
+    {const tt=q('inspecttitle');if(tt){const wrap=elem('div');wrap.className='mps-insp-head';tt.before(wrap);wrap.append(tt);
+      const led=elem('i');led.className='mps-insp-led';led.title='Lit while something is loading or being processed';
+      const x=elem('button','×');x.type='button';x.className='mps-vx mps-insp-x';x.title='Close the Inspector';x.setAttribute('aria-label','Close the Inspector');x.onclick=()=>q('close').click();
+      wrap.append(led,x);setInterval(()=>{led.classList.toggle('is-busy',!!document.querySelector('.mps-job-row:not(.is-done):not(.mps-job-mini)'));},700);}}
+    const st=elem('style');st.textContent=[
+      // tabs: hazy, slightly raised, breathing glow
+      '.mps-vstack{position:absolute;left:0;top:52px;z-index:31;display:flex;flex-direction:column;gap:6px}',
+      '.mps-vtab{writing-mode:vertical-rl;transform:rotate(180deg);padding:12px 6px;border:1px solid rgba(92,255,157,.32);border-right:0;border-radius:9px 0 0 9px;background:color-mix(in srgb,var(--hz-section,#1b2326) 78%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:#5cff9d;font:600 10px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.2em;cursor:pointer;animation:mps-vpulse 4.5s ease-in-out infinite;transition:background .15s,border-color .15s}',
+      '.mps-vtab:nth-child(2){animation-delay:-.9s}.mps-vtab:nth-child(3){animation-delay:-1.8s}.mps-vtab:nth-child(4){animation-delay:-2.7s}.mps-vtab:nth-child(5){animation-delay:-3.6s}',
+      '.mps-vtab:hover,.mps-vtab:focus-visible{background:color-mix(in srgb,#5cff9d 10%,var(--hz-section,#1b2326));border-color:rgba(92,255,157,.6);outline:none}',
+      '.mps-vtab[aria-selected="true"]{background:color-mix(in srgb,#5cff9d 14%,var(--hz-section,#1b2326));border-color:#5cff9d;color:#eafff2}',
+      '@keyframes mps-vpulse{0%,100%{box-shadow:0 4px 14px rgba(0,0,0,.28),0 0 6px rgba(92,255,157,.10)}50%{box-shadow:0 6px 18px rgba(0,0,0,.32),0 0 14px rgba(92,255,157,.26)}}',
+      // panels: frosted, elevated, slide out from the tabs
+      '.mps-vpanel{position:absolute;left:40px;top:8px;bottom:8px;width:'+W+'px;z-index:30;display:flex;flex-direction:column;border-radius:12px;border:1px solid rgba(92,255,157,.28);background:color-mix(in srgb,var(--hz-section,#1b2326) 86%,transparent);backdrop-filter:blur(16px) saturate(1.2);-webkit-backdrop-filter:blur(16px) saturate(1.2);box-shadow:0 18px 44px rgba(0,0,0,.38),0 0 22px rgba(92,255,157,.10);opacity:0;transform:translateX(-14px) scale(.98);pointer-events:none;transition:opacity .22s,transform .26s cubic-bezier(.2,.8,.2,1)}',
+      '.mps-vpanel.is-open{opacity:1;transform:none;pointer-events:auto}',
+      '.mps-vhead{display:flex;align-items:center;justify-content:space-between;padding:9px 10px 7px 14px;border-bottom:1px solid rgba(92,255,157,.14)}',
+      '.mps-vhead b{font:600 10.5px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.18em;color:#5cff9d}',
+      '.mps-vx{border:0;background:transparent;color:inherit;opacity:.6;font:400 17px/1 system-ui;width:24px;height:24px;border-radius:6px;cursor:pointer}',
+      '.mps-vx:hover,.mps-vx:focus-visible{opacity:1;background:rgba(92,255,157,.12);outline:none}',
+      '.mps-vbody{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:10px 12px 14px;display:grid;align-content:start;gap:10px}',
+      '.mps-vbody.is-tools>*{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:8px!important}',
+      '.mps-vbody.is-tools .btn{width:100%}','.mps-vbody select{max-width:100%}',
+      '.mps-vbody.is-insp .mps-tb{flex-direction:column!important;align-items:stretch!important}',
+      '.mps-vbody.is-insp .mps-tb-grp{display:flex!important;flex-wrap:wrap;gap:6px}',
+      // the LUT editor and the match table live inside their vignettes now
+      '.mps-vbody .hlut-dock.mps-in-vg{display:block!important;position:static!important;margin:0!important;max-height:none!important;width:auto!important;box-shadow:none!important;border:0!important;background:transparent!important}',
+      '.mps-vbody .hlut-dock.mps-in-vg .hlut-float-header .btn{display:none}',
+      '.mps-vbody .hlut-match.mps-in-vg>summary{display:none}',
+      '#imws[data-workspace="imaging"][data-lut-rail="open"]{grid-template-columns:minmax(0,1fr)!important}',
+      // the old side tabs of the panel and the big image are replaced by the stack
+      '.mps-insp-rail{display:none!important}','#imws [data-hz="work"]{padding-left:16px!important}',
+      // Inspector title row: title · working light · ×
+      '.mps-insp-head{display:flex;align-items:center;gap:10px;margin-bottom:6px}','.mps-insp-head .hz-inspect-title{flex:1}',
+      '.mps-insp-led{width:9px;height:9px;border-radius:50%;background:#2f9e5f;opacity:.35;box-shadow:none;transition:opacity .3s}',
+      '.mps-insp-led.is-busy{opacity:1;background:#5cff9d;box-shadow:0 0 8px #5cff9d;animation:mps-led 1.1s ease-in-out infinite}',
+      '@keyframes mps-led{50%{opacity:.45}}',
+      '#imws [data-hz="close"]{display:none!important}',
+      // the IMAGING TOOLS tab glows softly
+      '.mps-ribbon-tab{animation:mps-ribglow 3.6s ease-in-out infinite}',
+      '@keyframes mps-ribglow{0%,100%{box-shadow:0 -2px 10px rgba(58,231,255,.12);background:#0d1210}50%{box-shadow:0 -4px 22px rgba(58,231,255,.42);background:#0f1a1c}}',
+      // scrolling: visible thin scrollbars on the page and every inner box, so it is easy to see what scrolls
+      '#imws ::-webkit-scrollbar{width:9px;height:9px}',
+      '#imws ::-webkit-scrollbar-thumb{background:rgba(92,255,157,.28);border-radius:8px;border:2px solid transparent;background-clip:padding-box}',
+      '#imws ::-webkit-scrollbar-thumb:hover{background:rgba(92,255,157,.5);background-clip:padding-box}',
+      '#imws ::-webkit-scrollbar-track{background:transparent}',
+      '@media (prefers-reduced-motion:reduce){.mps-vtab,.mps-ribbon-tab,.mps-insp-led.is-busy{animation:none}}'
     ].join('');document.head.append(st);
   }catch(e){console.error('MPsStudio block failed:',e);}
 
