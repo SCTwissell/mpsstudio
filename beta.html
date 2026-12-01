@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="light" data-heif-workspace="start">
-<head><script>window.__MPS_CLOUD_URL="https://script.google.com/macros/s/AKfycbyQi8VxSO70W33zziBZXCb0CA9Wb3PB450TrARNmZopj3gwO47m9fBO-BRKYy6ef03B/exec";</script>
+<head><script>window.__MPS_CLOUD_URL="https://script.google.com/macros/s/AKfycbyQi8VxSO70W33zziBZXCb0CA9Wb3PB450TrARNmZopj3gwO47m9fBO-BRKYy6ef03B/exec";</script><script>window.__MPS_BUILD={id:"28643ee9c7",built:"2026-12-01 14:20",kind:"test"};</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
@@ -14154,6 +14154,33 @@ let t=0;const tick=()=>{if(el.matches(':hover')||document.querySelector(SLIDERS.
         '.mps-cmt-who{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0}','.mps-cmt-who input{min-width:0;font-size:12px;padding:4px 6px}',
         '.mps-cmt-list{max-height:40vh;overflow:auto;display:grid;gap:8px;margin:8px 0}','.mps-cmt-item{padding:8px 10px;border-radius:8px;border:1px solid rgba(92,255,157,.2)}',
         '.mps-cmt-item small{opacity:.65;font-size:11px}','.mps-cmt-item p{margin:4px 0 0;white-space:pre-wrap}'
+      ].join('');document.head.append(st);
+    }
+    // ================= developer mode: version check on the start page (this page vs. the live and test pages on GitHub) =================
+    {
+      const vbox=elem('div');vbox.className='mps-vcheck';vbox.hidden=true;
+      const start=document.getElementById('heif_start');start?.querySelector('h1')?.after(vbox);
+      const B=window.__MPS_BUILD||{id:'?',built:'?',kind:'working'};
+      const SITE='https://sctwissell.github.io/mpsstudio/';
+      const grab=async f=>{try{const t=await fetch(SITE+f+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'');const m=t.match(/__MPS_BUILD=\{id:"([^"]+)",built:"([^"]+)"/);return m?{id:m[1],built:m[2]}:null;}catch{return null;}};
+      let done=false;
+      async function check(){
+        done=true;vbox.replaceChildren(Object.assign(elem('div','VERSION CHECK'),{className:'mps-vc-h'}),Object.assign(elem('div','> checking GitHub…'),{className:'mps-vc-l'}));
+        const [live,test]=await Promise.all([grab('index.html'),grab('beta.html')]);
+        const kindName={working:'working file (Artifacts)',live:'live page',test:'test page'}[B.kind]||B.kind;
+        const line=(label,v,mark)=>{const d=elem('div');d.className='mps-vc-l';d.append(Object.assign(elem('span',label),{className:'mps-vc-k'}),elem('span',v?v.id+' · '+v.built:'not found'),Object.assign(elem('b',mark||''),{className:'mps-vc-m'}));return d;};
+        const same=(v)=>v&&v.id===B.id;
+        const verdict=B.kind==='live'?(same(live)?'✓ newest live version':'⚠ older copy · reload'):B.kind==='test'?(same(test)?'✓ newest test version':'⚠ older copy · reload'):(same(test)?'✓ same as the test page':'● newer than the test page (not uploaded yet)');
+        vbox.replaceChildren(Object.assign(elem('div','VERSION CHECK'),{className:'mps-vc-h'}),
+          line('THIS PAGE',B,kindName),line('LIVE',live,same(live)?'= this':''),line('TEST',test,same(test)?'= this':''),
+          Object.assign(elem('div','> '+verdict),{className:'mps-vc-l mps-vc-v'+(verdict.startsWith('⚠')?' is-warn':'')}));
+      }
+      setInterval(()=>{const dev=!window.__mpsPublic||!!window.__mpsDevOn,onStart=start&&!start.hidden;vbox.hidden=!(dev&&onStart);if(!vbox.hidden&&!done)check();},700);
+      const st=elem('style');st.textContent=[
+        '.mps-vcheck{max-width:560px;margin:0 auto 22px;padding:10px 14px;border-radius:10px;background:#0b100e;border:1px solid rgba(92,255,157,.3);font:12px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#9fdcbc;box-shadow:0 0 16px rgba(92,255,157,.08)}',
+        '.mps-vc-h{color:#5cff9d;letter-spacing:.22em;font-size:10.5px;margin-bottom:4px;text-shadow:0 0 6px rgba(92,255,157,.4)}',
+        '.mps-vc-l{display:grid;grid-template-columns:90px minmax(0,1fr) auto;gap:10px}','.mps-vc-k{opacity:.6;letter-spacing:.1em}','.mps-vc-m{color:#5cff9d;font-weight:600}',
+        '.mps-vc-v{display:block;margin-top:4px;color:#5cff9d}','.mps-vc-v.is-warn{color:#ffc94d}'
       ].join('');document.head.append(st);
     }
     return {open:()=>{box.hidden=false;draw();}};
