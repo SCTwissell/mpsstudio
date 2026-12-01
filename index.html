@@ -14586,7 +14586,7 @@ let t=0;const tick=()=>{if(el.matches(':hover')||document.querySelector(SLIDERS.
     const hexRgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
     function applyCB(){
       const st=ld(CB)||{on:false,pal:'okabe'},pal=PAL[st.pal]||PAL.okabe;
-      ws?.classList.toggle('mps-cb',!!st.on);eye.classList.toggle('is-on',!!st.on);eye.setAttribute('aria-pressed',String(!!st.on));
+      ws?.classList.toggle('mps-cb',!!st.on);{const any=!!st.on||(()=>{try{return localStorage.getItem('mps-cb-ui')==='1';}catch{return false;}})();eye.classList.toggle('is-on',any);eye.setAttribute('aria-pressed',String(any));}
       const orig=ld('mps-cb-orig')||{};   // the original channel colors, kept so turning the mode off restores them (also after a refresh)
       for(const row of panels){
         [...row.map].forEach(([key,i],n)=>{const L=row.local?.get(key);if(!L)return;const k=row.label+'|'+key;
@@ -14619,13 +14619,47 @@ let t=0;const tick=()=>{if(el.matches(':hover')||document.querySelector(SLIDERS.
     ].join('');document.head.append(css);
     const pal=elem('button');pal.type='button';pal.className='mps-hbtn';pal.title='Workspace colors';pal.setAttribute('aria-label','Workspace colors');
     pal.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.6-.8 1.6-1.6 0-1-.9-1.4-.9-2.4 0-1 .8-1.6 1.8-1.6H17a4 4 0 0 0 4-4C21 6.6 17 3 12 3z"/><circle cx="7.5" cy="11" r="1.2" fill="#2fd67a"/><circle cx="10.5" cy="7" r="1.2" fill="#a3c1ad"/><circle cx="15" cy="7.5" r="1.2" fill="#e6c35c"/></svg>';
-    const eye=elem('button');eye.type='button';eye.className='mps-hbtn mps-eye';eye.title='Color-blind mode (image channels use color-blind safe colors)';eye.setAttribute('aria-label','Color-blind mode');
+    const eye=elem('button');eye.type='button';eye.className='mps-hbtn mps-eye';eye.title='Color-blind mode: for all of MPsStudio, or for the image data only';eye.setAttribute('aria-label','Color-blind mode');
     eye.innerHTML='<svg viewBox="0 0 24 24"><defs><linearGradient id="mpsRb" x1="0" x2="1"><stop offset="0" stop-color="#ff4d4d"/><stop offset=".2" stop-color="#ffb84d"/><stop offset=".4" stop-color="#f0e442"/><stop offset=".6" stop-color="#4dd67a"/><stop offset=".8" stop-color="#4db8ff"/><stop offset="1" stop-color="#b84dff"/></linearGradient></defs><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z" fill="none" stroke="url(#mpsRb)" stroke-width="2"/><circle cx="12" cy="12" r="3.4" fill="url(#mpsRb)"/></svg>';
     // under the light/dark switch in the top bar
     const th=document.getElementById('b_theme');
     if(th){th.after(pal,eye);pal.classList.add('hbtn');eye.classList.add('hbtn');}   // same row and style as the light/dark button
     else{const close=document.getElementById('imws_close');(close||head)?.before?.(pal,eye);}
-    eye.onclick=()=>{const st=ld(CB)||{on:false,pal:'okabe'};st.on=!st.on;sv(CB,st);applyCB();window.__mpsRecord?.('Workspace','Color-blind mode',st.on?'on · '+(PAL[st.pal]||PAL.okabe).name:'off');};
+    // the eye opens two choices: color-blind colors for all of MPsStudio (menus, accents, warnings, lights, in light and dark mode)
+    // and color-blind colors for the image data only (channel colors)
+    const UIK='mps-cb-ui';
+    const uiOn=()=>{try{return localStorage.getItem(UIK)==='1';}catch{return false;}};
+    const UI_ACC={main:'#56b4e9',ribbon:'#e69f00',error:'#d55e00',games:'#cc79a7'};   // Okabe–Ito: blue, orange, vermilion, reddish purple
+    function applyUI(on){
+      const A=window.__mpsAccents;document.documentElement.classList.toggle('mps-cb-ui',on);
+      if(!A)return;
+      if(on){try{if(localStorage.getItem('mps-cb-ui-backup')===null)localStorage.setItem('mps-cb-ui-backup',localStorage.getItem('mps-accents')||'{}');}catch{}for(const [k,c] of Object.entries(UI_ACC))A.set(k,c);}
+      else{let b={};try{b=JSON.parse(localStorage.getItem('mps-cb-ui-backup')||'{}')||{};localStorage.removeItem('mps-cb-ui-backup');}catch{}A.reset();for(const [k,c] of Object.entries(b))A.set(k,c);}
+    }
+    const markEye=()=>{const on=!!(ld(CB)||{}).on||uiOn();eye.classList.toggle('is-on',on);eye.setAttribute('aria-pressed',String(on));};
+    let cbPop=null;
+    eye.onclick=e=>{
+      e.stopPropagation();if(cbPop){cbPop.remove();cbPop=null;return;}
+      cbPop=elem('div');cbPop.className='mps-cbpop';cbPop.onclick=ev=>ev.stopPropagation();
+      const row=(label,help,checked,fn)=>{const l=elem('label');l.className='mps-cbrow';const c=elem('input');c.type='checkbox';c.checked=checked;c.onchange=()=>fn(c.checked);const t=elem('span');t.append(elem('b',label),elem('small',help));l.append(c,t);return l;};
+      cbPop.append(elem('h3','COLOR-BLIND MODE'),
+        row('Color mode for all of MPsStudio','Menus, accents, warnings and lights use blue and orange instead of green and red, in light and dark mode.',uiOn(),v=>{try{localStorage.setItem(UIK,v?'1':'0');}catch{}applyUI(v);markEye();window.__mpsRecord?.('Workspace','Color-blind mode (all of MPsStudio)',v?'on':'off');}),
+        row('Color mode for data visualization only','Image channels use color-blind safe colors (palette in Workspace colors). Pixel values never change.',!!(ld(CB)||{}).on,v=>{const st=ld(CB)||{on:false,pal:'okabe'};st.on=v;sv(CB,st);applyCB();markEye();window.__mpsRecord?.('Workspace','Color-blind mode (data)',v?'on · '+(PAL[st.pal]||PAL.okabe).name:'off');}));
+      document.body.append(cbPop);const rr=eye.getBoundingClientRect();Object.assign(cbPop.style,{position:'fixed',top:(rr.bottom+8)+'px',right:Math.max(8,innerWidth-rr.right-60)+'px'});
+    };
+    addEventListener('pointerdown',e=>{if(cbPop&&!cbPop.contains(e.target)&&!eye.contains(e.target)){cbPop.remove();cbPop=null;}},true);
+    setTimeout(()=>{if(uiOn())applyUI(true);markEye();},900);
+    {const st2=elem('style');st2.textContent=[
+      '.mps-cbpop{z-index:2147481500;width:320px;padding:12px 14px;border-radius:12px;background:var(--hz-section,#1b2326);border:1px solid rgba(127,140,150,.35);box-shadow:0 12px 34px rgba(0,0,0,.3);font-size:12px;display:grid;gap:8px}',
+      '.mps-cbpop h3{margin:0;font:700 10px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.16em;opacity:.8}',
+      '.mps-cbrow{display:grid;grid-template-columns:auto 1fr;gap:8px;align-items:start;cursor:pointer;padding:6px;border-radius:8px}','.mps-cbrow:hover{background:rgba(127,140,150,.1)}',
+      '.mps-cbrow input{margin-top:2px;width:16px;height:16px}','.mps-cbrow b{display:block;font-weight:600}','.mps-cbrow small{display:block;opacity:.7;line-height:1.35;margin-top:2px}',
+      // all of MPsStudio: quality badges and errors use blue / orange, links are underlined, focus rings are thicker
+      'html.mps-cb-ui .hsignal-strong{color:#0072b2!important}','html.mps-cb-ui .hsignal-weak{color:#d55e00!important}',
+      'html.mps-cb-ui[data-theme="dark"] .hsignal-strong{color:#56b4e9!important}',
+      'html.mps-cb-ui .hz-error,html.mps-cb-ui .mps-farm-err{color:#d55e00!important}',
+      'html.mps-cb-ui a{text-decoration:underline}','html.mps-cb-ui :focus-visible{outline-width:3px!important}'
+    ].join('');document.head.append(st2);}
     // ---- colors popover ----
     let pop=null;
     pal.onclick=e=>{
