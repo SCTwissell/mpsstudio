@@ -14814,6 +14814,76 @@ let t=0;const tick=()=>{if(el.matches(':hover')||document.querySelector(SLIDERS.
     ].join('');document.head.append(st);
   }catch(e){console.error('MPsStudio block failed:',e);}
 
+  // ================= v20: methods, short: one line, the math, and a small graph for each =================
+  try{
+    const M=s=>'<math display="block"><mrow>'+s+'</mrow></math>';
+    const i=s=>'<mi>'+s+'</mi>',n=s=>'<mn>'+s+'</mn>',o=s=>'<mo>'+s+'</mo>',t=s=>'<mtext>'+s+'</mtext>';
+    const sb=(a,b)=>'<msub>'+a+'<mrow>'+b+'</mrow></msub>',sp=(a,b)=>'<msup>'+a+'<mrow>'+b+'</mrow></msup>',fr=(a,b)=>'<mfrac><mrow>'+a+'</mrow><mrow>'+b+'</mrow></mfrac>';
+    const uo=(op,lo,body)=>'<munder><mo>'+op+'</mo><mrow>'+lo+'</mrow></munder>'+body;
+    // tiny graphs (120 × 44), drawn in the accent color
+    const svg=(inner)=>'<svg viewBox="0 0 120 44" width="120" height="44" aria-hidden="true"><g fill="none" stroke="#5cff9d" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">'+inner+'</g><line x1="4" y1="40" x2="116" y2="40" stroke="currentColor" stroke-opacity=".25"/></svg>';
+    const path=(f,a=4,b=116)=>{let d='';for(let x=a;x<=b;x+=2)d+=(x===a?'M':'L')+x+' '+(40-f((x-a)/(b-a))*34).toFixed(1);return '<path d="'+d+'"/>';};
+    const g=(x,m,s)=>Math.exp(-((x-m)**2)/(2*s*s));
+    const G={
+      mip:svg(path(x=>.3+.6*g(x,.6,.12)+.08*Math.sin(x*30))+'<circle cx="71" cy="10" r="2.5" fill="#5cff9d"/>'),
+      pyr:svg('<rect x="10" y="8" width="32" height="32"/><rect x="52" y="24" width="16" height="16"/><rect x="78" y="32" width="8" height="8"/><rect x="96" y="36" width="4" height="4"/>'),
+      snr:svg(path(x=>.9*g(x,.18,.06)+.45*g(x,.65,.1))+'<line x1="24" y1="40" x2="24" y2="4" stroke-dasharray="2 2" stroke-opacity=".6"/><line x1="77" y1="40" x2="77" y2="20" stroke-dasharray="2 2" stroke-opacity=".6"/>'),
+      lut:svg(path(x=>Math.pow(x,.5))+path(x=>x)+path(x=>Math.pow(x,2.2))),
+      auto:svg(path(x=>.95*g(x,.12,.05)+.2*g(x,.55,.18))+'<line x1="22" y1="42" x2="22" y2="2" stroke="#a3c1ad"/><line x1="96" y1="42" x2="96" y2="2" stroke="#a3c1ad"/>'),
+      merge:svg('<circle cx="48" cy="22" r="14"/><circle cx="68" cy="22" r="14"/>'),
+      ray:svg('<line x1="6" y1="22" x2="114" y2="22" stroke-dasharray="3 3"/><rect x="44" y="6" width="34" height="32" stroke-opacity=".6"/>'+[50,58,66,72].map((x,k)=>'<circle cx="'+x+'" cy="22" r="'+(1.5+k%2)+'" fill="#5cff9d"/>').join('')),
+      ball:svg(path(x=>.25+.25*x+.45*g(x,.5,.05)+.05*Math.sin(x*40))+path(x=>.25+.25*x).replace('<path','<path stroke="#a3c1ad" stroke-dasharray="3 2"')),
+      rl:svg(path(x=>.45*g(x,.5,.16)).replace('<path','<path stroke-opacity=".45"')+path(x=>.9*g(x,.5,.06))),
+      exp:svg('<rect x="10" y="10" width="24" height="24"/><path d="M42 22h28m-6-5 6 5-6 5"/><rect x="80" y="10" width="24" height="24" fill="#5cff9d" fill-opacity=".25"/>')
+    };
+    const DOC={
+      import:[['Maximum projection','Keeps the brightest value across Z for each pixel.',M(i('P')+o('(')+i('x')+o(',')+i('y')+o(')')+o('=')+uo('max',i('z'),i('I')+o('(')+i('x')+o(',')+i('y')+o(',')+i('z')+o(')'))),G.mip],
+              ['Overview pyramid','Zoomed out: 2 × 2 averages. Zoomed in: raw pixels.',M(sb(i('L'),i('n')+o('+')+n('1'))+o('=')+fr(n('1'),n('4'))+uo('∑',i('i')+o(',')+i('j')+o('∈')+o('{')+n('0')+o(',')+n('1')+o('}'),sb(i('L'),i('n'))+o('(')+n('2')+i('x')+o('+')+i('i')+o(',')+n('2')+i('y')+o('+')+i('j')+o(')'))),G.pyr]],
+      display:[['LUT & gamma','Maps intensity to brightness. Pixels never change.',M(i('d')+o('=')+sp(o('(')+fr(i('v')+o('−')+i('black'),i('white')+o('−')+i('black'))+o(')'),i('γ'))+t(', clipped to [0, 1]')),G.lut],
+               ['Auto LUTs','Black just above background, white at the 99th percentile of signal.',M(sb(i('w'),t('white'))+o('=')+sb(i('Q'),n('0.99'))+o('(')+t('signal')+o(')')),G.auto],
+               ['MERGE','Adds channel colors, clipped at 1. Not a colocalization measure.',M(t('RGB')+o('=')+t('min')+o('(')+n('1')+o(',')+uo('∑',i('k'),sb(i('c'),i('k'))+sb(i('d'),i('k')))+o(')')),G.merge],
+               ['Match LUTs','Copies the anchor’s display range to its group. Does not normalize images.','','']],
+      planes:[['Z planes','Shows one original Z slice at a time. Nothing is reconstructed from the MIP.','','']],
+      volume:[['Ray casting','Samples along each viewing ray; brighter is more opaque.',M(i('C')+o('=')+uo('∑',i('i'),sb(i('α'),i('i'))+sb(i('c'),i('i'))+uo('∏',i('j')+o('<')+i('i'),o('(')+n('1')+o('−')+sb(i('α'),i('j'))+o(')')))),G.ray],
+              ['3D maximum','Brightest sample along each ray; follows the view.',M(i('C')+o('=')+uo('max',i('i'),sb(i('c'),i('i')))),G.ray]],
+      processing:[['Rolling ball','Removes slowly varying background; floors at 0. Radius ≈ 7 µm.',M(sb(i('I'),n('1'))+o('=')+t('max')+o('(')+i('I')+o('−')+i('b')+o(',')+n('0')+o(')')),G.ball],
+                  ['Richardson–Lucy','Moves blurred light back toward its source (Gaussian PSF).',M(sb(i('u'),i('k')+o('+')+n('1'))+o('=')+sb(i('u'),i('k'))+o('·')+o('[')+fr(i('I'),sb(i('u'),i('k'))+o('∗')+i('h'))+o('∗')+sp(i('h'),t('T'))+o(']')),G.rl],
+                  ['Order','Background → deconvolution → each Z plane → new MIP. Originals are kept.','','']],
+      export:[['Figure export','Raw pixels through the current LUTs, to 8 bits per color.',M(t('out')+o('=')+t('round')+o('(')+n('255')+o('·')+i('d')+o(')')),G.exp]]
+    };
+    for(const [id,items] of Object.entries(DOC)){
+      const m=methods.get(id);if(!m)continue;m.body.replaceChildren();
+      const list=elem('div');list.className='mps-mth';
+      for(const [name,line,math,graph] of items){
+        const it=elem('div');it.className='mps-mth-item';
+        const tx=elem('div');tx.className='mps-mth-text';tx.append(Object.assign(elem('b',name)),elem('p',line));
+        if(math){const mm=elem('div');mm.className='mps-mth-math';mm.innerHTML=math;tx.append(mm);}
+        it.append(tx);if(graph){const gr=elem('div');gr.className='mps-mth-graph';gr.innerHTML=graph;it.append(gr);}
+        list.append(it);
+      }
+      m.body.append(list);
+    }
+    // the SNR section gets the same picture: background and signal peaks
+    {const m=methods.get('snr');if(m){const gr=elem('div');gr.className='mps-mth-graph mps-mth-graph-solo';gr.innerHTML=G.snr+'<small>B: background peak · S: signal peak · width of B ≈ σbg</small>';m.body.querySelector('.hz-qc-formulas')?.after(gr);}}
+    const st=elem('style');st.textContent=[
+      '.mps-mth{display:grid;gap:8px}',
+      '.mps-mth-item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;align-items:center;padding:10px 12px;border-radius:10px;border:1px solid rgba(92,255,157,.16);background:color-mix(in srgb,#2f9e5f 5%,transparent)}',
+      '.mps-mth-text{min-width:0}',
+      '.mps-mth-text b{display:block;font-size:13px;margin-bottom:2px}',
+      '.mps-mth-text p{margin:0;font-size:12px;opacity:.8;line-height:1.4;overflow-wrap:anywhere}',
+      '.mps-mth-math{margin-top:6px;overflow-x:auto;font-size:14px}',
+      '.mps-mth-math math{display:block;text-align:left}',
+      '.mps-mth-graph{color:var(--text)}',
+      '.mps-mth-graph svg{display:block}',
+      '.mps-mth-graph-solo{display:grid;justify-items:start;gap:4px;margin:8px 0}',
+      '.mps-mth-graph-solo small{font-size:11px;opacity:.6}',
+      // the remaining long tables wrap inside the card instead of running past it
+      '#imws .hz-qc-table{table-layout:fixed;width:100%}',
+      '#imws .hz-qc-table td,#imws .hz-qc-table th{overflow-wrap:anywhere;white-space:normal}',
+      '@media (max-width:520px){.mps-mth-item{grid-template-columns:1fr}}'
+    ].join('');document.head.append(st);
+  }catch(e){console.error('MPsStudio block failed:',e);}
+
   // ================= v20: legible slider tabs, divided sections inside sliders, one progress line on each card tab =================
   try{
     const st=elem('style');st.textContent=[
