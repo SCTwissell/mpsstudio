@@ -7269,7 +7269,8 @@ const MPS_BIG=(()=>{
   const MIN_BYTES=192*1024*1024;      // TIFFs at least this large use the background reader
   const BIG_VIEW=64*1024*1024;        // OME-Zarr images with at least this many pixels open in place
   const BYTES={u1:1,i1:1,u2:2,i2:2,u4:4,i4:4,f4:4,f8:8};
-  const wants=f=>['tif','tiff','btf','tf2','tf8'].includes(HEIF_CONVERT.ext(f))&&f.size>=MIN_BYTES;
+  // large TIFFs use the background reader (preview, region, overview) — earlier on slower speed levels
+  const wants=f=>['tif','tiff','btf','tf2','tf8'].includes(HEIF_CONVERT.ext(f))&&f.size>=Math.min(MIN_BYTES,(()=>{try{return MPS_MEM.cfg().mem*1048576*0.25;}catch{return MIN_BYTES;}})());
 
   /* ---- worker pool; falls back to the same streaming code on the page if workers are blocked ---- */
   let poolOK=null,seq=0,localCore=null;const pool=[];
@@ -12562,6 +12563,7 @@ const MPS_REGISTRAR=(()=>{
           if(!run.alive())break;let series;
           const job=jobFor(f);run.job=job;if(job&&job.stop){job.finish('Skipped');continue;}
           if(MPS_BIG.wants(f)){try{await writeLargePanel(f,side,run,errors,job);}catch(e){if(run.alive()&&!(job&&job.stop))errors.push(f.name+': '+(e.name==='QuotaExceededError'?'Storage ran out.':e.message));if(job)job.finish(job.stop?'Stopped':'Failed: '+e.message,!job.stop);}continue;}
+          if(window.__mpsSizeOk&&!(await window.__mpsSizeOk(f))){if(job)job.finish('Skipped (large for this computer)');continue;}
           try{setReport('Reading metadata: '+f.name);series=await HEIF_CONVERT.inputs(f,side,opts);}
           catch(e){if(e.code==='ND2_AXES'&&!retry)retry=[f,...side.values()];errors.push(f.name+': '+e.message);jobFor(f)?.finish('Failed: '+e.message,true);continue;}
           const key=run.alive()&&!MPS_STORE.memory&&f.mpsHandle&&series.some(s=>s.Z>1)?await rememberOriginal(f,side,opts):null;
@@ -15179,7 +15181,7 @@ let t=0;const tick=()=>{if(el.matches(':hover')||document.querySelector(SLIDERS.
     const host=grid,oldPv=host.querySelector(':scope>.mps-pv'),pvIn=oldPv?.querySelector('.mps-pv-in');
     const stack=elem('div');stack.className='mps-vstack';stack.setAttribute('role','tablist');stack.setAttribute('aria-label','Panel menus');host.append(stack);
     const all=[];let openV=null;
-    const PAD_CLOSED=44,W=300;
+    const PAD_CLOSED=32,W=300;
     const push=()=>{host.style.transition='padding-left .28s cubic-bezier(.2,.8,.2,1)';host.style.paddingLeft=(PAD_CLOSED+(openV?W+12:0))+'px';
       host.style.minHeight=Math.max(0,stack.scrollHeight+70)+'px';};
     function setOpen(v,on){for(const x of all){const o=x===v&&on;x.panel.classList.toggle('is-open',o);x.tab.setAttribute('aria-selected',String(o));}openV=on?v:null;push();}
@@ -15217,7 +15219,9 @@ let t=0;const tick=()=>{if(el.matches(':hover')||document.querySelector(SLIDERS.
       const closeW=()=>{if(wb.childNodes.length)insV.body.append(...wb.childNodes);wp.classList.remove('is-open');wt.setAttribute('aria-expanded','false');wt.classList.remove('is-on');};
       const openW=()=>{if(openV===insV)setOpen(insV,false);wb.append(...insV.body.childNodes);wp.classList.add('is-open');wt.setAttribute('aria-expanded','true');wt.classList.add('is-on');};
       wt.onclick=()=>wp.classList.contains('is-open')?closeW():openW();wx.onclick=closeW;
-      const t0=insV.tab.onclick;insV.tab.onclick=()=>{closeW();t0();};}
+      const t0=insV.tab.onclick;insV.tab.onclick=()=>{closeW();t0();};
+      const syncT=()=>{const off=work.hidden;insV.tab.hidden=off;if(off){if(openV===insV)setOpen(insV,false);closeW();}};syncT();
+      new MutationObserver(syncT).observe(work,{attributes:true,attributeFilter:['hidden']});}
     if(oldPv)oldPv.style.display='none';
     setOpen(null,false);
     new ResizeObserver(push).observe(stack);
@@ -15229,13 +15233,13 @@ let t=0;const tick=()=>{if(el.matches(':hover')||document.querySelector(SLIDERS.
     const st=elem('style');st.textContent=[
       // tabs: hazy, slightly raised, breathing glow
       '.mps-vstack{position:absolute;left:0;top:52px;z-index:31;display:flex;flex-direction:column;gap:6px}',
-      '.mps-vtab{writing-mode:vertical-rl;transform:rotate(180deg);padding:12px 6px;border:1px solid rgba(92,255,157,.32);border-right:0;border-radius:9px 0 0 9px;background:color-mix(in srgb,var(--hz-section,#1b2326) 78%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:#5cff9d;font:600 10px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.2em;cursor:pointer;animation:mps-vpulse 4.5s ease-in-out infinite;transition:background .15s,border-color .15s}',
+      '.mps-vtab{writing-mode:vertical-rl;transform:rotate(180deg);padding:9px 3px;border:1px solid rgba(92,255,157,.32);border-right:0;border-radius:9px 0 0 9px;background:color-mix(in srgb,var(--hz-section,#1b2326) 78%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:#5cff9d;font:600 9px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.18em;cursor:pointer;animation:mps-vpulse 4.5s ease-in-out infinite;transition:background .15s,border-color .15s}',
       '.mps-vtab:nth-child(2){animation-delay:-.9s}.mps-vtab:nth-child(3){animation-delay:-1.8s}.mps-vtab:nth-child(4){animation-delay:-2.7s}.mps-vtab:nth-child(5){animation-delay:-3.6s}',
       '.mps-vtab:hover,.mps-vtab:focus-visible{background:color-mix(in srgb,#5cff9d 10%,var(--hz-section,#1b2326));border-color:rgba(92,255,157,.6);outline:none}',
       '.mps-vtab[aria-selected="true"]{background:color-mix(in srgb,#5cff9d 14%,var(--hz-section,#1b2326));border-color:#5cff9d;color:#eafff2}',
       '@keyframes mps-vpulse{0%,100%{box-shadow:0 4px 14px rgba(0,0,0,.28),0 0 6px rgba(92,255,157,.10)}50%{box-shadow:0 6px 18px rgba(0,0,0,.32),0 0 14px rgba(92,255,157,.26)}}',
       // panels: frosted, elevated, slide out from the tabs
-      '.mps-vpanel{position:absolute;left:40px;top:8px;bottom:8px;width:'+W+'px;z-index:30;display:flex;flex-direction:column;border-radius:12px;border:1px solid rgba(92,255,157,.28);background:color-mix(in srgb,var(--hz-section,#1b2326) 86%,transparent);backdrop-filter:blur(16px) saturate(1.2);-webkit-backdrop-filter:blur(16px) saturate(1.2);box-shadow:0 18px 44px rgba(0,0,0,.38),0 0 22px rgba(92,255,157,.10);opacity:0;transform:translateX(-14px) scale(.98);pointer-events:none;transition:opacity .22s,transform .26s cubic-bezier(.2,.8,.2,1)}',
+      '.mps-vpanel{position:absolute;left:28px;top:8px;bottom:8px;width:'+W+'px;z-index:30;display:flex;flex-direction:column;border-radius:12px;border:1px solid rgba(92,255,157,.28);background:color-mix(in srgb,var(--hz-section,#1b2326) 86%,transparent);backdrop-filter:blur(16px) saturate(1.2);-webkit-backdrop-filter:blur(16px) saturate(1.2);box-shadow:0 18px 44px rgba(0,0,0,.38),0 0 22px rgba(92,255,157,.10);opacity:0;transform:translateX(-14px) scale(.98);pointer-events:none;transition:opacity .22s,transform .26s cubic-bezier(.2,.8,.2,1)}',
       '.mps-vpanel.is-open{opacity:1;transform:none;pointer-events:auto}',
       '.mps-vhead{display:flex;align-items:center;justify-content:space-between;padding:9px 10px 7px 14px;border-bottom:1px solid rgba(92,255,157,.14)}',
       '.mps-vhead b{font:600 10.5px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.18em;color:#5cff9d}',
@@ -15252,12 +15256,12 @@ let t=0;const tick=()=>{if(el.matches(':hover')||document.querySelector(SLIDERS.
       '.mps-vbody .hlut-match.mps-in-vg>summary{display:none}',
       '#imws[data-workspace="imaging"][data-lut-rail="open"]{grid-template-columns:minmax(0,1fr)!important}',
       // the old side tabs of the panel and the big image are replaced by the stack
-      '.mps-insp-rail{display:none!important}','#imws [data-hz="work"]{padding-left:44px!important;position:relative}',
+      '.mps-insp-rail{display:none!important}','#imws [data-hz="work"]{padding-left:32px!important;position:relative}',
       '.mps-wtab{position:absolute;left:0;top:52px;z-index:31}','.mps-wtab.is-on{background:color-mix(in srgb,#5cff9d 14%,var(--hz-section,#1b2326));border-color:#5cff9d;color:#eafff2}',
-      '.mps-wpanel{left:40px;top:44px;bottom:12px;max-height:calc(100% - 56px)}',
+      '.mps-wpanel{left:28px;top:44px;bottom:12px;max-height:calc(100% - 56px)}',
       // Inspector title row: title · working light · ×
       '.mps-insp-head{display:flex;align-items:center;gap:10px;margin-bottom:6px}','.mps-insp-head .hz-inspect-title{flex:1}',
-      '.mps-insp-led{width:9px;height:9px;border-radius:50%;background:#2f9e5f;opacity:.35;box-shadow:none;transition:opacity .3s}',
+      '.mps-insp-led{width:9px;height:9px;border-radius:50%;background:#5cff9d;opacity:1;box-shadow:0 0 6px rgba(92,255,157,.7);transition:opacity .3s}',
       '.mps-insp-led.is-busy{opacity:1;background:#5cff9d;box-shadow:0 0 8px #5cff9d;animation:mps-led 1.1s ease-in-out infinite}',
       '@keyframes mps-led{50%{opacity:.45}}',
       '#imws [data-hz="close"]{display:none!important}',
@@ -15271,8 +15275,33 @@ let t=0;const tick=()=>{if(el.matches(':hover')||document.querySelector(SLIDERS.
       '#imws ::-webkit-scrollbar-track{background:transparent}',
       // the ACTIVITY tab runs most of the height of the window, with the same hazy, glowing look as the panel tabs
       '#imws .mps-activity>.mps-activity-tab{height:min(70vh,620px)!important;display:flex!important;align-items:center;justify-content:center;gap:10px;box-sizing:border-box;padding:12px 7px!important;background:color-mix(in srgb,var(--hz-section,#1b2326) 78%,transparent)!important;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);animation:mps-vpulse 4.5s ease-in-out infinite}',
+      '#imws .mps-plate-rail .mps-rail-tab{padding:9px 3px!important;font-size:9px!important;letter-spacing:.18em!important}',
+      // card titles: small spaced capitals with a soft glow, a light square in front and a fading line after
+      '#imws .hz-inspect-title{display:flex;align-items:center;gap:10px;font:600 11.5px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace!important;letter-spacing:.26em;text-transform:uppercase;color:#5cff9d!important;text-shadow:0 0 8px rgba(92,255,157,.35)}',
+      '#imws .hz-inspect-title::before{content:"";width:7px;height:7px;flex:none;background:#5cff9d;box-shadow:0 0 8px #5cff9d}',
+      '#imws .hz-inspect-title::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,rgba(92,255,157,.5),transparent)}',
       '@media (prefers-reduced-motion:reduce){.mps-vtab,#imws .mps-activity>.mps-activity-tab,.mps-ribbon-tab,.mps-insp-led.is-busy{animation:none}}'
     ].join('');document.head.append(st);
+  }catch(e){console.error('MPsStudio block failed:',e);}
+
+  // ================= v20: big files: ask before loading anything larger than a quarter of the speed level's memory =================
+  try{
+    let allBig=false;
+    window.__mpsSizeOk=async f=>{
+      const cfg=MPS_MEM.cfg(),limit=cfg.mem*1048576*0.25;   // Slow ≈ 96 MB · Human ≈ 0.5 GB · Cheetah ≈ 1 GB · Angel ≈ 3 GB
+      if(!f||f.size<=limit||allBig)return true;
+      const fmt=b=>b>=1073741824?(b/1073741824).toFixed(1)+' GB':Math.round(b/1048576)+' MB';
+      return await new Promise(res=>{
+        const d=elem('dialog');d.className='mps-restart-dialog';d.style.maxWidth='480px';
+        d.append(elem('h2','Large image'),elem('p',f.name+' is '+fmt(f.size)+'. At the current speed level ('+cfg.label+') images above '+fmt(limit)+' can be slow to load or run this tab out of memory.'),
+          elem('p','You can load it anyway, skip it, or choose a faster speed level above the loader. Original files are never changed.'));
+        const l=elem('label');l.style.cssText='display:flex;gap:6px;align-items:center;font-size:12px';const c=elem('input');c.type='checkbox';l.append(c,elem('span','Load all large images in this batch without asking'));d.append(l);
+        const a2=elem('div');a2.className='mps-restart-actions';const sk=elem('button','Skip');sk.type='button';sk.className='btn sm';const go=elem('button','Load anyway');go.type='button';go.className='btn sm pri';a2.append(sk,go);d.append(a2);
+        let ans=false;sk.onclick=()=>{ans=false;d.close();};go.onclick=()=>{ans=true;if(c.checked)allBig=true;d.close();};
+        d.onclose=()=>{d.remove();res(ans);};document.body.append(d);d.showModal?.();
+      });
+    };
+    setInterval(()=>{if(!converting)allBig=false;},4000);
   }catch(e){console.error('MPsStudio block failed:',e);}
 
   // ================= v20: legible slider tabs, divided sections inside sliders, one progress line on each card tab =================
