@@ -18483,14 +18483,14 @@ if(document.readyState==='loading') document.addEventListener('DOMContentLoaded'
 <script>
 /* Public edition: only Image Visualization is open; the other tools are listed as coming soon. */
 (()=>{
-  const OPEN=new Set(['start','imaging']);let ADMIN=false;try{ADMIN=localStorage.getItem('mps-dev')==='1';}catch{}
+  const OPEN=new Set(['start','imaging']);let ADMIN=false;try{localStorage.removeItem('mps-dev');}catch{}   // never remembered: the password must be typed again after every reload
   const base=window.heifOpenWorkspace;
   if(typeof base==='function')window.heifOpenWorkspace=function(next,...rest){if(!ADMIN&&!OPEN.has(next)){soon();return;}return base.call(this,next,...rest);};
-  // developer access: typing the password anywhere on the page unlocks every tool in this browser (only its SHA-256 is stored here)
+  // developer access: typing the password anywhere on the page unlocks every tool until the page is reloaded (only its SHA-256 is stored here)
   const H='d4c363025fb95b88563b72ac9f9914ba5e04b66d6e6b39591b90fffdd97a5f75';let typed='';
   addEventListener('keydown',async e=>{if(ADMIN||e.key.length!==1)return;typed=(typed+e.key).slice(-8);if(typed.length<8)return;
     try{const d=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(typed));const hex=[...new Uint8Array(d)].map(b=>b.toString(16).padStart(2,'0')).join('');
-      if(hex===H){ADMIN=true;try{localStorage.setItem('mps-dev','1');}catch{}unlock();try{window.__mpsToast?.('Developer access on: every tool is open in this browser.');}catch{}}}catch{}},true);
+      if(hex===H){ADMIN=true;unlock();try{window.__mpsToast?.('Developer access on until you reload or close this page.');}catch{}}}catch{}},true);
   function unlock(){
     for(const b of document.querySelectorAll('[data-mps-soon]')){if(b.dataset.mpsKey)b.dataset.heifOpen=b.dataset.mpsKey;b.disabled=false;delete b.dataset.mpsSoon;const li=b.closest('li');li?.classList.remove('is-planned');li?.querySelector('.heif-start-status.mps-soon-note')?.remove();if(b.classList.contains('rb'))b.textContent=b.textContent.replace(' · soon','');b.title='';}
     st.textContent='';}
