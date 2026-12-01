@@ -15195,7 +15195,8 @@ let t=0;const tick=()=>{if(el.matches(':hover')||document.querySelector(SLIDERS.
     const layoutBlock=[...(pvIn?.children||[])].find(c=>c.querySelector?.('.hmip-layout'))||null;
     try{dockTrigger.hidden=true;dockHidden=false;syncDock();}catch{}   // the LUT editor is always available inside its vignette
     // PANEL TOOLS: everything that was in the old panel slider except the channel layout block
-    const toolNodes=[...(pvIn?.children||[])].filter(c=>c!==layoutBlock);
+    const bigSec=[...(pvIn?.children||[])].find(c=>c.querySelector?.(':scope>.mps-pt-h')?.textContent==='BIG IMAGE')||null;   // Below / Beside belongs to the Inspector
+    const toolNodes=[...(pvIn?.children||[])].filter(c=>c!==layoutBlock&&c!==bigSec);
     add('PANEL TOOLS',toolNodes,'Groups, quick zoom, big image placement, Auto LUTs, DecLUTs','is-tools');
     add('CHANNEL LAYOUT',[layoutBlock],'How channels are laid out in the panel, color channels, Auto LUTs, DecLUTs','is-tools');
     // MATCH LUTS: the match table, always open inside its vignette
@@ -15206,7 +15207,17 @@ let t=0;const tick=()=>{if(el.matches(':hover')||document.querySelector(SLIDERS.
     add('CHANNEL LUTS',[lutDock],'Black, white and gamma for each channel; zoom settings');
     // INSPECTOR: the big image's tools (view, zoom, quick zoom, pixels loaded, box) and its progress
     const insp=document.querySelector('.mps-insp-inner');const inspNodes=insp?[...insp.children]:[];
-    add('INSPECTOR',inspNodes,'Tools for the big image (Inspector): fit, zoom, quick zoom, raw pixels, green box','is-tools is-insp');
+    const insV=add('INSPECTOR',[bigSec,...inspNodes],'Tools for the big image (Inspector): where it sits, fit, zoom, quick zoom, raw pixels, green box','is-tools is-insp');
+    // the same INSPECTOR menu also opens from a tab on the Inspector card itself; its controls move to whichever side is open
+    {const work=q('work');
+      const wt=elem('button');wt.type='button';wt.className='mps-vtab mps-wtab';wt.append(elem('span','INSPECTOR'));wt.title='Inspector tools';wt.setAttribute('aria-expanded','false');
+      const wp=elem('aside');wp.className='mps-vpanel mps-wpanel';wp.setAttribute('aria-label','Inspector tools');
+      const wh=elem('div');wh.className='mps-vhead';const wx=elem('button','×');wx.type='button';wx.className='mps-vx';wx.setAttribute('aria-label','Close Inspector tools');wh.append(elem('b','INSPECTOR'),wx);
+      const wb=elem('div');wb.className='mps-vbody is-tools is-insp';wp.append(wh,wb);work.append(wt,wp);
+      const closeW=()=>{if(wb.childNodes.length)insV.body.append(...wb.childNodes);wp.classList.remove('is-open');wt.setAttribute('aria-expanded','false');wt.classList.remove('is-on');};
+      const openW=()=>{if(openV===insV)setOpen(insV,false);wb.append(...insV.body.childNodes);wp.classList.add('is-open');wt.setAttribute('aria-expanded','true');wt.classList.add('is-on');};
+      wt.onclick=()=>wp.classList.contains('is-open')?closeW():openW();wx.onclick=closeW;
+      const t0=insV.tab.onclick;insV.tab.onclick=()=>{closeW();t0();};}
     if(oldPv)oldPv.style.display='none';
     setOpen(null,false);
     new ResizeObserver(push).observe(stack);
@@ -15241,7 +15252,9 @@ let t=0;const tick=()=>{if(el.matches(':hover')||document.querySelector(SLIDERS.
       '.mps-vbody .hlut-match.mps-in-vg>summary{display:none}',
       '#imws[data-workspace="imaging"][data-lut-rail="open"]{grid-template-columns:minmax(0,1fr)!important}',
       // the old side tabs of the panel and the big image are replaced by the stack
-      '.mps-insp-rail{display:none!important}','#imws [data-hz="work"]{padding-left:16px!important}',
+      '.mps-insp-rail{display:none!important}','#imws [data-hz="work"]{padding-left:44px!important;position:relative}',
+      '.mps-wtab{position:absolute;left:0;top:52px;z-index:31}','.mps-wtab.is-on{background:color-mix(in srgb,#5cff9d 14%,var(--hz-section,#1b2326));border-color:#5cff9d;color:#eafff2}',
+      '.mps-wpanel{left:40px;top:44px;bottom:12px;max-height:calc(100% - 56px)}',
       // Inspector title row: title · working light · ×
       '.mps-insp-head{display:flex;align-items:center;gap:10px;margin-bottom:6px}','.mps-insp-head .hz-inspect-title{flex:1}',
       '.mps-insp-led{width:9px;height:9px;border-radius:50%;background:#2f9e5f;opacity:.35;box-shadow:none;transition:opacity .3s}',
