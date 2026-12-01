@@ -10025,7 +10025,7 @@ const MPS_REGISTRAR=(()=>{
       const l=await HEIF_ZARR.render(d,opt,id.data,()=>tag===jobId);if(tag!==jobId)return;
       g.putImageData(id,0,0);scaleBar(opt.k,d.um,w,h);status((d.label||d.name)+' · '+d.W.toLocaleString()+' × '+d.H.toLocaleString()+' px · '+d.channels.length+' channel'+(d.channels.length!==1?'s':''));
       {const fk=Math.min(w/d.W,h/d.H),zx=opt.k/fk,pc=opt.k*100;zoomBadge(g,zx,pc);window.__mpsInspZoomText?.((zx<10?zx.toFixed(1):Math.round(zx))+'× · '+(pc>=10?Math.round(pc):pc.toFixed(1))+'%');window.__mpsInspAfterPaint?.();
-      q('info').textContent='Zoom '+(zx<10?zx.toFixed(1):Math.round(zx))+'× · '+(pc>=10?Math.round(pc):pc.toFixed(1))+'% of full resolution · '+(l===d.levels[0]?'full-resolution tiles':'overview level '+d.levels.indexOf(l))+' · Drag to pan; scroll over the image or use + / − to zoom.';}
+      q('info').textContent='Zoom '+(zx<10?zx.toFixed(1):Math.round(zx))+'× · '+(pc>=10?Math.round(pc):pc.toFixed(1))+'% of full resolution · '+(l===d.levels[0]?'full-resolution tiles':'overview level '+d.levels.indexOf(l))+' · Drag to draw a box · Option-drag or two-finger scroll moves · pinch or + / − zooms.';}
     }catch(e){if(tag!==jobId)return;status(e.message,true);q('info').textContent='';}
   }
   function contrast(){const merged=q('channels').value==='merge';q('blackwrap').hidden=q('whitewrap').hidden=merged;
@@ -11154,7 +11154,7 @@ const MPS_REGISTRAR=(()=>{
     const linkC=elem('input');linkC.type='checkbox';linkC.checked=false;
     const wheelC=elem('input');wheelC.type='checkbox';wheelC.checked=true;
     const zReset=elem('button','Reset zoom');zReset.type='button';zReset.className='btn sm';
-    const zHelp=elem('p','Pinch or scroll over an image to zoom; drag to move. Drag to draw a green box, then ZOOM or FULL RES.');zHelp.className='mps-zoom-help';
+    const zHelp=elem('p','Pinch or scroll over an image to zoom. Drag to draw a green box, then ZOOM or FULL RES. Option-drag moves a zoomed image. Click outside the box to remove it.');zHelp.className='mps-zoom-help';
     zBody.append(sw('Same zoom on all images (off: each image on its own; images in the same group zoom together)',linkC),sw('Mouse wheel zooms',wheelC),zHelp,zReset);zBox.append(zSum,zBody);
     {const st=elem('style');st.textContent=[
       '.mps-zoom-card>summary{display:flex;align-items:center;gap:8px}',
@@ -11262,6 +11262,8 @@ const MPS_REGISTRAR=(()=>{
       return x1>x0&&y1>y0?{x:x0,y:y0,w:x1-x0,h:y1-y0}:null;
     }
     let drag=null;
+    // a click anywhere outside the box (outside the image panels too) removes it
+    addEventListener('pointerdown',e=>{if(zb&&!e.target.closest?.('.mps-zbox')&&!e.target.closest?.('.hmip-tile'))removeBox();},true);
     grid.addEventListener('pointerdown',e=>{
       if(e.button>0)return;
       const box=e.target.closest?.('.mps-zbox');
@@ -11273,8 +11275,8 @@ const MPS_REGISTRAR=(()=>{
       }
       const b=e.target.closest?.('.hmip-tile'),cv=b?.querySelector('canvas');if(!cv||!cv.mpsThumb)return;
       const r=cv.getBoundingClientRect(),hadBox=!!zb&&zb.cv===cv,v=viewOf(cv.mpsThumb.row);
-      // with a box: dragging outside it moves the whole image (zoomed in); Shift + drag always draws a new box
-      if(hadBox&&!e.shiftKey&&v.z>1){drag={mode:'pan',b,cv,v,x0:e.clientX,y0:e.clientY,px:e.clientX,py:e.clientY,moved:false,hadBox};return;}
+      // dragging always draws a new box (it replaces the old one); Option (Alt) + drag moves a zoomed-in image
+      if(e.altKey&&v.z>1){drag={mode:'pan',b,cv,v,x0:e.clientX,y0:e.clientY,px:e.clientX,py:e.clientY,moved:false,hadBox};return;}
       drag={mode:'draw',b,cv,ax:e.clientX-r.left,ay:e.clientY-r.top,x0:e.clientX,y0:e.clientY,moved:false,hadBox};
     });
     addEventListener('pointermove',e=>{
@@ -13996,11 +13998,14 @@ let t=0;const tick=()=>{if(el.matches(':hover')||document.querySelector(SLIDERS.
     matrix.ox=cv.width/2-(ib.r.x+ib.r.w/2)*matrix.k;matrix.oy=cv.height/2-(ib.r.y+ib.r.h/2)*matrix.k;ibRemove();bounds();queue();
   }
   let ibDrag=null,boxMode=false,boxBtn=null;
+  // a click anywhere outside the box removes it (on the image itself a click without dragging does the same)
+  addEventListener('pointerdown',e=>{if(ib.el&&!ib.el.contains(e.target)&&e.target!==cv)ibRemove();},true);
   const atFit=()=>ds&&matrix.k<=Math.min(cv.width/ds.W,cv.height/ds.H)*1.001;
   cv.addEventListener('pointerdown',e=>{
     if(!ds||e.button>0)return;
     const [X,Y]=toImg(e);
-    if(e.shiftKey||boxMode||!ib.r||(ib.r&&atFit()&&!ib.el?.contains(e.target))){if(boxMode){boxMode=false;boxBtn?.setAttribute('aria-pressed','false');}e.stopImmediatePropagation();cv.setPointerCapture(e.pointerId);ibDrag={mode:'draw',ax:X,ay:Y,moved:false,x0:e.clientX,y0:e.clientY};return;}
+    /* dragging always draws a box; Option (Alt) + drag moves the image */
+    if(!e.altKey&&!ib.el?.contains(e.target)){if(boxMode){boxMode=false;boxBtn?.setAttribute('aria-pressed','false');}e.stopImmediatePropagation();cv.setPointerCapture(e.pointerId);ibDrag={mode:'draw',ax:X,ay:Y,moved:false,x0:e.clientX,y0:e.clientY};return;}
     if(ib.r)ibDrag={mode:'outside',x0:e.clientX,y0:e.clientY,moved:false};   // the normal handler pans the image
   },{capture:true});
   addEventListener('pointermove',e=>{
@@ -14015,7 +14020,7 @@ let t=0;const tick=()=>{if(el.matches(':hover')||document.querySelector(SLIDERS.
   });
   addEventListener('pointerup',()=>{
     if(!ibDrag)return;const d=ibDrag;ibDrag=null;
-    if(d.mode==='draw'&&(!ib.r||ib.r.w*matrix.k<6||ib.r.h*matrix.k<6))ibRemove();
+    if(d.mode==='draw'&&(!d.moved||!ib.r||ib.r.w*matrix.k<6||ib.r.h*matrix.k<6))ibRemove();   // a plain click removes the box
     else if(d.mode==='outside'&&!d.moved)ibRemove();   // a click outside the box removes it
     else ib.el?.focus({preventScroll:true});
   });
