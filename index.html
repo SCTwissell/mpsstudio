@@ -14093,8 +14093,41 @@ let t=0;const tick=()=>{if(el.matches(':hover')||document.querySelector(SLIDERS.
         };
         cancel.onclick=()=>d.close();d.onclose=()=>d.remove();document.body.append(d);d.showModal?.();ta.focus();
       };
+      // developer only: an inbox button next to the bubble that lists every comment
+      const inb=elem('button');inb.type='button';inb.className='mps-fab mps-inbox';inb.title='All comments (developer)';inb.setAttribute('aria-label','All comments');inb.hidden=true;
+      inb.innerHTML='<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 13l3-8h12l3 8v6H3z"/><path d="M3 13h5l1.5 2.5h5L16 13h5"/></svg><b class="mps-inbox-n" hidden></b>';
+      document.body.append(inb);
+      const devNow=()=>!window.__mpsPublic||!!window.__mpsDevOn;
+      const SEENK='mpsstudio-comments-seen';
+      async function loadComments(key){
+        let items=[],locked=false;
+        if(window.__MPS_CLOUD_URL){try{const r=await fetch(window.__MPS_CLOUD_URL+'?type=comments&key='+encodeURIComponent(key||''),{cache:'no-store'});const j=await r.json();if(Array.isArray(j))items=j;else if(j&&j.error)locked=true;}catch{}}
+        return {items:[...items,...ls.get(CK,[]).map(x=>({...x,local:true}))].sort((x,y)=>(y.at||'').localeCompare(x.at||'')),locked};
+      }
+      let devKey='';const keyOf=()=>window.__mpsDevKey||devKey;
+      async function refreshBadge(){if(inb.hidden)return;const {items}=await loadComments(keyOf());const seen=ls.get(SEENK,'');const n=items.filter(c=>!c.local&&(c.at||'')>seen).length;const b=inb.querySelector('.mps-inbox-n');b.hidden=!n;b.textContent=n>99?'99+':String(n);}
+      setInterval(()=>{const want=devNow();if(want!==!inb.hidden){inb.hidden=!want;if(want)refreshBadge();}},1000);
+      setInterval(refreshBadge,60000);
+      inb.onclick=async()=>{
+        const d=elem('dialog');d.className='mps-restart-dialog mps-cmt';d.append(elem('h2','All comments'));
+        const info=elem('p','Loading…');info.className='cnote';const list=elem('div');list.className='mps-cmt-list';list.style.maxHeight='60vh';
+        const a=elem('div');a.className='mps-restart-actions';const ref=elem('button','Refresh');ref.type='button';ref.className='btn sm';const ok=elem('button','Close');ok.type='button';ok.className='btn sm pri';a.append(ref,ok);
+        const keyRow=elem('div');keyRow.className='mps-cmt-who';keyRow.style.gridTemplateColumns='1fr auto';keyRow.hidden=true;const kIn=elem('input');kIn.type='password';kIn.placeholder='Developer password';kIn.setAttribute('aria-label','Developer password');const kGo=elem('button','Open');kGo.type='button';kGo.className='btn sm';keyRow.append(kIn,kGo);
+        d.append(info,keyRow,list,a);
+        async function show(){
+          info.textContent='Loading…';const {items,locked}=await loadComments(keyOf());
+          keyRow.hidden=!locked;list.replaceChildren();
+          const shared=items.filter(c=>!c.local).length;
+          info.textContent=locked?'Type the developer password to read the shared comments.':(items.length?shared+' shared comment'+(shared===1?'':'s')+(items.length>shared?' · '+(items.length-shared)+' saved only on this computer':''):'No comments yet.');
+          for(const c of items){const it=elem('div');it.className='mps-cmt-item';it.append(elem('small',(c.at?new Date(c.at).toLocaleString('en-US'):'')+' · '+([c.initials,c.lab,c.institute].filter(Boolean).join(' · ')||'no name')+(c.local?' · this computer':'')+(c.page?' · '+c.page:'')),elem('p',c.text||''));list.append(it);}
+          if(!locked&&items.length){ls.set(SEENK,items.find(c=>!c.local)?.at||ls.get(SEENK,''));refreshBadge();}
+        }
+        kGo.onclick=()=>{devKey=kIn.value;show();};kIn.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')kGo.click();};
+        ref.onclick=show;ok.onclick=()=>d.close();d.onclose=()=>d.remove();document.body.append(d);d.showModal?.();show();
+      };
       const st=elem('style');st.textContent=[
         '.mps-fab{position:fixed;right:18px;bottom:18px;z-index:2147482998;width:42px;height:42px;border-radius:50%;border:1px solid rgba(92,255,157,.45);background:color-mix(in srgb,#0f1412 70%,transparent);color:#5cff9d;display:grid;place-items:center;cursor:pointer;opacity:.55;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:0 6px 18px rgba(0,0,0,.3);transition:opacity .2s,transform .2s}',
+        '.mps-inbox{right:68px}','.mps-inbox-n{position:absolute;top:-4px;right:-4px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:#5cff9d;color:#06140c;font:700 10px/16px ui-monospace,Menlo,monospace;text-align:center}','.mps-inbox-n[hidden]{display:none}',
         '.mps-fab:hover,.mps-fab:focus-visible{opacity:1;transform:translateY(-1px);outline:none;box-shadow:0 6px 18px rgba(0,0,0,.3),0 0 12px rgba(92,255,157,.35)}',
         '.mps-cmt{max-width:520px;width:min(520px,92vw)}','.mps-cmt textarea{width:100%;box-sizing:border-box;font:13px/1.4 system-ui;padding:8px;border-radius:8px}',
         '.mps-cmt-who{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0}','.mps-cmt-who input{min-width:0;font-size:12px;padding:4px 6px}',
