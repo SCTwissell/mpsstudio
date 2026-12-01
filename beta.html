@@ -1,10 +1,10 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="light" data-heif-workspace="start">
-<head><script>window.__MPS_CLOUD_URL="https://script.google.com/macros/s/AKfycbyQi8VxSO70W33zziBZXCb0CA9Wb3PB450TrARNmZopj3gwO47m9fBO-BRKYy6ef03B/exec";</script><script>window.__MPS_BUILD={id:"c8cbe5c3f2",built:"2026-12-01 14:55",kind:"test",ver:"26"};</script>
+<head><script>window.__MPS_CLOUD_URL="https://script.google.com/macros/s/AKfycbyQi8VxSO70W33zziBZXCb0CA9Wb3PB450TrARNmZopj3gwO47m9fBO-BRKYy6ef03B/exec";</script><script>window.__MPS_BUILD={id:"f0b2b3328e1e",built:"2026-12-01 17:03",kind:"test",ver:"26"};</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
-<title>Workspaces</title>
+<title>MPsStudio v26_gpt · Dec 1, 2026</title>
 <style>
 :root{
   box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light;
@@ -6092,7 +6092,8 @@ document.addEventListener('click',e=>{ if(e.target.closest('#sg_apply')) sgApply
 (function(){
   const stop=e=>{ e.preventDefault(); e.stopPropagation(); };
   const inSg=e=>!!(e.target&&e.target.closest&&e.target.closest('#sgcard,#inv_paste_box,#imgdrop'));
-  ['copy','cut','dragstart','contextmenu'].forEach(t=>document.addEventListener(t,stop,true));
+  document.addEventListener('contextmenu',e=>{if(!e.target.closest?.('.mps-well'))stop(e);},true);
+  ['copy','cut','dragstart'].forEach(t=>document.addEventListener(t,stop,true));
   document.addEventListener('paste',e=>{ if(inSg(e)) return; stop(e); },true);
   document.addEventListener('selectstart',e=>{ const n=e.target&&(e.target.nodeType===1?e.target:e.target.parentElement); if(n&&/^(INPUT|TEXTAREA)$/.test(n.tagName)) return; e.preventDefault(); },true);
   document.addEventListener('dragover',e=>{ const f=e.dataTransfer&&e.dataTransfer.types&&Array.prototype.indexOf.call(e.dataTransfer.types,'Files')>-1; if(!f) e.preventDefault(); },true);
@@ -7270,7 +7271,15 @@ const MPS_BIG=(()=>{
   const BIG_VIEW=64*1024*1024;        // OME-Zarr images with at least this many pixels open in place
   const BYTES={u1:1,i1:1,u2:2,i2:2,u4:4,i4:4,f4:4,f8:8};
   // large TIFFs use the background reader (preview, region, overview) — earlier on slower speed levels
-  const wants=f=>['tif','tiff','btf','tf2','tf8'].includes(HEIF_CONVERT.ext(f))&&f.size>=Math.min(MIN_BYTES,(()=>{try{return MPS_MEM.cfg().mem*1048576*0.25;}catch{return MIN_BYTES;}})());
+  async function wants(file){
+    if(!['tif','tiff','btf','tf2','tf8'].includes(HEIF_CONVERT.ext(file)))return false;
+    const limit=Math.min(MIN_BYTES,MPS_MEM.cfg().mem*1048576*.25);
+    if(file.size>=limit)return true;
+    try{
+      const meta=await local().inspect(file);
+      return meta.supported&&meta.info.reduce((total,p)=>total+p.w*p.h*p.spp*Math.max(1,p.bits/8),0)>=limit;
+    }catch{return false;}
+  }
 
   /* ---- worker pool; falls back to the same streaming code on the page if workers are blocked ---- */
   let poolOK=null,seq=0,localCore=null;const pool=[];
@@ -10183,13 +10192,20 @@ const MPS_REGISTRAR=(()=>{
       d.channels[index].rgb=rgb;
     }
   }
+  function loadDetails(raw,roi,mode,extra=''){
+    const r=roi||{x:0,y:0,w:raw.W,h:raw.H};
+    const share=(100*r.w*r.h/(raw.W*raw.H)).toLocaleString(undefined,{maximumSignificantDigits:4});
+    return [mode,share+'% of source area ('+r.w+' × '+r.h+' of '+raw.W+' × '+raw.H+' px at x '+r.x+', y '+r.y+')','native XY resolution'+(raw.umX?' · '+Number(raw.umX.toPrecision(5))+' µm/px':''),extra].filter(Boolean).join(' · ');
+  }
   function usePanel(d,label,source,extra={}){
     const local=panelKeys(d);defaultChannelColors(d,local);
     const map=new Map(local.map(k=>[k.key,k.index]));
     for(const ch of local)if(!columns.some(c=>c.key===ch.key))columns.push({key:ch.key,title:ch.label,nm:ch.nm});
     columns.sort((a,b)=>compareChannelBands(a.nm,b.nm));
     const base=new Map(local.map(c=>[c.key,cloneLUT(d.channels[c.index])])), lut=new Map(local.map(c=>[c.key,cloneLUT(d.channels[c.index])]));
-    const row={d,label:label||d.label||d.name,map,source,sourceZ:source?.Z||0,base,local:lut,processing:new Map(),group:'',sourceName:d.name,loadedAt:new Date().toISOString(),...extra};panels.push(row);return row;
+    const row={d,label:label||d.label||d.name,map,source,sourceZ:source?.Z||0,base,local:lut,processing:new Map(),group:'',sourceName:d.name,loadedAt:new Date().toISOString(),...extra};panels.push(row);
+    if(!restoring&&row.loadNote)window.__mpsRecord?.(row,'Image loaded',row.loadNote);
+    return row;
   }
   function labelField(value,accessible,save){
     const input=elem('input');input.type='text';input.className='hmip-title';input.value=value;input.setAttribute('aria-label',accessible);
@@ -10431,10 +10447,10 @@ const MPS_REGISTRAR=(()=>{
       q('work').before(volumeView.el);
     }
     const job=volumeView.prepare(row.label);volumeRow=row;let d=null;
-    planeJobs++;
+    planeJobs++;working('stack',true);
     try{d=await originalStack(row,t=>volumeView.setStatus(t),job.alive);}
     catch(e){if(job.alive())volumeView.setStatus('Could not open the 3D stack: '+e.message);return;}
-    finally{planeJobs--;}
+    finally{planeJobs--;working('stack',planeJobs>0);}
     if(!job.alive()||!d)return;
     if(d.nz<2){volumeView.setStatus('This data has no individual Z planes. Load the original 3D stack, not a projection.');return;}
     const keys=panelKeys(d);defaultChannelColors(d,keys);
@@ -10449,7 +10465,7 @@ const MPS_REGISTRAR=(()=>{
     volumeView?.close();close();
     const aliveAt=++loadId,alive=()=>aliveAt===loadId;
     const reveal=target=>target.scrollIntoView({block:'nearest',behavior:'smooth'});
-    status('Preparing original Z planes…');reveal(q('status'));planeJobs++;
+    status('Preparing original Z planes…');reveal(q('status'));planeJobs++;working('stack',true);
     try{
       const d=await originalStack(row,status,alive);if(!alive()||!d)return;
       if(d.nz<2)throw new Error('This data has no individual Z planes. Load the original stack, not a projection.');
@@ -10457,7 +10473,7 @@ const MPS_REGISTRAR=(()=>{
       present(d,null,d,row);reveal(q('work'));q('z').focus({preventScroll:true});
     }catch(e){
       if(alive())status('Could not open original Z planes: '+(e.name==='QuotaExceededError'?'Browser storage is full.':e.message),true);
-    }finally{planeJobs--;}
+    }finally{planeJobs--;working('stack',planeJobs>0);}
   }
   // Read-only compatibility for links created by older releases. New clicks are inline.
   async function planesPage(){
@@ -10846,13 +10862,60 @@ const MPS_REGISTRAR=(()=>{
     refreshLUT();lutRender();if(ds)queue();
     return n;
   }
+  let activeEffect=null;
+  const effectButton=(b,on)=>{b.classList.add('mps-effect');b.setAttribute('aria-pressed',String(!!on));};
+  function effectLights(){effectButton(autoLutBtn,activeEffect?.id==='auto');effectButton(decLutBtn,activeEffect?.id==='dec');}
+  function startEffect(id){
+    if(activeEffect)undoEffect();
+    const rows=new Map(panels.map(r=>[r,{lut:new Map([...r.local].map(([k,v])=>[k,cloneLUT(v)])),proc:new Map(r.processing)}]));
+    const groups=new Map([...groupLUTs].map(([k,m])=>[k,new Map([...m].map(([ch,v])=>[ch,cloneLUT(v)]))]));
+    activeEffect={id,rows,groups};effectLights();
+  }
+  function encodeEffect(){
+    if(!activeEffect)return null;
+    const {id,rows,groups}=activeEffect;
+    return {id,groups:[...groups].map(([k,m])=>[k,[...m]]),rows:[...rows].filter(([r])=>r.localProjection).map(([r,old])=>({
+      file:r.localProjection,lut:[...old.lut],proc:[...old.proc].map(([i,{file,configs,original,basis}])=>[i,{file,configs,original,basis}])
+    }))};
+  }
+  async function restoreEffect(saved){
+    if(!saved||!['auto','dec'].includes(saved.id)||!Array.isArray(saved.rows))return;
+    const rows=new Map();
+    for(const entry of saved.rows){
+      const row=panels.find(r=>r.localProjection===entry.file);if(!row)continue;
+      const proc=new Map();
+      for(const [i,previous] of entry.proc||[]){
+        if(!/^process-\d+\.ome\.zarr$/.test(previous.file))continue;
+        let rec=row.processing.get(i);
+        if(rec?.file!==previous.file)try{rec={...previous,data:await HEIF_ZARR.open(HEIF_ZARR.fromHandle(await session.getDirectoryHandle(previous.file)))};}catch{continue;}
+        proc.set(i,rec);
+      }
+      rows.set(row,{lut:new Map(entry.lut),proc});
+    }
+    if(rows.size){activeEffect={id:saved.id,rows,groups:new Map((saved.groups||[]).map(([k,v])=>[k,new Map(v)]))};effectLights();}
+  }
+  function undoEffect(){
+    if(!activeEffect)return;const state=activeEffect;activeEffect=null;
+    for(const [row,before] of state.rows){
+      if(!panels.includes(row))continue;
+      if(state.id==='dec'){
+        for(const [i,rec] of row.processing)if(rec!==before.proc.get(i))session?.removeEntry(rec.file,{recursive:true}).catch(()=>{});
+        row.processing=new Map(before.proc);
+      }
+      row.local=new Map(before.lut);row.processMessage='';
+    }
+    for(const [k,m] of state.groups)if(groupLUTs.has(k))groupLUTs.set(k,m);
+    effectLights();gridRender();refreshLUT();lutRender();if(ds)queue();saveSession();setReport('Previous image appearance restored.');
+  }
+  effectLights();
   autoLutBtn.onclick=async()=>{
+    if(activeEffect?.id==='auto'){undoEffect();return;}
     if(!panels.length){setReport('Load images first.');return;}
-    autoLutBtn.disabled=decLutBtn.disabled=true;setReport('Choosing the best display range for every channel…');lutTask.start();
+    startEffect('auto');autoLutBtn.disabled=decLutBtn.disabled=true;setReport('Choosing the best display range for every channel…');lutTask.start();
     let done='';
     try{const n=await applyAutoLUTs(false,f=>lutTask.set(f,'Auto LUTs'));const c=applyAutoLUTs.channels||0;
       done=(lutStop?'Stopped · ':'✓ Auto LUTs · ')+n+' image'+(n===1?'':'s')+' · '+c+' channel'+(c===1?'':'s')+' reset to automatic';setReport(done);}
-    catch(e){done='Auto LUTs failed: '+e.message;setReport(done,true);}
+    catch(e){undoEffect();done='Auto LUTs failed: '+e.message;setReport(done,true);}
     finally{lutTask.end(done);autoLutBtn.disabled=decLutBtn.disabled=false;}
   };
   // ---- DecLUTs: settings window + parallel background workers ----
@@ -11010,7 +11073,7 @@ const MPS_REGISTRAR=(()=>{
       }
     }catch(e){for(const s of staged)await parent.removeEntry(s.rec.file,{recursive:true}).catch(()=>{});throw e;}
     for(const {k,key,rec} of staged){
-      const old=row.processing.get(k);if(old)parent.removeEntry(old.file,{recursive:true}).catch(()=>{});
+      const old=row.processing.get(k);if(old&&old!==activeEffect?.rows.get(row)?.proc.get(k))parent.removeEntry(old.file,{recursive:true}).catch(()=>{});
       row.processing.set(k,rec);
       const c=rec.data.channels[0],display=cloneLUT(row.local.get(key)||row.d.channels[k]);row.local.set(key,{...display,lo:c.lo,hi:c.hi,min:c.min,max:c.max});
     }
@@ -11018,6 +11081,7 @@ const MPS_REGISTRAR=(()=>{
     refreshProcessed(row);
   }
   decLutBtn.onclick=async()=>{
+    if(activeEffect?.id==='dec'){undoEffect();return;}
     if(!panels.length){setReport('Load images first.',true);return;}
     const raw=panels.filter(r=>r.asIs&&r.big);
     if(raw.length&&!converting&&!processRun){
@@ -11031,7 +11095,7 @@ const MPS_REGISTRAR=(()=>{
     let opts=null;
     try{const quals=[];for(const r of rows)quals.push(await rawQualities(r));setReport('');opts=await decDialog(rows,quals);}
     finally{if(!opts){autoLutBtn.disabled=decLutBtn.disabled=false;}}
-    if(!opts)return;
+    if(!opts)return;startEffect('dec');
     lutTask.start('DECLUTS');converting=true;
     let total=0,done=0;
     for(const j of opts.jobs)total+=j.channels.length*(opts.mode==='planes'?Math.max(1,j.row.sourceZ||1):1)*Math.max(1,j.row.d.nt||1);
@@ -11084,7 +11148,7 @@ const MPS_REGISTRAR=(()=>{
       }
       if(lutStop){setReport('DecAuto stopped.');return;}
       await applyAutoLUTs(true,f=>lutTask.set(0.9+0.1*f,label+' · display range'),[row],new Set([key]));
-      setReport(label+' ready. The image’s Processing menu has "Restore original".');
+      if(row.processing.get(k))row.processing.get(k).decAuto=true;lutRender();saveSession();setReport(label+' ready. The image’s Processing menu has "Restore original".');
     }catch(e){setReport(label+': '+e.message,true);}
     finally{converting=false;lutTask.end();if(btn)btn.disabled=false;autoLutBtn.disabled=decLutBtn.disabled=false;}
   }
@@ -11109,7 +11173,7 @@ const MPS_REGISTRAR=(()=>{
   exportRun.onclick=async()=>{
     if(!panels.length||exportBusy)return;
     if(converting||planeJobs){exportMsg.textContent='Wait for the current load or Z-stack conversion to finish.';return;}
-    exportBusy=true;exportStopped=false;exportRun.disabled=true;exportCancel.hidden=false;exportCancel.disabled=false;
+    exportBusy=true;working(exportRun,true);exportStopped=false;exportRun.disabled=true;exportCancel.hidden=false;exportCancel.disabled=false;
     if(exportUrl)URL.revokeObjectURL(exportUrl);
     exportUrl='';exportLink.hidden=true;
     exportMsg.textContent='Reading native-resolution image tiles…';
@@ -11122,7 +11186,7 @@ const MPS_REGISTRAR=(()=>{
       exportMsg.textContent=W.toLocaleString()+' × '+H.toLocaleString()+' px · '+label+(kind==='svg'?' · editable annotations':' · 300 dpi '+(kind==='pdf'?'page scale':'print tag'));
       exportLink.click();window.__mpsRecordOnExport?.(exportLink.download);
     }catch(e){exportMsg.textContent=exportStopped?'Export cancelled.':'Could not export: '+e.message;}
-    finally{exportBusy=false;exportRun.disabled=false;exportCancel.hidden=true;}
+    finally{working(exportRun,false);exportBusy=false;exportRun.disabled=false;exportCancel.hidden=true;}
   };
   const dockPreference='heif-lut-rail-hidden';
   let dockHidden=false;
@@ -11540,7 +11604,8 @@ const MPS_REGISTRAR=(()=>{
       if(!row.map.has(col.key))continue;
       const state=effective(row,col.key),ch=elem('section');ch.className='hlut-compact';
       const title=elem('div');title.className='hlut-compact-title';const dot=elem('i');dot.style.backgroundColor=showChannelColor?'rgb('+state.rgb.join(',')+')':'#787878';title.append(dot,elem('b',col.title));
-      const auto=elem('button','Auto');auto.type='button';auto.className='btn sm';auto.title=row.group?'Use this image’s automatic limits for the group':'Restore automatic limits';title.append(auto);const decA=elem('button','DecAuto');decA.type='button';decA.className='btn sm';decA.title=row.asIs?'Open the image converted to use DecAuto':'Background subtraction + deconvolution on this channel only (MIP, 10 iterations), then a strict LUT';decA.disabled=!!row.asIs;decA.onclick=()=>decAutoChannel(row,col.key,decA);title.append(decA);ch.append(title);
+      const auto=elem('button','Auto');auto.type='button';auto.className='btn sm';auto.title=row.group?'Use this image’s automatic limits for the group':'Restore automatic limits';title.append(auto);const decA=elem('button','DecAuto');decA.type='button';decA.className='btn sm';decA.title=row.asIs?'Open the image converted to use DecAuto':'Background subtraction + deconvolution on this channel only (MIP, 10 iterations), then a strict LUT';decA.disabled=!!row.asIs;const dc=row.processing.get(row.map.get(col.key));effectButton(decA,dc?.decAuto);
+      decA.onclick=()=>{if(dc?.decAuto){restoreProcessed(row,String(row.map.get(col.key)));return;}return decAutoChannel(row,col.key,decA);};title.append(decA);ch.append(title);
       const adv=elem('details');adv.className='hlut-advanced';adv.open=row.advanced?.has(col.key)||false;
       adv.append(elem('summary','Advanced'));
       row.advanced??=new Set();
@@ -11560,7 +11625,8 @@ const MPS_REGISTRAR=(()=>{
         n.onchange=()=>{n.value=round(state[key]);};inputs[key]=n;l.append(n);return l;
       }
       basic.append(number('Black','lo'),number('White','hi'));const badge=qualityBadge(row.d.channels[row.map.get(col.key)]?.quality);plot.title=dragHelp.textContent;ch.append(stage);
-      auto.onclick=()=>{const b=row.processing.get(row.map.get(col.key))?.data.channels[0]||row.base.get(col.key);state.lo=b.lo;state.hi=b.hi;state.min=b.min;state.max=b.max;state.gamma=1;state.invert=false;state.clip=false;rememberAnchor();lutRender();refreshLUT();};
+      row.autoUndo??=new Map();effectButton(auto,row.autoUndo.has(col.key));
+      auto.onclick=()=>{if(row.autoUndo.has(col.key)){Object.assign(state,row.autoUndo.get(col.key));row.autoUndo.delete(col.key);rememberAnchor();lutRender();refreshLUT();return;}row.autoUndo.set(col.key,cloneLUT(state));const b=row.processing.get(row.map.get(col.key))?.data.channels[0]||row.base.get(col.key);state.lo=b.lo;state.hi=b.hi;state.min=b.min;state.max=b.max;state.gamma=1;state.invert=false;state.clip=false;rememberAnchor();lutRender();refreshLUT();};
       const controls=elem('div');controls.className='hlut-adv-controls';
       const gammaL=elem('label','Gamma'),gamma=elem('input');gamma.type='range';gamma.min=.2;gamma.max=4;gamma.step=.05;gamma.value=state.gamma;gamma.setAttribute('aria-label','Gamma for '+col.title);
       const gammaV=elem('span',round(state.gamma));gamma.oninput=()=>{state.gamma=+gamma.value;gammaV.textContent=round(state.gamma);update();};gammaL.className='hlut-gamma';gammaL.append(gamma,gammaV);
@@ -11642,6 +11708,10 @@ const MPS_REGISTRAR=(()=>{
   }
   function openMethod(id){
     const entry=methods.get(id);if(!entry||qcCard.hidden)return;
+    const activity=qcCard.closest('.mps-activity');
+    if(activity&&!activity.classList.contains('is-open')){
+      window.__mpsToast?.('This guide is in Activity.','Open Activity',()=>{activity.querySelector('.mps-activity-tab').click();openMethod(id);});return;
+    }
     qcCard.open=true;entry.detail.open=true;entry.heading.focus({preventScroll:true});
     entry.heading.scrollIntoView({block:'nearest',behavior:'smooth'});
   }
@@ -11798,7 +11868,37 @@ const MPS_REGISTRAR=(()=>{
   renderWs();MPS_WS.loaded.then(renderWs);browserStorageOK().then(renderWs);MPS_STORE.ready.then(renderWs);
   // ---- one row per image being loaded: own progress, time left, Stop ----
   const jobsBox=elem('div');jobsBox.className='mps-jobs';jobsBox.style.cssText='display:grid;gap:6px;margin:8px 0';
-  const jobs=new Map();
+  let imageChime=()=>{};
+  const jobs=new Map(), activeWork=new Set(), workEvents=new EventTarget();
+  function working(task,active){
+    if(active===activeWork.has(task))return;
+    if(active)activeWork.add(task);else activeWork.delete(task);
+    workEvents.dispatchEvent(new Event('change'));
+  }
+  function progressList(parent,before){
+    const list=elem('div');list.className='mps-image-progress';parent.insertBefore(list,before);return list;
+  }
+  const importProgress=progressList(importSurface,null), loadedProgress=progressList(loadedSection,loadedList);
+  function progressView(list,label){
+    const row=elem('div'),name=elem('b',label),bar=elem('progress'),status=elem('small','Queued');
+    row.className='mps-image-progress-row';bar.max=1;bar.value=0;row.append(name,bar,status);list.append(row);
+    return {row,update(label,fraction,message){
+      name.textContent=label;name.title=label;bar.setAttribute('aria-label','Loading progress for '+label);
+      if(fraction===null)bar.removeAttribute('value');else bar.value=fraction;
+      status.textContent=message;
+    }};
+  }
+  function showImageProgress(job,lists){
+    const views=lists.map(list=>progressView(list,job.fileLabel));job.views=views;
+    job.paintImage=()=>{for(const view of views)view.update(job.fileLabel,job.fraction,job.message);};
+    job.paintImage();
+  }
+  function clearFinishedViews(list){for(const row of list.querySelectorAll('[data-finished]'))row.remove();}
+  function newImageJob(label,kind='OPEN',lists=[importProgress,loadedProgress]){
+    const job=makeJob(label,kind);showImageProgress(job,lists);
+    if(lists.includes(loadedProgress)){loadedSection.hidden=false;}
+    return job;
+  }
   function fmtDur(sec){if(!isFinite(sec))return '?';if(sec<60)return Math.max(1,Math.round(sec))+' s';const m=sec/60;return m<10?(Math.round(m*10)/10)+' min':Math.round(m)+' min';}
   // kind = what the bar is doing (shown as a small tag); stopHelp = what Stop does (button tooltip)
   function makeJob(label,kind='OPEN',stopHelp){
@@ -11814,15 +11914,21 @@ const MPS_REGISTRAR=(()=>{
     const dismiss=elem('button','×');dismiss.type='button';dismiss.className='mps-job-x';dismiss.title='Remove this line (the image itself is not affected)';dismiss.setAttribute('aria-label','Remove this progress line');dismiss.hidden=true;
     dismiss.onclick=()=>row.remove();
     row.append(tag,name,circ,info,stop,dismiss);jobsBox.append(row);
-    const job={stop:false,t0:0,el:row,autoRemove:false,
-      set(done,total,stage){if(!job.t0)job.t0=Date.now();const f=total?Math.min(1,done/total):0;bar.value=f;dig.textContent=String(Math.floor(f*100)).padStart(2,'0')+'%';
+    const job={stop:false,t0:0,el:row,autoRemove:false,fileLabel:label,fraction:0,message:'Queued',
+      waiting(t){if(job.done)return;working(job,false);info.textContent=job.message=t;job.fraction=null;bar.removeAttribute('value');dig.textContent='—';job.paintImage?.();},
+      set(done,total,stage){if(job.done||job.stop)return;working(job,true);if(!job.t0)job.t0=Date.now();const f=total?Math.min(1,done/total):0;bar.value=f;dig.textContent=String(Math.floor(f*100)).padStart(2,'0')+'%';
         const el=(Date.now()-job.t0)/1000,eta=f>0.02&&f<1?el*(1-f)/f:NaN;
-        if(!job.stop)info.textContent=(stage?stage+' · ':'')+Math.floor(f*100)+'%'+(isFinite(eta)?' · about '+fmtDur(eta)+' left':'');},
-      text(t){if(!job.stop)info.textContent=t;},
-      label(t){name.textContent=t;name.title=t;},
+        if(!job.stop)info.textContent=(stage?stage+' · ':'')+Math.floor(f*100)+'%'+(isFinite(eta)?' · about '+fmtDur(eta)+' left':'');job.fraction=f;job.message=info.textContent;job.paintImage?.();},
+      text(t){if(job.done||job.stop)return;working(job,true);job.fraction=null;bar.removeAttribute('value');dig.textContent='…';info.textContent=job.message=t;job.paintImage?.();},
+      label(t){name.textContent=name.title=job.fileLabel=t;bar.setAttribute('aria-label','Loading progress for '+t);job.paintImage?.();},
       finish(t,err){if(job.done)return;job.done=true;info.textContent=t;info.style.color=err?'#b3261e':'';stop.hidden=true;dismiss.hidden=false;row.classList.add('is-done');
-        if(!err&&!job.stop){bar.value=1;dig.textContent='100%';}else dig.textContent='--';}};   // finished lines stay as a record of what was loaded; × removes one
-    stop.onclick=()=>{job.stop=true;stop.disabled=true;info.textContent='Stopping…';};
+        const ok=!err&&!job.stop&&!/^(skipped|stopped|cancelled|exited|not loaded)/i.test(t);
+        if(ok){bar.value=1;dig.textContent='100%';job.fraction=1;}else{dig.textContent='—';job.fraction=bar.position>=0?bar.value:0;}
+        job.message=t+(ok?' · 100%':'');job.paintImage?.();
+        for(const view of job.views||[])view.row.dataset.finished=ok?'added':'stopped';
+        working(job,false);
+        if(ok&&kind==='OPEN')imageChime();}};   // finished lines stay as a record of what was loaded; × removes one
+    stop.onclick=()=>{job.stop=true;stop.disabled=true;info.textContent=job.message='Stopping…';job.paintImage?.();};
     // a second, compact copy of this bar (e.g. in the big image's side menu); it follows the main one
     job.mirror=(box=window.__mpsJobMirror)=>{
       if(!box)return;const m=elem('div');m.className='mps-job-row mps-job-mini';
@@ -11834,6 +11940,7 @@ const MPS_REGISTRAR=(()=>{
       const sync=()=>{mb.value=bar.value;md.textContent=dig.textContent;mi.textContent=info.textContent;ms.hidden=stop.hidden;mx.hidden=!stop.hidden;m.classList.toggle('is-done',job.done);};
       const s0=job.set,t0=job.text,f0=job.finish;job.set=(...a)=>{s0(...a);sync();};job.text=(...a)=>{t0(...a);sync();};job.finish=(...a)=>{f0(...a);sync();};sync();
     };
+    if(!['OPEN','ANALYSIS OPEN'].includes(kind))working(job,true);
     return job;
   }
   // every progress bar in the workspace uses the same black-and-white retro blocks; each job row has a tag saying what it is doing
@@ -11855,13 +11962,15 @@ const MPS_REGISTRAR=(()=>{
   // A new load replaces the previous list; each picture (or OME-Zarr folder) gets its own bar.
   function jobsStart(files,stores=[]){
     jobs.clear();   // earlier lines stay on screen (× removes them)
-    for(const f of files)jobs.set(f,makeJob(f.name,'OPEN','Stop opening '+f.name+'. Nothing is kept; the original is untouched.'));
-    for(const s of stores)jobs.set(s,makeJob(s.name||'OME-Zarr image','OPEN','Stop opening this image.'));
+    clearFinishedViews(importProgress);clearFinishedViews(loadedProgress);
+    if(files.length||stores.length)loadedSection.open=true;
+    for(const f of files)jobs.set(f,newImageJob(f.name));
+    for(const s of stores)jobs.set(s,newImageJob(s.name||'OME-Zarr image'));
     importUI.classList.toggle('mps-per-image',jobs.size>0);
   }
   function jobFor(f){return jobs.get(f)||null;}
   // ---- pop-up before opening a large image: mode, region, estimate ----
-  function askLargeOpen(f,plan,s,pr,saved){
+  function askLargeOpen(f,plan,s,pr,saved,job){
     if(saved)return Promise.resolve(saved);
     askLargeOpen.cache=askLargeOpen.cache||new Map();   // previews stay in memory only (never saved)
     return new Promise(resolve=>{
@@ -11962,7 +12071,7 @@ const MPS_REGISTRAR=(()=>{
       const pv={z:1,cx:PW/2,cy:PH/2};   // preview zoom (display only)
       const clampPv=()=>{pv.z=Math.max(1,Math.min(16,pv.z));const mx=PW/2/pv.z,my=PH/2/pv.z;pv.cx=Math.max(mx,Math.min(PW-mx,pv.cx));pv.cy=Math.max(my,Math.min(PH-my,pv.cy));};
       let vals=new Float32Array(PW*PH),have=new Uint8Array(PW*PH),rough=new Float32Array(PW*PH),roughSt=new Uint8Array(PW*PH),range=null,pvToken=null,paintQueued=false,sel=null;
-      const pvKey=c=>[f.name,f.size,f.lastModified,c,pvDet.value].join('|');
+      const pvKey=c=>[f.name,f.size,f.lastModified,s.label,s.planes[0].ifd,c,pvDet.value].join('|');
       function stretch(){
         const v=[];const st=Math.max(1,Math.floor(PW*PH/40000));for(let i=0;i<vals.length;i+=st)if(have[i])v.push(vals[i]);else if(roughSt[i])v.push(rough[i]);
         if(v.length<50)return;v.sort((a,b)=>a-b);const lo=v[Math.floor(v.length*.05)],hi=v[Math.min(v.length-1,Math.floor(v.length*.995))];range=[lo,Math.max(lo+1e-9,hi)];
@@ -12002,23 +12111,23 @@ const MPS_REGISTRAR=(()=>{
       }
       function startPreview(){
         if(pvToken)pvToken.stop=true;const token={stop:false};pvToken=token;
-        const c=+pvSel.value,key=pvKey(c),hit=askLargeOpen.cache.get(key);
-        if(hit){vals=hit.vals;have=hit.have;rough=hit.rough;roughSt=hit.roughSt;range=null;paintImage();redraw();if(hit.complete){pvInfo.textContent='Preview ready (kept until the page is refreshed)';return;}}
+        job?.text('Reading preview');const c=+pvSel.value,key=pvKey(c),hit=askLargeOpen.cache.get(key);
+        if(hit){vals=hit.vals;have=hit.have;rough=hit.rough;roughSt=hit.roughSt;range=null;paintImage();redraw();if(hit.complete){job?.waiting('Choose an opening mode');pvInfo.textContent='Preview ready (kept until the page is refreshed)';return;}}
         else{vals=new Float32Array(PW*PH);have=new Uint8Array(PW*PH);rough=new Float32Array(PW*PH);roughSt=new Uint8Array(PW*PH);range=null;paintImage();redraw();}
-        const entry={vals,have,rough,roughSt,complete:false};pvProg.value=0;pvDig.textContent='00%';askLargeOpen.cache.set(key,entry);
+        const entry={vals,have,rough,roughSt,complete:false};pvProg.value=0;pvDig.textContent='00%';askLargeOpen.cache.delete(key);if(askLargeOpen.cache.size>=6)askLargeOpen.cache.delete(askLargeOpen.cache.keys().next().value);askLargeOpen.cache.set(key,entry);
         let n=0,lastPaint=0;pvInfo.textContent='Reading preview…';pvStop.hidden=false;
         MPS_BIG.preview(f,s,pr,c,scale,(x0,y0,w,h,out,st)=>{
           if(token.stop)return;
           const B=st.block;   // fill the area this tile stands for with its mean (very rough), finer tiles replace it
           for(let j=0;j<B.h&&B.y+j<PH;j++)for(let i=0;i<B.w&&B.x+i<PW;i++){const q=(B.y+j)*PW+B.x+i;if(!roughSt[q]||roughSt[q]>B.st){rough[q]=out[Math.min(h-1,Math.floor(j/B.st))*w+Math.min(w-1,Math.floor(i/B.st))];roughSt[q]=B.st;}}
-          pvProg.value=st.done/st.total;pvDig.textContent=String(Math.floor(100*st.done/st.total)).padStart(2,'0')+'%';
+          job?.set(st.done,st.total,'Reading preview');pvProg.value=st.done/st.total;pvDig.textContent=String(Math.floor(100*st.done/st.total)).padStart(2,'0')+'%';
           for(let j=0;j<h&&y0+j<PH;j++)for(let i=0;i<w&&x0+i<PW;i++){const q=(y0+j)*PW+x0+i,v=out[j*w+i];if(!have[q]||v>vals[q])vals[q]=v;have[q]=1;}   // tiles meeting inside one preview pixel: keep the brighter
           n++;if(n===8||n%40===0)range=null;
           const now=performance.now();if(now-lastPaint>150||st.done===st.total){lastPaint=now;paintImage();redraw();}
           pvInfo.textContent='Preview '+Math.floor(100*st.done/st.total)+'% · '+st.mbps.toFixed(1)+' MB/s · read-only';
         },()=>!token.stop&&d.open,{stride:+pvDet.value,onError:e=>{pvInfo.textContent='Some preview tiles could not be read ('+e.message+')';}})
           .then(r=>{if(!token.stop||r.complete)pvStop.hidden=true;if(r.complete){entry.complete=true;range=null;paintImage();redraw();if(!token.stop)pvInfo.textContent=+pvDet.value>1?'MONTAGE READY':'PREVIEW READY';}})
-          .catch(e=>{if(!token.stop)pvInfo.textContent='Preview unavailable: '+e.message;});
+          .catch(e=>{if(!token.stop)pvInfo.textContent='Preview unavailable: '+e.message;}).finally(()=>{if(d.open&&token===pvToken)job?.waiting('Choose an opening mode');});
       }
       pvSel.onchange=pvDet.onchange=startPreview;
       // pointer: works for mouse, trackpad click-drag and macOS three-finger drag (it sends ordinary drag events)
@@ -12147,24 +12256,25 @@ const MPS_REGISTRAR=(()=>{
       for(const ev of ['pointerdown','pointermove','keydown','wheel'])d.addEventListener(ev,idle,{passive:true});idle();
       d.addEventListener('cancel',e=>{e.preventDefault();minimize();});   // Esc minimizes too
       window.__mpsAsking=true;window.__mpsShowDrawer=()=>{restore();d.scrollIntoView({block:'nearest',behavior:'smooth'});};
-      d.onclose=()=>{if(tucking)return;window.__mpsAsking=false;window.__mpsShowDrawer=null;const sl=d.parentElement;d.remove();grip.remove();sl?.style?.removeProperty('--side-w');push();resolve(result);};
+      d.onclose=()=>{if(tucking)return;if(pvToken)pvToken.stop=true;removeEventListener('keydown',esc,true);window.__mpsAsking=false;window.__mpsShowDrawer=null;const sl=d.parentElement;d.remove();grip.remove();sl?.style?.removeProperty('--side-w');push();resolve(result);};
       const slot=document.querySelector('#imws .mps-plate-side');const docked=!!(slot&&slot.closest('details')?.open&&slot.parentElement?.offsetParent);
       if(docked){d.classList.add('is-docked');slot.append(d);}else document.body.appendChild(d);
-      update();startPreview();
-      if(typeof d.show==='function'){d.show();push();if(docked)d.scrollIntoView({block:'nearest',behavior:'smooth'});}else{result=choice();d.remove();resolve(result);}
+      update();
+      if(typeof d.show==='function'){d.show();push();startPreview();if(docked)d.scrollIntoView({block:'nearest',behavior:'smooth'});}else{result=choice();d.remove();resolve(result);}
     });
   }
-  importSurface.append(importHeading,sessionHint,wsRow,wsNote,pcNote,importUI,jobsBox);box.insertBefore(importSurface,ui);
+  importSurface.append(importHeading,sessionHint,wsRow,wsNote,pcNote,importUI,importProgress,jobsBox);box.insertBefore(importSurface,ui);
   box.insertBefore(qcCard,ui);box.insertBefore(loadedSection,ui);
   function renderLoaded(){
     notifyAnalysis();
-    qcCard.hidden=loadedSection.hidden=!panels.length;loadedHeading.textContent='Loaded images ('+panels.length+')';
-    if(!panels.length){qcCard.open=loadedSection.open=signalHelp.open=false;for(const {detail} of methods.values())detail.open=false;}
+    qcCard.hidden=false;loadedSection.hidden=!panels.length&&!loadedProgress.childElementCount;loadedHeading.textContent='Loaded images ('+panels.length+')';
+    if(!panels.length){qcCard.open=signalHelp.open=false;if(!loadedProgress.childElementCount)loadedSection.open=false;for(const {detail} of methods.values())detail.open=false;}
     loadedList.replaceChildren();removeButtons=[];
     for(const row of panels){
       const li=elem('li');li.className='hz-loaded-item';
       const file=elem('div');file.className='hz-loaded-file';file.append(elem('b',row.label));
       if(row.sourceName&&row.sourceName!==row.label)file.append(elem('small',row.sourceName));
+      if(row.loadNote){const note=elem('small','Loaded · '+row.loadNote);note.className='mps-load-note';file.append(note);}
       const remove=elem('button','×');remove.type='button';remove.className='btn sm hz-remove';
       remove.title='Remove from viewer';remove.setAttribute('aria-label','Remove '+row.label+' from viewer');
       remove.onclick=()=>removeLoaded(row);removeButtons.push(remove);
@@ -12201,13 +12311,14 @@ const MPS_REGISTRAR=(()=>{
   }
   function saveSession(){
     clearTimeout(saveTick);
+    if(!restoring)document.dispatchEvent(new Event('mps-workflow-visualization'));
     if(restoring||!sessionName||root.dataset.heifPlaneTab)return;
     try{localStorage.setItem(manifestKey,JSON.stringify({
-      version:1,run:sessionName,number,layoutMode,color:showChannelColor,active:activeRow?.localProjection,
+      version:1,run:sessionName,number,effect:encodeEffect(),layoutMode,color:showChannelColor,active:activeRow?.localProjection,
       columns:columns.map(({key,title})=>[key,title]),groups:[...groupLUTs].map(([id,m])=>[id,[...m]]),
       anchors:[...groupAnchors].map(([id,p])=>[id,p.localProjection]),
       rows:panels.filter(p=>p.localProjection).map(p=>({
-        file:p.localProjection,label:p.label,sourceName:p.sourceName,loadedAt:p.loadedAt,sourceZ:p.sourceZ,
+        file:p.localProjection,label:p.label,sourceName:p.sourceName,loadNote:p.loadNote,loadedAt:p.loadedAt,sourceZ:p.sourceZ,
         sourceRef:p.sourceRef,planeKey:p.planeKey,group:p.group,local:[...p.local],advanced:[...(p.advanced||[])],hidden:[...(p.hidden||[])],
         processing:[...p.processing].map(([i,{file,configs,original,basis}])=>[i,{file,configs,original,basis}])
       }))
@@ -12270,7 +12381,7 @@ const MPS_REGISTRAR=(()=>{
         if(!arrays.test(x.file))continue;
         try{
           const d=await HEIF_ZARR.open(HEIF_ZARR.fromHandle(await session.getDirectoryHandle(x.file)));
-          const p=usePanel(d,x.label,null,{localProjection:x.file,sourceName:x.sourceName,sourceZ:x.sourceZ||0,loadedAt:x.loadedAt,
+          const p=usePanel(d,x.label,null,{localProjection:x.file,sourceName:x.sourceName,loadNote:x.loadNote||('Restored working image · '+d.W+' × '+d.H+' px. Original region and resolution were not recorded by this earlier build.'),sourceZ:x.sourceZ||0,loadedAt:x.loadedAt,
             sourceRef:x.sourceRef,planeKey:planes.test(x.planeKey)?x.planeKey:null,group:x.group||'',hidden:new Set(Array.isArray(x.hidden)?x.hidden.filter(Number.isInteger):[])});
           for(const [k,v] of Array.isArray(x.local)?x.local:[])if(p.map.has(k)&&Array.isArray(v?.rgb))p.local.set(k,cloneLUT(v));
           p.advanced=new Set(Array.isArray(x.advanced)?x.advanced:[]);
@@ -12284,12 +12395,72 @@ const MPS_REGISTRAR=(()=>{
       const titles=new Map(m.columns||[]);for(const c of columns)if(titles.has(c.key))c.title=titles.get(c.key);
       for(const [id,values] of m.groups||[])if(panels.some(p=>p.group===id))groupLUTs.set(id,new Map(values));
       for(const [id,file] of m.anchors||[]){const p=panels.find(x=>x.localProjection===file&&x.group===id);if(p)groupAnchors.set(id,p);}
-      activeRow=panels.find(p=>p.localProjection===m.active)||null;
+      await restoreEffect(m.effect);activeRow=panels.find(p=>p.localProjection===m.active)||null;
       panels.forEach(installLUT);
       setReport(missing?'Restored '+panels.length+' images. '+missing+' saved images were no longer available.':panels.length?'Restored '+panels.length+' saved image'+(panels.length===1?'':'s')+'.':'',!!missing);
     }catch(e){setReport('Could not restore the saved image session: '+e.message,true);}
     finally{sync();restoring=false;qC('choose').disabled=qC('folder').disabled=false;notifyAnalysis();}
   }
+  function workflowButtons(host,tool,capture,validate,apply){
+    const history=[];let last='',running=false,timer=0;
+    const surface=tool==='analysis'?document.getElementById('heif_analysis_workspace'):document.getElementById('imws');
+    function remember(){
+      if(running)return;
+      try{const step=capture();validate(step);const data=JSON.stringify(step);
+        if(data!==last){history.push(JSON.parse(data));last=data;}
+      }catch{}
+    }
+    function afterChange(){clearTimeout(timer);timer=setTimeout(remember,140);}
+    surface?.addEventListener('change',afterChange);
+    surface?.addEventListener('click',afterChange);
+    document.addEventListener('mps-workflow-'+tool,afterChange);
+
+    const controls=elem('div');controls.className='mps-job-controls';
+    const save=elem('button','Save job (optional)'),open=elem('button','Open job'),run=elem('button','Run job');
+    for(const b of [save,open,run]){b.type='button';b.className='btn sm';}
+    const picker=elem('input');picker.type='file';picker.accept='.mpsjob,.json';picker.hidden=true;
+    const note=elem('p');note.className='cnote';note.setAttribute('role','status');
+    let staged=null;run.hidden=true;
+    controls.append(save,open,run,picker,note);host.append(controls);
+    save.onclick=()=>{
+      try{
+        const parameters=capture();validate(parameters);
+        remember();
+        const topology=step=>tool==='visualization'?JSON.stringify(step.panels.map(row=>row.channels.map(c=>c.key))):'analysis';
+        const shape=topology(parameters);
+        let first=history.length-1;while(first>0&&topology(history[first-1])===shape)first--;
+        const job={format:'MPsStudio workflow',version:1,tool,created:new Date().toISOString(),steps:history.slice(Math.max(0,first)),parameters};
+        const url=URL.createObjectURL(new Blob([JSON.stringify(job,null,2)],{type:'application/json'}));
+        const link=elem('a');link.href=url;link.download='MPsStudio_'+tool+'_'+job.created.slice(0,10)+'.mpsjob';document.body.append(link);link.click();link.remove();
+        setTimeout(()=>URL.revokeObjectURL(url),5000);note.textContent='Saved workflow parameters for '+tool+'.';
+      }catch(e){note.textContent=e.message;}
+    };
+    open.onclick=()=>picker.click();
+    picker.onchange=async()=>{
+      const file=picker.files[0];picker.value='';if(!file)return;
+      staged=null;run.hidden=true;
+      try{
+        if(file.size>4*1024*1024)throw Error('This file is too large for a workflow job.');
+        const j=JSON.parse(await file.text());
+        if(j.format!=='MPsStudio workflow'||j.version!==1||j.tool!==tool)throw Error('Choose an MPsStudio '+tool+' job.');
+        const steps=j.steps||[j.parameters];
+        if(!Array.isArray(steps)||!steps.length||steps.length>4096)throw Error('Invalid workflow sequence.');
+        steps.forEach(validate);staged=steps;run.hidden=false;note.textContent='Opened '+file.name+'. Choose Run job to apply it to the current inputs.';
+      }catch(e){note.textContent='Could not open job. '+e.message;}
+    };
+    run.onclick=async()=>{
+      if(!staged||run.disabled)return;running=true;run.disabled=open.disabled=save.disabled=true;
+      try{note.textContent='Running on the current inputs…';for(const [i,step] of staged.entries()){
+          note.textContent='Applying step '+(i+1)+' of '+staged.length+'…';
+          const message=await apply(step,i===staged.length-1);
+          if(i===staged.length-1)note.textContent=message;
+        }
+        history.splice(0,history.length,...staged);last=JSON.stringify(staged.at(-1));}
+      catch(e){note.textContent=e.message;}
+      finally{running=false;run.disabled=open.disabled=save.disabled=false;}
+    };
+  }
+
   const supported=f=>['nd2','tif','tiff','tf2','tf8','btf','png','jpg','jpeg'].includes(HEIF_CONVERT.ext(f));
   const setReport=(v,err=false)=>{const e=qC('report');e.textContent=v;e.classList.toggle('hz-error',err);};
   async function workDir(){
@@ -12309,10 +12480,12 @@ const MPS_REGISTRAR=(()=>{
   }
   function endConvert(run,n,errors){
     importUI.classList.remove('mps-per-image');for(const j of jobs.values())if(!j.done)j.finish(run.alive()?'Not loaded':'Cancelled',run.alive());
+    for(const row of loadedProgress.querySelectorAll('[data-finished="added"]'))row.remove();
     converting=false;qC('choose').disabled=qC('folder').disabled=qC('clear').disabled=false;qC('cancel').hidden=run.pg.hidden=true;sync();
     if(!run.alive())setReport('Conversion cancelled. '+(n?n+' completed image'+(n===1?' was':'s were')+' kept.':'No partial image was kept.'));
     else if(errors.length)setReport((n?n+' added. ':'')+errors.join(' '),true);
-    else{setReport(n===1?'Added one image to the panel grid.':'Added '+n+' images to the panel grid.');}
+    else if(n){const last=panels.at(-1);setReport('Added '+n+' image'+(n===1?'':'s')+'. '+(last.loadNote||'')+(n>1?' · See Loaded images for each import.':''));}
+    else setReport('No images added.');
   }
   async function writePanel(s,fallback,run,extra={}){
     const parent=await workDir(), name='image-'+String(++number).padStart(4,'0')+'.ome.zarr';
@@ -12324,7 +12497,7 @@ const MPS_REGISTRAR=(()=>{
       const folder=await HEIF_CONVERT.convertSeries(s,parent,name,(done,max)=>{
         if(!run.alive())return;pg.max=max;pg.value=done;setReport('Making maximum projection: '+label+' · '+Math.floor(done/max*100)+'%');run.job?.set(done,max,'Converting');
       },()=>run.alive()&&!run.job?.stop);
-      const p=await HEIF_ZARR.open(HEIF_ZARR.fromHandle(folder));await autoLUT(p);usePanel(p,label,s.Z>1?s:null,{sourceName:fallback,localProjection:name,...extra});saveSession();
+      const p=await HEIF_ZARR.open(HEIF_ZARR.fromHandle(folder));await autoLUT(p);usePanel(p,label,s.Z>1?s:null,{sourceName:fallback,localProjection:name,loadNote:loadDetails(s,null,'Converted to OME-Zarr',s.Z>1?'maximum projection of '+s.Z+' Z planes':'single Z plane'),...extra});saveSession();
     }catch(e){await parent.removeEntry(name,{recursive:true}).catch(()=>{});throw e;}
     finally{if(s.dispose)s.dispose();}
   }
@@ -12332,29 +12505,36 @@ const MPS_REGISTRAR=(()=>{
     const live=()=>run.alive()&&!(job&&job.stop);
     job?.text('Reading layout');setReport('Reading TIFF layout (read-only): '+f.name+'…');
     const plan=await MPS_BIG.plan(f,side);
-    for(const s0 of plan.series){
-      if(!live())break;
+    const seriesJobs=plan.series.map((series,i)=>{
+      if(!i)return job;
+      const child=newImageJob(series.label||f.name);jobs.set(series,child);return child;
+    });
+    for(const [index,s0] of plan.series.entries()){
+      job=seriesJobs[index];
+      if(!run.alive())break;
+      if(job?.stop){job.finish('Skipped');continue;}
+      if(seriesJobs.length>1)job?.label(s0.label||f.name);
       job?.text('Quick test read');setReport('Timing a quick test read of '+s0.label+'…');
       const pr=await MPS_BIG.probe(f,s0);
       if(!live())break;
-      const choice=await askLargeOpen(f,plan,s0,pr,run.largeChoice);
+      const choice=await askLargeOpen(f,plan,s0,pr,run.largeChoice,job);
       if(choice&&choice.exit){job?.finish('Exited');setReport('Load stopped. Nothing was kept from '+f.name+'.');qC('cancel').click();return;}
       if(!choice){job?.finish('Skipped');setReport('Skipped '+s0.label+'.');continue;}
-      if(choice.all)run.largeChoice=choice;
+      job?.text('Opening image');if(choice.all)run.largeChoice=choice;
       const R=MPS_BIG.region(s0,pr,choice),part=R.w<s0.W||R.h<s0.H,s={...s0,region:R},label=s0.label+(part?' (region)':'');
       job?.label(label);
       if(choice.mode==='view'&&MPS_BIG.canView(s0,pr)){
         const v=MPS_BIG.openAsIs(f,s,pr,f.mpsPack?{keepFrom:3}:{});
         let packed=false;if(f.mpsPack){try{job?.text('Reading overview pack');packed=v.usePack(await f.mpsPack());}catch(e){packed=false;}}
         let warned=0;v.d.onTileError=e=>{const t=Date.now();if(t-warned>8000){warned=t;setReport('Some tiles of '+label+' could not be read and are shown empty; they are retried when you pan or zoom. '+e.message,true);}};
-        await autoLUT(v.d);const row=usePanel(v.d,label,null,{sourceName:f.name,asIs:true});
+        const row=usePanel(v.d,label,null,{sourceName:f.name,asIs:true,loadNote:loadDetails(s0,R,'Read directly from TIFF','Overview sampled for display')});
         try{Object.defineProperty(row,'big',{value:{f,plan,s0,pr,R,v,label},enumerable:false});}catch{}
         job?.finish(packed?'Opened instantly (overview pack + raw file)':'Opened directly from the file');
         if(!packed)startOverview(row,v,label);continue;
       }
       const ws=choice.mode==='save'?await MPS_WS.ready():null,parent=ws||await workDir();
-      const stamp=new Date().toISOString().slice(0,19).replace(/[:T]/g,'-'),base=label.replace(/[^A-Za-z0-9._ ()-]+/g,'_').slice(0,80)+'_'+stamp;
-      const name=base+'.ome.zarr',planeKey=s.Z>1?base+'_planes.ome.zarr':null;
+      const stamp=new Date().toISOString().replace(/[:.]/g,'-')+'-'+crypto.randomUUID().slice(0,8),base=label.replace(/[^A-Za-z0-9._ ()-]+/g,'_').slice(0,80)+'_'+stamp;
+      const name=ws?base+'.ome.zarr':'image-'+String(++number).padStart(4,'0')+'.ome.zarr',planeKey=s.Z>1?(ws?base+'_planes.ome.zarr':'planes-'+(++number)+'.ome.zarr'):null;
       try{
         run.pg.removeAttribute('value');setReport('Converting in the background: '+label+' · '+plan.layout);
         await MPS_BIG.convert(f,s,plan,parent,name,planeKey,p=>{
@@ -12365,7 +12545,7 @@ const MPS_REGISTRAR=(()=>{
         const d=await HEIF_ZARR.open(HEIF_ZARR.fromHandle(await parent.getDirectoryHandle(name)));
         const keepZ=planeKey&&choice.keepZ;
         if(planeKey&&!keepZ)await parent.removeEntry(planeKey,{recursive:true}).catch(()=>{});   // MIP only (default): the Z planes are not kept
-        await autoLUT(d);usePanel(d,label,null,{sourceName:f.name,...(keepZ?{planesDir:await parent.getDirectoryHandle(planeKey),sourceZ:s.Z}:{})});
+        await autoLUT(d);usePanel(d,label,null,{sourceName:f.name,loadNote:loadDetails(s0,R,'Converted to OME-Zarr',s.Z>1?(keepZ?'maximum projection; original Z planes retained':'maximum projection only'):''),...(ws?{}:{localProjection:name}),...(keepZ?{planesDir:await parent.getDirectoryHandle(planeKey),planeKey:ws?null:planeKey,sourceZ:s.Z}:{})});saveSession();
         job?.finish(ws?'Saved as OME-Zarr in '+ws.name:'Loaded into this browser');
         if(s.note)errors.push(f.name+': '+s.note);
       }catch(e){
@@ -12377,7 +12557,7 @@ const MPS_REGISTRAR=(()=>{
     }
   }
   function startOverview(row,v,label){
-    const job=makeJob(label,'OVERVIEW','Stop building the zoomed-out view of '+label+'. The image stays open; zoomed-in views still read the file.');job.autoRemove=true;
+    const job=newImageJob(label,'OVERVIEW');job.autoRemove=true;
     const alive=()=>panels.includes(row)&&!job.stop;
     const refresh=()=>{try{gridRender();if(detailSource===row.d&&ds)queue();}catch{}};
     v.overview(alive,p=>job.set(p.done,p.total,'Building overview'),refresh)
@@ -12398,8 +12578,17 @@ const MPS_REGISTRAR=(()=>{
     pick.value=row.processPick||'all';pick.onchange=()=>{row.processPick=pick.value;};
     controls.append(pick);
     const button=(name,click)=>{const b=elem('button',name);b.type='button';b.className='btn sm';b.onclick=click;controls.append(b);return b;};
-    button('Auto background',()=>beginProcessing(row,pick.value,'ball')).disabled=!!processRun;
-    button('Auto deconvolution',()=>beginProcessing(row,pick.value,'rl')).disabled=!!processRun;
+    const effects=[['Auto background','ball'],['Auto deconvolution','rl']].map(([label,key])=>{
+      const ids=()=>channelList(row,pick.value);
+      const isOn=()=>ids().length>0&&ids().every(i=>row.processing.get(i)?.configs[key]);
+      const b=button(label,async()=>{
+        if(!isOn()){await beginProcessing(row,pick.value,key);return;}
+        for(const i of ids()){
+          const cfg={...row.processing.get(i).configs};delete cfg[key];const remaining=Object.keys(cfg);
+          if(remaining.length)await beginProcessing(row,String(i),remaining,cfg);else restoreProcessed(row,String(i));
+        }
+      });b.disabled=!!processRun;const paint=()=>effectButton(b,isOn());paint();return paint;
+    });pick.addEventListener('change',()=>effects.forEach(paint=>paint()));
     button('Restore original',()=>restoreProcessed(row,pick.value)).disabled=!!processRun||!row.processing.size;
     if(processRun?.row===row)button('Cancel',()=>{generation++;});
     card.append(controls);
@@ -12431,19 +12620,20 @@ const MPS_REGISTRAR=(()=>{
     }
     row.processMessage='Original display restored for the selected channels.';refreshProcessed(row);
   }
-  async function beginProcessing(row,pick,method){
+  async function beginProcessing(row,pick,method,exact=null,mipOnly=false){
     if(processRun||!panels.includes(row))return;
     if(row.asIs){row.processMessage='Processing needs a converted image. Open it again with "Load into this browser" (a region is enough).';renderLoaded();return;}
     const indexes=channelList(row,pick);if(!indexes.length)return;
     const run=startConvert();if(!run)return;
-    processRun={row,status:null};row.processOpen=true;row.processMessage='';renderLoaded();
+    processRun={row,status:null};working(processRun,true);row.processOpen=true;row.processMessage='';renderLoaded();
     const report=t=>{if(processRun?.status)processRun.status.textContent=t;setReport(t);};
     const staged=[];let parent=null;
     try{
       parent=await workDir();
       let raw=null;
-      if(row.sourceZ>1){
-        if(row.planeKey)try{
+      if(!mipOnly&&row.sourceZ>1){
+        if(row.planesDir)try{raw=HEIF_CONVERT.zarrSource(await HEIF_ZARR.open(HEIF_ZARR.fromHandle(row.planesDir)));}catch{}
+        if(!raw&&row.planeKey)try{
           raw=HEIF_CONVERT.zarrSource(await HEIF_ZARR.open(HEIF_ZARR.fromHandle(await parent.getDirectoryHandle(row.planeKey))));
         }catch{}
         if(!raw)try{raw=row.source||(row.sourceRef?await recoverOriginal(row):null);}catch{}
@@ -12452,7 +12642,7 @@ const MPS_REGISTRAR=(()=>{
       const basis=raw.Z>1?'applied per original Z plane before MIP':row.d.projection?.sourcePlanes>1?'2D preview of MIP':'2D original plane';
       for(const [j,i] of indexes.entries()){
         if(!run.alive())throw new Error('Processing cancelled.');
-        const previous=row.processing.get(i),configs={...(previous?.configs||{}),...Object.fromEntries((Array.isArray(method)?method:[method]).map(m=>m==='rlHarsh'?['rl',{...HEIF_PROCESS.settings(row.d,i,'rl'),iterations:15}]:m==='rl10'?['rl',{...HEIF_PROCESS.settings(row.d,i,'rl'),iterations:10}]:[m,HEIF_PROCESS.settings(row.d,i,m)]))};
+        const previous=row.processing.get(i),configs=exact||{...(previous?.configs||{}),...Object.fromEntries((Array.isArray(method)?method:[method]).map(m=>m==='rlHarsh'?['rl',{...HEIF_PROCESS.settings(row.d,i,'rl'),iterations:15}]:m==='rl10'?['rl',{...HEIF_PROCESS.settings(row.d,i,'rl'),iterations:10}]:[m,HEIF_PROCESS.settings(row.d,i,m)]))};
         const key=[...row.map].find(([,v])=>v===i)?.[0];
         const file='process-'+(++number)+'.ome.zarr';
         const rec={file,configs,original:previous?.original||cloneLUT(row.local.get(key)||row.d.channels[i]),basis};staged.push({i,key,rec});
@@ -12464,7 +12654,7 @@ const MPS_REGISTRAR=(()=>{
       }
       if(!run.alive())throw new Error('Processing cancelled.');
       for(const {i,key,rec} of staged){
-        const old=row.processing.get(i);if(old)parent.removeEntry(old.file,{recursive:true}).catch(()=>{});
+        const old=row.processing.get(i);if(old&&old!==activeEffect?.rows.get(row)?.proc.get(i))parent.removeEntry(old.file,{recursive:true}).catch(()=>{});
         row.processing.set(i,rec);
         const c=rec.data.channels[0],display=cloneLUT(row.local.get(key)||row.d.channels[i]);
         row.local.set(key,{...display,lo:c.lo,hi:c.hi,min:c.min,max:c.max});
@@ -12474,7 +12664,7 @@ const MPS_REGISTRAR=(()=>{
       if(parent)for(const {rec} of staged)await parent.removeEntry(rec.file,{recursive:true}).catch(()=>{});
       row.processMessage=run.alive()?'Could not process: '+e.message:'Processing cancelled. No preview changed.';
     }finally{
-      processRun=null;converting=false;qC('choose').disabled=qC('folder').disabled=qC('clear').disabled=false;qC('cancel').hidden=run.pg.hidden=true;
+      working(processRun,false);processRun=null;converting=false;qC('choose').disabled=qC('folder').disabled=qC('clear').disabled=false;qC('cancel').hidden=run.pg.hidden=true;
       sync();refreshProcessed(row);setReport(row.processMessage);
     }
   }
@@ -12535,17 +12725,17 @@ const MPS_REGISTRAR=(()=>{
   async function addStore(store,run){
     const subs=await MPS_BIG.expand(store);
     if(subs.length!==1||subs[0]!==store){for(const s of subs){if(!run.alive())return;setReport('Opening '+s.name+'…');await addStore(s,run);}return;}
-    const d=await HEIF_ZARR.open(store);if(!run.alive())return;
+    const d=await HEIF_ZARR.open(store);if(!run.alive()||run.job?.stop)return;
     if(MPS_BIG.inPlace(d)&&d.nz<2){
       if(d.levels.length<2)throw new Error('This large OME-Zarr has no lower-resolution levels, so it cannot be shown without reading the whole image. Re-export it with a pyramid (bioformats2raw makes one by default).');
-      await autoLUT(d);usePanel(d,store.name||d.label,null,{sourceName:store.name,asIs:true});return;
+      await autoLUT(d);usePanel(d,store.name||d.label,null,{sourceName:store.name,asIs:true,loadNote:loadDetails(d,null,'Read directly from OME-Zarr','Pyramid levels used for display')});return;
     }
     const source=HEIF_CONVERT.zarrSource(d),name=store.name||d.name||d.label;
     if(d.nz<2){await writePanel(source,name,run);return;}
     const parent=await workDir(),planeKey='planes-'+(++number)+'.ome.zarr';
     try{
       setReport('Keeping a local copy of the original Z planes…');
-      await HEIF_CONVERT.convertSeries(source,parent,planeKey,(done,max)=>{run.pg.max=max;run.pg.value=done;},run.alive,{project:false});
+      await HEIF_CONVERT.convertSeries(source,parent,planeKey,(done,max)=>{run.pg.max=max;run.pg.value=done;run.job?.set(done,max,'Copying original planes');},()=>run.alive()&&!run.job?.stop,{project:false});
       await writePanel(source,name,run,{planeKey,sourceZ:d.nz});
     }catch(e){await parent.removeEntry(planeKey,{recursive:true}).catch(()=>{});throw e;}
   }
@@ -12562,17 +12752,31 @@ const MPS_REGISTRAR=(()=>{
         for(const f of files.filter(supported)){
           if(!run.alive())break;let series;
           const job=jobFor(f);run.job=job;if(job&&job.stop){job.finish('Skipped');continue;}
-          if(MPS_BIG.wants(f)){try{await writeLargePanel(f,side,run,errors,job);}catch(e){if(run.alive()&&!(job&&job.stop))errors.push(f.name+': '+(e.name==='QuotaExceededError'?'Storage ran out.':e.message));if(job)job.finish(job.stop?'Stopped':'Failed: '+e.message,!job.stop);}continue;}
-          if(window.__mpsSizeOk&&!(await window.__mpsSizeOk(f))){if(job)job.finish('Skipped (large for this computer)');continue;}
-          try{setReport('Reading metadata: '+f.name);series=await HEIF_CONVERT.inputs(f,side,opts);}
+          job?.text('Reading image metadata');
+          if(await MPS_BIG.wants(f)){if(!run.alive())break;try{await writeLargePanel(f,side,run,errors,job);}catch(e){if(run.alive()&&!(job&&job.stop))errors.push(f.name+': '+(e.name==='QuotaExceededError'?'Storage ran out.':e.message));if(job)job.finish(job.stop?'Stopped':'Failed: '+e.message,!job.stop);}continue;}
+          if(window.__mpsSizeOk&&!(await window.__mpsSizeOk(f,job))){if(job)job.finish('Skipped (large for this computer)');continue;}
+          try{job?.text('Reading metadata');setReport('Reading metadata: '+f.name);series=await HEIF_CONVERT.inputs(f,side,opts);}
           catch(e){if(e.code==='ND2_AXES'&&!retry)retry=[f,...side.values()];errors.push(f.name+': '+e.message);jobFor(f)?.finish('Failed: '+e.message,true);continue;}
           const key=run.alive()&&!MPS_STORE.memory&&f.mpsHandle&&series.some(s=>s.Z>1)?await rememberOriginal(f,side,opts):null;
+          const seriesJobs=series.map((source,i)=>{
+            if(!i)return job;
+            const j=newImageJob(source.label||f.name);jobs.set(source,j);return j;
+          });
           for(const [index,s] of series.entries()){
-            if(!run.alive()||run.job?.stop)break;
-            try{await writePanel(s,f.name,run,key&&s.Z>1?{sourceRef:{key,index}}:{});}
-            catch(e){if(run.alive()&&!run.job?.stop)errors.push(f.name+': '+(e.name==='QuotaExceededError'?'Browser storage ran out.':e.message));}
+            if(!run.alive())break;
+            const current=run.job=seriesJobs[index];
+            if(current?.stop){current.finish('Skipped');continue;}
+            if(series.length>1)current?.label(s.label||f.name);
+            current?.text('Preparing image');
+            try{
+              await writePanel(s,f.name,run,key&&s.Z>1?{sourceRef:{key,index}}:{});
+              current?.finish(run.alive()&&!current.stop?'Added':'Stopped');
+            }catch(e){
+              const message=e.name==='QuotaExceededError'?'Browser storage ran out.':e.message;
+              if(run.alive()&&!current?.stop)errors.push(f.name+': '+message);
+              current?.finish(run.alive()&&!current.stop?'Failed: '+message:'Stopped',true);
+            }
           }
-          run.job?.finish(run.job.stop?'Stopped':'Added');
         }
       }
       for(const store of stores){
@@ -12617,7 +12821,7 @@ const MPS_REGISTRAR=(()=>{
     if(confirmFirst){
       const restart=await requestRestart({title:'Start a new project?',
         detail:'This stops anything running and clears every loaded image (Image Visualization and Image Analysis), processing results, project settings and all cached image data in this browser, then reloads the page.',
-        safe:'Your original files, files in your save folder, your preferences and the Teaching library are not touched.',
+        safe:'Original files, exported jobs, saved methods, preferences and the Teaching library are kept.',
         saveLabel:'Save figure…',saveHint:'Save opens the figure export preview without clearing anything.',
         onSave:()=>{if(exportBox.hidden)exportToggle.onclick();else format.focus();},trigger});
       if(!restart)return;
@@ -12630,11 +12834,11 @@ const MPS_REGISTRAR=(()=>{
     try{volumeView?.close();}catch{}
     try{await MPS_STORE.clearAll(['teaching-library-v1']);}catch{}
     try{await sourceRequest('readwrite',store=>store.clear());}catch{}
-    try{for(const k of Object.keys(localStorage))if(/^(heif-visual-session|heif-visual-active|mpsstudio-analysis)/.test(k))localStorage.removeItem(k);}catch{}
+    try{for(const k of Object.keys(localStorage))if(/^(heif-visual-session|heif-visual-active|mpsstudio-analysis|mpsstudio-plate-groups\||mpsstudio-(?:live-)?experiment-v)/.test(k))localStorage.removeItem(k);}catch{}
     try{const o=await navigator.storage?.getDirectory?.();if(o)await o.removeEntry('heif-local-ome-zarr',{recursive:true});}catch{}
-    try{if(typeof caches!=='undefined')for(const k of await caches.keys())await caches.delete(k);}catch{}
-    try{await new Promise(ok=>{const r=indexedDB.deleteDatabase('mpsstudio-thumbs');r.onsuccess=r.onerror=r.onblocked=()=>ok();});}catch{}
-    location.reload();
+    try{askLargeOpen.cache?.clear();}catch{}
+    try{await THUMBS.clear();}catch(e){setReport('Could not clear the thumbnail cache: '+e.message,true);}
+    location.replace(location.pathname+location.search);
   }
   qC('clear').onclick=()=>resetImageSession(true,qC('clear'));
   function closeFolderChoice(){
@@ -12712,7 +12916,30 @@ const MPS_REGISTRAR=(()=>{
   window.__mpsIdle=(el,hide,ms=300000)=>{if(el.matches?.(STAY))return ()=>{};   // 5 minutes without use
 let t=0;const tick=()=>{if(el.matches(':hover')||document.querySelector(SLIDERS.split(',').map(x=>x+':hover').join(','))||(el.contains(document.activeElement)&&document.activeElement.matches('input,select,textarea'))){t=setTimeout(tick,1200);return;}hide();};
     return ()=>{clearTimeout(t);t=setTimeout(tick,ms);};};
-  window.__mpsOutside=(el,isOpen,hide)=>el.matches?.(STAY)?null:addEventListener('pointerdown',e=>{if(!isOpen()||el.contains(e.target)||e.target.closest?.('dialog,.mps-toast,.mps-invite,.mps-blocks,'+SLIDERS))return;hide();},true);
+  window.__mpsOutside=(el,isOpen,hide)=>{
+    const outside=e=>{if(!el.isConnected){removeEventListener('pointerdown',outside,true);return;}
+      if(isOpen()&&!e.composedPath().includes(el)&&!e.target.closest?.('.mps-drawer-grip'))hide();};
+    addEventListener('pointerdown',outside,true);
+  };
+  document.addEventListener('click',e=>{
+    const d=e.target;if(!(d instanceof HTMLDialogElement)||!d.open||!d.matches(':modal'))return;
+    const r=d.getBoundingClientRect();
+    if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom){
+      if(d.querySelector('button[data-posting]'))return;
+      if(typeof d.requestClose==='function')d.requestClose('cancel');else if(d.dispatchEvent(new Event('cancel',{cancelable:true})))d.close('cancel');
+    }
+  });
+  document.addEventListener('keydown',e=>{
+    if(e.key!=='Enter'||e.isComposing||e.defaultPrevented||e.shiftKey||!e.target.matches('input:not([type=button]):not([type=submit]):not([type=file]):not([type=checkbox]):not([type=radio]):not([type=range])')||e.target.form)return;
+    const d=e.target.closest('dialog[open]');if(!d)return;
+    const actions=[...d.querySelectorAll('button.btn.pri:not(:disabled)')].filter(b=>b.offsetWidth&&!/clear|delete|restart/i.test(b.textContent));
+    if(actions.length===1){e.preventDefault();actions[0].click();}
+  });
+  document.addEventListener('pointerdown',e=>{
+    for(const d of document.querySelectorAll('details[open]')){
+      if(!d.contains(e.target)&&d.matches('.mps-menu, .hmip-export, .hz-popover, [role="menu"], details:has(> .menu), details:has(> .mps-sp-head)'))d.open=false;
+    }
+  },true);
   // ================= Plate map (read-only), thumbnails, farm (HPC) script =================
   // HELLO WORLD in international Morse code, slow: 1 unit = 0.3 s; dot = 1 unit on, dash = 3, gap inside a letter = 1,
   // between letters = 3, between words = 7 (and 7 before it repeats). The light stays dim green when off.
@@ -12855,7 +13082,9 @@ let t=0;const tick=()=>{if(el.matches(':hover')||document.querySelector(SLIDERS.
     const DB='mpsstudio-thumbs';let p=null;
     const open=()=>p||(p=new Promise((ok,no)=>{let r;try{r=indexedDB.open(DB,1);}catch(e){no(e);return;}r.onupgradeneeded=()=>r.result.createObjectStore('t');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error);}));
     const run=(mode,fn)=>open().then(db=>new Promise((ok,no)=>{const tx=db.transaction('t',mode),q=fn(tx.objectStore('t'));tx.oncomplete=()=>ok(q&&q.result);tx.onerror=()=>no(tx.error);}));
-    return {get:k=>run('readonly',s=>s.get(k)).catch(()=>null),put:(k,v)=>run('readwrite',s=>s.put(v,k)).catch(()=>null)};
+    let clearing=false;
+    return {get:k=>run('readonly',s=>s.get(k)).catch(()=>null),put:(k,v)=>clearing?Promise.resolve():run('readwrite',s=>s.put(v,k)).catch(()=>null),
+      clear:()=>{clearing=true;return run('readwrite',s=>s.clear());}};
   })();
   const thumbKey=(f,c,st=+thumbMode.value||8)=>['thumb',f.name,f.size,f.lastModified,c,st].join('|');
   // ---- companion (.companion.ome) → plate layout ----
@@ -13276,7 +13505,7 @@ let t=0;const tick=()=>{if(el.matches(':hover')||document.querySelector(SLIDERS.
   // rectangle from the first well to the current one takes the opposite state of the first well
   let wdrag=null;
   plateWrap.addEventListener('pointerdown',e=>{
-    if(e.button>0)return;const b=e.target.closest?.('.mps-well');if(!b||b.disabled)return;
+    if(e.button>0||e.ctrlKey)return;const b=e.target.closest?.('.mps-well');if(!b||b.disabled)return;
     const w=[...cells].find(([,x])=>x===b)?.[0];if(!w)return;
     // drag = choose exactly the wells in the rectangle; Shift + drag adds to the choice; Alt (Option) + drag leaves wells out
     wdrag={start:w,mode:e.altKey?'remove':e.shiftKey?'add':'only',before:new Map(wellChoice),beforeG:new Map(wellGroup),moved:false};
@@ -13334,6 +13563,12 @@ let t=0;const tick=()=>{if(el.matches(':hover')||document.querySelector(SLIDERS.
     document.body.append(qm);
     const r=qm.getBoundingClientRect(),x=Math.min(e.clientX,innerWidth-r.width-8),y=Math.min(e.clientY,innerHeight-r.height-8);
     Object.assign(qm.style,{left:Math.max(8,x)+'px',top:Math.max(8,y)+'px'});qm.querySelector('button:not(:disabled)')?.focus();
+  });
+  plateWrap.addEventListener('keydown',e=>{
+    const b=e.target.closest('.mps-well');
+    if(!b||!(e.key==='ContextMenu'||(e.shiftKey&&e.key==='F10')))return;
+    e.preventDefault();const r=b.getBoundingClientRect();
+    b.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true,clientX:r.left+r.width/2,clientY:r.bottom}));
   });
   addEventListener('pointerdown',e=>{if(qm&&!qm.contains(e.target))closeQM();},true);
   addEventListener('keydown',e=>{if(qm&&e.key==='Escape'){e.preventDefault();closeQM();}});
@@ -14064,6 +14299,49 @@ let t=0;const tick=()=>{if(el.matches(':hover')||document.querySelector(SLIDERS.
     // anyone can send a comment; only developer mode can read them
     {
       const CK='mpsstudio-comments-local';
+      // The deployed inbox accepts 4,000 characters per private row. A screenshot
+      // uses ordered attachment rows and a final message linking them together.
+      const attachmentPage='MPsStudio screenshot v1';
+      const attachmentMarker=/\n?\[screenshot ([a-f0-9-]{36}) (\d+)\]$/;
+      const post=async obj=>{
+        const response=await fetch(window.__MPS_CLOUD_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify(obj)});
+        if(!response.ok||!(await response.json()).ok)throw Error('The inbox did not confirm receipt.');
+      };
+      async function screenshot(file){
+        if(!/^image\/(png|jpeg|webp)$/.test(file.type))throw Error('Choose a PNG, JPEG or WebP screenshot.');
+        const bitmap=await createImageBitmap(file);
+        try{
+          const scale=Math.min(1,1440/Math.max(bitmap.width,bitmap.height));
+          const c=document.createElement('canvas');c.width=Math.max(1,Math.round(bitmap.width*scale));c.height=Math.max(1,Math.round(bitmap.height*scale));
+          const g=c.getContext('2d');g.fillStyle='white';g.fillRect(0,0,c.width,c.height);g.drawImage(bitmap,0,0,c.width,c.height);
+          for(const quality of [.86,.7,.5,.32]){
+            const url=c.toDataURL('image/webp',quality);
+            if(url.length<=160000)return url;
+          }
+          throw Error('Crop the screenshot to the relevant area and try again.');
+        }finally{bitmap.close();}
+      }
+      function unpackComments(rows){
+        const parts=new Map(),messages=[];
+        for(const r of rows){
+          if(r.page!==attachmentPage){messages.push(r);continue;}
+          const m=/^([a-f0-9-]{36}) (\d{1,2}) (\d{1,2}) ([A-Za-z0-9+/=:;,.-]+)$/.exec(r.text||'');
+          if(m&&+m[3]<=48&&+m[2]<+m[3]){
+            if(!parts.has(m[1]))parts.set(m[1],new Map());parts.get(m[1]).set(+m[2],m[4]);
+          }
+        }
+        return messages.map(r=>{
+          const m=attachmentMarker.exec(r.text||'');if(!m)return r;
+          const p=parts.get(m[1]),n=Number(m[2]),data=p&&n<=48&&p.size===n?Array.from({length:n},(_,i)=>p.get(i)||'').join(''):'';
+          return {...r,text:r.text.slice(0,m.index),screenshot:/^data:image\/(webp|png);base64,[a-z\d+/=]+$/i.test(data)?data:null,attachmentMissing:!data};
+        });
+      }
+      function showScreenshot(node,c){
+        if(c.screenshot&&/^data:image\/(webp|png);base64,[a-z\d+/=]+$/i.test(c.screenshot)){
+          const img=elem('img');img.src=c.screenshot;img.alt='Screenshot attached to this comment';img.className='mps-attachment';img.loading='lazy';node.append(img);
+        }else if(c.attachmentMissing)node.append(elem('small','Screenshot unavailable.'));
+      }
+
       const fab=elem('button');fab.type='button';fab.className='mps-fab';fab.title='Send a suggestion or comment';fab.setAttribute('aria-label','Send a suggestion or comment');
       fab.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M15.5 7.5l.6 1.4 1.4.6-1.4.6-.6 1.4-.6-1.4-1.4-.6 1.4-.6z" fill="currentColor" stroke="none"/></svg>';
       document.body.append(fab);
@@ -14071,7 +14349,7 @@ let t=0;const tick=()=>{if(el.matches(':hover')||document.querySelector(SLIDERS.
         const d=elem('dialog');d.className='mps-restart-dialog mps-cmt';
         d.append(elem('h2','Suggestions'),elem('p','Ideas, problems, things you would like added. Only the developer reads these.'));
         const v=ls.get('mpsstudio-players',[{}])[0]||{};
-        const ta=elem('textarea');ta.rows=5;ta.placeholder='Your comment';ta.setAttribute('aria-label','Your comment');
+        const ta=elem('textarea');ta.rows=5;ta.maxLength=3900;ta.placeholder='Your comment';ta.setAttribute('aria-label','Your comment');
         const row=elem('div');row.className='mps-cmt-who';
         const f=(ph,val)=>{const i=elem('input');i.placeholder=ph;i.value=val||'';i.setAttribute('aria-label',ph);row.append(i);return i;};
         const fi=f('Initials (optional)',v.initials),fl=f('Lab (optional)',v.lab),fs=f('Institute (optional)',v.institute);
@@ -14080,18 +14358,41 @@ let t=0;const tick=()=>{if(el.matches(':hover')||document.querySelector(SLIDERS.
         const sendB=elem('button','Send');sendB.type='button';sendB.className='btn sm pri';const cancel=elem('button','Close');cancel.type='button';cancel.className='btn sm';
         const dev=!window.__mpsPublic||!!window.__mpsDevOn;
         const readB=elem('button','Read comments');readB.type='button';readB.className='btn sm';readB.hidden=!dev;
-        a.append(readB,cancel,sendB);d.append(ta,row,note,a);
-        sendB.onclick=()=>{const text=ta.value.trim();if(!text){note.textContent='Write something first.';ta.focus();return;}
-          const c={type:'comment',text,initials:fi.value.trim().toUpperCase(),lab:fl.value.trim(),institute:fs.value.trim(),page:(document.getElementById('heif_package_title')?.textContent||'Start'),at:new Date().toISOString()};
-          const all=ls.get(CK,[]);all.push(c);ls.set(CK,all.slice(-500));
-          if(window.__MPS_CLOUD_URL){send(c);note.textContent='Sent. Thank you!';}else note.textContent='Saved. Thank you!';
-          ta.value='';};
+        const attachLabel=elem('label','Screenshot (optional) '),att=elem('input');att.type='file';att.accept='image/png,image/jpeg,image/webp';attachLabel.append(att);
+        const hint=elem('small','Enter to send · Shift+Enter for a new line');hint.style.display='block';
+        a.append(readB,cancel,sendB);d.append(ta,hint,attachLabel,row,note,a);
+        d.addEventListener('keydown',e=>{if(!e.isComposing&&e.key==='Enter'&&!e.shiftKey&&(e.target===ta||row.contains(e.target))){e.preventDefault();if(!sendB.disabled)sendB.click();}});
+        
+        let draftId='',draftSignature='',draftAt='';
+        sendB.onclick=async()=>{
+          if(sendB.disabled)return;const text=ta.value.trim();const file=att.files[0];
+          if(!text&&!file){note.textContent='Write a comment or attach a screenshot.';ta.focus();return;}
+          sendB.disabled=true;sendB.dataset.posting='';cancel.disabled=true;note.textContent='Sending…';
+          try{
+            const data=file?await screenshot(file):null,signature=JSON.stringify([text,data,fi.value,fl.value,fs.value]);
+            if(signature!==draftSignature){draftSignature=signature;draftId=crypto.randomUUID();draftAt=new Date().toISOString();}
+            const c={type:'comment',at:draftAt,text,initials:fi.value.trim().toUpperCase(),lab:fl.value.trim(),institute:fs.value.trim(),page:document.getElementById('heif_package_title')?.textContent||'Start'};
+            if(window.__MPS_CLOUD_URL){
+              const parts=data?data.match(/.{1,3700}/g):[];
+              for(let i=0;i<parts.length;i+=3){
+                await Promise.all(parts.slice(i,i+3).map((chunk,j)=>post({type:'comment',at:c.at,page:attachmentPage,text:[draftId,i+j,parts.length,chunk].join(' ')})));
+                note.textContent='Sending screenshot · '+Math.min(i+3,parts.length)+' / '+parts.length;
+              }
+              await post({...c,text:text+(data?'\n[screenshot '+draftId+' '+parts.length+']':'')});
+              note.textContent='Sent. Thank you!';
+            }else{
+              const all=ls.get(CK,[]);localStorage.setItem(CK,JSON.stringify([...all,{...c,screenshot:data}].slice(-500)));note.textContent='Saved on this computer.';
+            }
+            ta.value='';att.value='';draftSignature='';
+          }catch(e){note.textContent='Could not confirm delivery. Your draft is here. '+e.message;}
+          finally{sendB.disabled=false;delete sendB.dataset.posting;cancel.disabled=false;}
+        };
         readB.onclick=async()=>{
           const list=elem('div');list.className='mps-cmt-list';list.textContent='Loading…';d.insertBefore(list,a);
-          let items=[];if(window.__MPS_CLOUD_URL){try{const r=await fetch(window.__MPS_CLOUD_URL+'?type=comments&key='+encodeURIComponent(window.__mpsDevKey||''),{cache:'no-store'});const j=await r.json();if(Array.isArray(j))items=j;}catch{}}
+          let items=[];if(window.__MPS_CLOUD_URL){try{const r=await fetch(window.__MPS_CLOUD_URL+'?type=comments&key='+encodeURIComponent(window.__mpsDevKey||''),{cache:'no-store'});const j=await r.json();if(Array.isArray(j))items=unpackComments(j);}catch{}}
           items=[...items,...ls.get(CK,[]).map(x=>({...x,local:true}))].sort((x,y)=>(y.at||'').localeCompare(x.at||''));
           list.replaceChildren();if(!items.length){list.textContent='No comments yet.';return;}
-          for(const c of items){const it=elem('div');it.className='mps-cmt-item';it.append(Object.assign(elem('small',(c.at?new Date(c.at).toLocaleString('en-US'):'')+' · '+[c.initials,c.lab,c.institute].filter(Boolean).join(' · ')+(c.local?' · this computer':'')+(c.page?' · '+c.page:'')),{}),elem('p',c.text||''));list.append(it);}
+          for(const c of items){const it=elem('div');it.className='mps-cmt-item';it.append(Object.assign(elem('small',(c.at?new Date(c.at).toLocaleString('en-US'):'')+' · '+[c.initials,c.lab,c.institute].filter(Boolean).join(' · ')+(c.local?' · this computer':'')+(c.page?' · '+c.page:'')),{}),elem('p',c.text||''));showScreenshot(it,c);list.append(it);}
         };
         cancel.onclick=()=>d.close();d.onclose=()=>d.remove();document.body.append(d);d.showModal?.();ta.focus();
       };
@@ -14103,7 +14404,7 @@ let t=0;const tick=()=>{if(el.matches(':hover')||document.querySelector(SLIDERS.
       const SEENK='mpsstudio-comments-seen';
       async function loadComments(key){
         let items=[],locked=false;
-        if(window.__MPS_CLOUD_URL){try{const r=await fetch(window.__MPS_CLOUD_URL+'?type=comments&key='+encodeURIComponent(key||''),{cache:'no-store'});const j=await r.json();if(Array.isArray(j))items=j;else if(j&&j.error)locked=true;}catch{}}
+        if(window.__MPS_CLOUD_URL){try{const r=await fetch(window.__MPS_CLOUD_URL+'?type=comments&key='+encodeURIComponent(key||''),{cache:'no-store'});const j=await r.json();if(Array.isArray(j))items=unpackComments(j);else if(j&&j.error)locked=true;}catch{}}
         const have=new Set(items.map(c=>(c.at||'')+'|'+(c.text||'')));   // a comment already in the shared list is not shown twice
         return {items:[...items,...ls.get(CK,[]).filter(x=>!have.has((x.at||'')+'|'+(x.text||''))).map(x=>({...x,local:true}))].sort((x,y)=>(y.at||'').localeCompare(x.at||'')),locked};
       }
@@ -14115,7 +14416,7 @@ let t=0;const tick=()=>{if(el.matches(':hover')||document.querySelector(SLIDERS.
         const d=elem('dialog');d.className='mps-restart-dialog mps-cmt';d.append(elem('h2','All comments'));
         const info=elem('p','Loading…');info.className='cnote';const list=elem('div');list.className='mps-cmt-list';list.style.cssText='max-height:60vh;gap:4px';
         const a=elem('div');a.className='mps-restart-actions';const ref=elem('button','Refresh');ref.type='button';ref.className='btn sm';const ok=elem('button','Close');ok.type='button';ok.className='btn sm pri';a.append(ref,ok);
-        const keyRow=elem('div');keyRow.className='mps-cmt-who';keyRow.style.gridTemplateColumns='1fr auto';keyRow.hidden=true;const kIn=elem('input');kIn.type='password';kIn.placeholder='Developer password';kIn.setAttribute('aria-label','Developer password');const kGo=elem('button','Open');kGo.type='button';kGo.className='btn sm';keyRow.append(kIn,kGo);
+        const keyRow=elem('div');keyRow.className='mps-cmt-who';keyRow.style.gridTemplateColumns='1fr auto';keyRow.hidden=true;const kIn=elem('input');kIn.type='password';kIn.placeholder='Developer password';kIn.setAttribute('aria-label','Developer password');const kGo=elem('button','Open');kGo.type='button';kGo.className='btn sm';keyRow.append(kIn,kGo);kIn.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();kGo.click();}};
         d.append(info,keyRow,list,a);
         async function show(){
           info.textContent='Loading…';const {items,locked}=await loadComments(keyOf());
@@ -14131,7 +14432,7 @@ let t=0;const tick=()=>{if(el.matches(':hover')||document.querySelector(SLIDERS.
             const who=elem('span',[c.initials||'no name',c.lab,c.institute].filter(Boolean).join(' · '));who.className='mps-cmt-whom';
             const tag=elem('span',(c.local?'this computer':'')+(c.page?(c.local?' · ':'')+c.page:''));tag.className='mps-cmt-tag';
             hd.append(led,when,who,tag);
-            const body=elem('p',c.text||'');body.className='mps-cmt-body';body.hidden=true;
+            const body=elem('p',c.text||'');body.className='mps-cmt-body';showScreenshot(body,c);body.hidden=true;
             hd.onclick=()=>{const open=body.hidden;body.hidden=!open;it.classList.toggle('is-open',open);hd.setAttribute('aria-expanded',String(open));};
             it.append(hd,body);list.append(it);}
           if(!locked&&items.length){ls.set(SEENK,items.find(c=>!c.local)?.at||ls.get(SEENK,''));refreshBadge();}
@@ -14158,59 +14459,102 @@ let t=0;const tick=()=>{if(el.matches(':hover')||document.querySelector(SLIDERS.
     }
     // ================= developer mode: version check on the start page (this page vs. the live and test pages on GitHub) =================
     {
+      const start=document.getElementById('heif_start');
+      const B=window.__MPS_BUILD||{};
+      const SITE=location.protocol==='file:'?'https://sctwissell.github.io/mpsstudio/':new URL('./',location.href).href;
+      async function latestPublic(base){
+        const url=new URL('latest.json',base);
+        url.searchParams.set('check',Date.now().toString(36));
+        const controller=new AbortController();
+        const timeout=setTimeout(()=>controller.abort(),8000);
+        try{
+          const response=await fetch(url,{cache:'no-store',signal:controller.signal});
+          if(!response.ok)throw Error('Release list unavailable');
+          const j=await response.json();
+          if(!Number.isSafeInteger(j.version)||j.version<1||!/^[a-f0-9]{8,64}$/.test(j.build)||
+              j.file!=='MPsStudio-v'+j.version+'-'+j.build+'.html'||!/^\d{4}-\d{2}-\d{2}$/.test(j.date))throw Error('Invalid release list');
+          return {id:j.build,ver:String(j.version),built:j.date,file:j.file};
+        }finally{clearTimeout(timeout);}
+      }
+      function releaseURL(base,file,refresh=false){
+        const target=new URL(file,base),params=new URLSearchParams(location.search);
+        params.delete('v');params.delete('mps-refresh');
+        if(refresh)params.set('mps-refresh',Date.now().toString(36));
+        target.search=params.toString();target.hash=location.hash;return target;
+      }
+      const nice=v=>{
+        const date=String(v.built||'').slice(0,10);
+        const d=new Date(date+'T12:00:00');
+        return (v.ver?'v'+v.ver+' · ':'')+(Number.isNaN(d.getTime())?date:d.toLocaleDateString('en-US',{year:'numeric',month:'short',day:'numeric'}));
+      };
+      const pbox=elem('div');pbox.className='mps-pver';pbox.hidden=true;
+      const version=elem('span',nice(B));version.className='mps-pv-me';
+      const refresh=elem('button','↻ Refresh');refresh.type='button';refresh.className='mps-version-refresh';
+      refresh.setAttribute('aria-label','Refresh to check for the latest version');
+      const status=elem('span');status.className='mps-pv-st';status.setAttribute('role','status');
+      const link=elem('a','Open latest version');link.className='mps-pv-new';link.hidden=true;
+      pbox.append(version,refresh,status,link);
       const vbox=elem('div');vbox.className='mps-vcheck';vbox.hidden=true;
-      const start=document.getElementById('heif_start');start?.querySelector('h1')?.after(vbox);
-      const B=window.__MPS_BUILD||{id:'?',built:'?',kind:'working'};
-      const SITE='https://sctwissell.github.io/mpsstudio/';
-      const grab=async f=>{try{const t=await fetch(SITE+f+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'');const m=t.match(/__MPS_BUILD=\{id:"([^"]+)",built:"([^"]+)"(?:,kind:"[^"]*")?(?:,ver:"([^"]*)")?/);return m?{id:m[1],built:m[2],ver:m[3]||''}:null;}catch{return null;}};
-      /* auto-update: a browser may hand back an older saved copy of the plain link for a few minutes after a release.
-         On load, ask GitHub (no cache) for the newest stamp; if this copy is older, reload once onto the newest copy. */
-      if(B.kind==='live'||B.kind==='test'){
-        if(/^\?v=[^&]*$/.test(location.search))try{history.replaceState(null,'',location.pathname+location.hash);}catch{}
-        const t0=Date.now();
-        grab(B.kind==='live'?'index.html':'beta.html').then(nw=>{
-          if(!nw||nw.id===B.id)return;
-          if(!(String(nw.built)>String(B.built)||(+nw.ver||0)>(+B.ver||0)))return;
-          const key='mps-upd-'+nw.id;let tried=false;try{tried=!!sessionStorage.getItem(key);}catch{}
-          if(tried||Date.now()-t0>15000)return;
-          try{sessionStorage.setItem(key,'1');}catch{}
-          location.replace(location.pathname+'?v='+encodeURIComponent(nw.ver||nw.id)+location.hash);
-        });
+      start?.querySelector('h1')?.after(pbox,vbox);
+      let checking=false,devChecked=false,homeSeen=false,visitedTool=false;
+      const home=()=>start&&!start.hidden;
+      const publicPreview=()=>new URLSearchParams(location.search).get('preview')==='public';
+      async function testBuild(){
+        try{
+          const u=new URL('beta.html',SITE);u.searchParams.set('nc',Date.now());
+          const response=await fetch(u,{cache:'no-store',signal:AbortSignal.timeout(8000)});
+          if(!response.ok)return null;
+          const text=await response.text(),m=text.match(/__MPS_BUILD=\{id:"([^"]+)",built:"([^"]+)",kind:"test",ver:"([^"]+)"/);
+          return m?{id:m[1],built:m[2],ver:m[3]}:null;
+        }catch{return null;}
       }
-      let done=false;
-      async function check(){
-        done=true;vbox.replaceChildren(Object.assign(elem('div','VERSION CHECK'),{className:'mps-vc-h'}),Object.assign(elem('div','> checking GitHub…'),{className:'mps-vc-l'}));
-        const [live,test]=await Promise.all([grab('index.html'),grab('beta.html')]);
-        const kindName={working:'working file (Artifacts)',live:'live page',test:'test page'}[B.kind]||B.kind;
-        const line=(label,v,mark)=>{const d=elem('div');d.className='mps-vc-l';d.append(Object.assign(elem('span',label),{className:'mps-vc-k'}),elem('span',v?(v.ver?'v'+v.ver+' · ':'')+v.id+' · '+v.built:'not found'),Object.assign(elem('b',mark||''),{className:'mps-vc-m'}));return d;};
-        const same=(v)=>v&&v.id===B.id;
-        const verdict=B.kind==='live'?(same(live)?'✓ newest live version':'⚠ older copy · reload'):B.kind==='test'?(same(test)?'✓ newest test version':'⚠ older copy · reload'):(same(test)?'✓ same as the test page':'● newer than the test page (not uploaded yet)');
-        vbox.replaceChildren(Object.assign(elem('div','VERSION CHECK'),{className:'mps-vc-h'}),
-          line('THIS PAGE',B,kindName),line('LIVE',live,same(live)?'= this':''),line('TEST',test,same(test)?'= this':''),
-          Object.assign(elem('div','> '+verdict),{className:'mps-vc-l mps-vc-v'+(verdict.startsWith('⚠')?' is-warn':'')}));
+      async function developerDetails(){
+        devChecked=true;const [live,test]=await Promise.all([latestPublic(SITE).catch(()=>null),testBuild()]);
+        const line=(label,build)=>{
+          const d=elem('div');d.className='mps-vc-l';
+          d.append(elem('span',label),elem('span',build?nice(build)+' · '+build.id:'Unavailable'));
+          return d;
+        };
+        const current=B.kind==='live'?live:test;
+        const verdict=!current?'Version check unavailable':current.id===B.id?(B.kind==='live'?'✓ newest live version':'✓ matches test version'):'Different build';
+        vbox.replaceChildren(elem('b','VERSION CHECK'),line('THIS PAGE',B),line('LIVE',live),line('TEST',test),elem('div',verdict));
       }
-      /* public visitors: a quiet one-line version note under the title, with a link when a newer release is out */
-      const pbox=elem('div');pbox.className='mps-pver';pbox.hidden=true;vbox.after(pbox);
-      const nice=b=>{const d=new Date(String(b||'').replace(' ','T'));return isNaN(d)?String(b||''):d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});};
-      const verTxt=v=>(v.ver?'v'+v.ver+' · ':'')+nice(v.built);
-      let pdone=false;
-      async function pcheck(){
-        pdone=true;const me=elem('span',verTxt(B));me.className='mps-pv-me';const st=elem('span','checking for updates…');st.className='mps-pv-st';pbox.replaceChildren(me,st);
-        const live=await grab('index.html');
-        if(!live){st.textContent='';return;}
-        const newer=live.id!==B.id&&(String(live.built)>String(B.built)||(+live.ver||0)>(+B.ver||0));
-        if(!newer){st.textContent='✓ latest version';st.classList.add('is-ok');return;}
-        const a=elem('a','Newer version '+verTxt(live)+' · open →');a.href=SITE+'?v='+encodeURIComponent(live.ver||Date.now());a.className='mps-pv-new';st.replaceWith(a);
+      async function check(manual=false,autoOpen=false){
+        if(checking||!home())return;
+        checking=true;refresh.disabled=true;status.textContent='Checking…';link.hidden=true;
+        try{
+          const live=await latestPublic(SITE);
+          if(!home())return;
+          const same=live.id===B.id&&String(B.ver)===live.ver;
+          link.href=releaseURL(SITE,live.file).href;
+          if(B.kind==='live'&&(manual||(!same&&autoOpen&&!visitedTool))){
+            status.textContent=same?'Refreshing…':'Opening '+nice(live)+'…';
+            location.replace(releaseURL(SITE,live.file,manual).href);return;
+          }
+          status.textContent=same?'✓ Latest version':'Published · '+nice(live);
+          link.hidden=same;
+          if(manual&&!same&&B.kind!=='live')link.textContent='Open public version →';
+        }catch{if(home())status.textContent='Couldn’t check for updates. Try Refresh.';}
+        finally{checking=false;refresh.disabled=false;}
       }
-      setInterval(()=>{const asPub=/[?&]preview=public/.test(location.search),pub=!!window.__mpsPublic,dev=(!pub||!!window.__mpsDevOn)&&!asPub,onStart=start&&!start.hidden;vbox.hidden=!(dev&&onStart);if(!vbox.hidden&&!done)check();
-        pbox.hidden=!(pub&&!dev&&onStart&&(B.kind==='live'||asPub));if(!pbox.hidden&&!pdone)pcheck();},700);
+      refresh.onclick=()=>{if(!vbox.hidden)developerDetails();check(true);};
+      function show(){
+        const on=!!home(),dev=(!window.__mpsPublic||window.__mpsDevOn)&&!publicPreview();
+        vbox.hidden=!(on&&dev);pbox.hidden=!on;
+        if(!on){visitedTool=true;homeSeen=false;return;}
+        if(dev&&!devChecked)developerDetails();
+        if(!homeSeen){homeSeen=true;check(false,!visitedTool);}
+      }
+      new MutationObserver(show).observe(start,{attributes:true,attributeFilter:['hidden']});
+      setInterval(show,700);
+      addEventListener('pageshow',e=>{if(e.persisted&&home())check(false,!visitedTool);});
       const st=elem('style');st.textContent=[
         '.mps-vcheck{max-width:560px;margin:0 auto 22px;padding:10px 14px;border-radius:10px;background:#0b100e;border:1px solid rgba(92,255,157,.3);font:12px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#9fdcbc;box-shadow:0 0 16px rgba(92,255,157,.08)}',
         '.mps-vc-h{color:#5cff9d;letter-spacing:.22em;font-size:10.5px;margin-bottom:4px;text-shadow:0 0 6px rgba(92,255,157,.4)}',
         '.mps-vc-l{display:grid;grid-template-columns:90px minmax(0,1fr) auto;gap:10px}','.mps-vc-k{opacity:.6;letter-spacing:.1em}','.mps-vc-m{color:#5cff9d;font-weight:600}',
         '.mps-vc-v{display:block;margin-top:4px;color:#5cff9d}','.mps-vc-v.is-warn{color:#ffc94d}',
         '.mps-pver{display:flex;justify-content:center;flex-wrap:wrap;gap:4px 12px;margin:-6px auto 22px;font:11px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.08em;color:var(--muted,#7f9389);opacity:.7}',
-        '.mps-pver:hover{opacity:1}','.mps-pv-st.is-ok{color:inherit}',
+        '.mps-pver[hidden],.mps-vcheck[hidden],.mps-pv-new[hidden]{display:none!important}.mps-pver{align-items:center;opacity:.9}.mps-version-refresh{display:inline-flex;align-items:center;min-height:26px;padding:2px 8px;border:1px solid currentColor;border-radius:6px;background:transparent;color:inherit;font:inherit;cursor:pointer}.mps-version-refresh:hover,.mps-version-refresh:focus-visible{color:var(--text,#a6c3b4)}.mps-version-refresh:focus-visible{outline:2px solid currentColor;outline-offset:2px}.mps-version-refresh:disabled{opacity:.55;cursor:wait}', '.mps-pver:hover{opacity:1}','.mps-pv-st.is-ok{color:inherit}',
         '.mps-pv-new{color:#9fdcbc;text-decoration:none;border-bottom:1px dotted rgba(159,220,188,.5)}','.mps-pv-new:hover{color:#5cff9d;border-bottom-color:#5cff9d}'
       ].join('');document.head.append(st);
     }
@@ -14237,8 +14581,8 @@ let t=0;const tick=()=>{if(el.matches(':hover')||document.querySelector(SLIDERS.
     });
     if(!ok)return;
     const label=s0.label+' · full res '+R2.x+','+R2.y+' '+R2.w+'×'+R2.h;
-    const job=makeJob(label,'FULL RES','Stop loading full resolution (nothing is kept)'),parent=await workDir();job.mirror();
-    const stamp=Date.now().toString(36),name=('fullres_'+s0.label).replace(/[^A-Za-z0-9._-]+/g,'_').slice(0,60)+'_'+stamp+'.ome.zarr',planeKey=s0.Z>1?name.replace('.ome.zarr','_planes.ome.zarr'):null;
+    const job=newImageJob(label,'FULL RES'),parent=await workDir();job.mirror();
+    const name='image-'+String(++number).padStart(4,'0')+'.ome.zarr',planeKey=s0.Z>1?'planes-'+(++number)+'.ome.zarr':null;
     converting=true;
     try{
       await MPS_BIG.convert(f,{...s0,region:R2},plan,parent,name,planeKey,p=>job.set(p.done,p.total,p.stage==='mip'?'Maximum projection':'Reading full resolution'),()=>!job.stop);
@@ -14246,7 +14590,7 @@ let t=0;const tick=()=>{if(el.matches(':hover')||document.querySelector(SLIDERS.
       const d=await HEIF_ZARR.open(HEIF_ZARR.fromHandle(await parent.getDirectoryHandle(name)));
       // carry over the LUTs the user set on the as-is image
       for(const [key,i] of row.map){const L=row.local?.get(key)||row.d.channels[i];const ch=d.channels[i];if(L&&ch)for(const k of ['lo','hi','gamma','rgb','lut','invert','clip'])if(L[k]!==undefined)ch[k]=Array.isArray(L[k])?[...L[k]]:L[k];}
-      const nr=usePanel(d,label,null,{sourceName:f.name,fullResOf:row.label});if(row.hidden)nr.hidden=new Set(row.hidden);
+      const nr=usePanel(d,label,null,{sourceName:f.name,fullResOf:row.label,localProjection:name,loadNote:loadDetails(s0,R2,'Full-resolution region converted to OME-Zarr')});if(row.hidden)nr.hidden=new Set(row.hidden);
       job.finish('Full resolution loaded ('+R2.w+' × '+R2.h+' px)');
       gridRender();
     }catch(e){
@@ -14609,31 +14953,34 @@ let t=0;const tick=()=>{if(el.matches(':hover')||document.querySelector(SLIDERS.
     const body=elem('div');body.className='mps-activity-body';
     const h1=elem('h3','PROGRESS'),h2=elem('h3','PROCESSING RECORD');
     const clearDone=elem('button','Clear finished');clearDone.type='button';clearDone.className='btn sm';clearDone.onclick=()=>{for(const r of [...jobsBox.querySelectorAll('.mps-job-row.is-done')])r.remove();};
-    body.append(h1,jobsBox,clearDone,h2,MPS_REC.box);
+    body.append(h1,jobsBox,clearDone,h2,MPS_REC.box,qcCard);
     panel.append(tab,head,body);(document.getElementById('imws')||document.body).append(panel);
-    const body0=document.querySelector('#imws .imwsb');const setOpen=v=>{panel.classList.toggle('is-open',v);tab.setAttribute('aria-expanded',String(v));if(body0){body0.style.transition='padding-right .3s cubic-bezier(.2,.8,.2,1)';body0.style.paddingRight=v?(panel.offsetWidth+12)+'px':(Math.max(30,tab.offsetWidth)+12)+'px';}};   // closed: room for the tall tab, so it never covers the cards
-    let hideT=0,pinned=false;
-    const idleA=window.__mpsIdle(panel,()=>setOpen(false));const later=()=>idleA();window.__mpsOutside(panel,()=>panel.classList.contains('is-open'),()=>setOpen(false));
-    tab.onclick=()=>{const o=!panel.classList.contains('is-open');setOpen(o);if(o)later();else clearTimeout(hideT);};
-    for(const ev of ['pointerdown','pointermove','keydown','wheel'])panel.addEventListener(ev,()=>{if(panel.classList.contains('is-open'))later();},{passive:true});
-    close.onclick=()=>{pinned=false;setOpen(false);};
-    // open by default; its tab or × closes it. Each time the workspace appears it opens again (unless you closed it) and the page makes room for it
-    let userClosed=false;const t0=tab.onclick;tab.onclick=()=>{t0();userClosed=!panel.classList.contains('is-open');};const c0=close.onclick;close.onclick=()=>{c0();userClosed=true;};
-    const reapply=()=>{const ws=document.getElementById('imws');if(!ws||ws.hidden)return;if(!userClosed)setOpen(true);else if(panel.classList.contains('is-open'))setOpen(true);};
-    setTimeout(reapply,300);
-    {const ws=document.getElementById('imws');if(ws)new MutationObserver(()=>setTimeout(reapply,60)).observe(ws,{attributes:true,attributeFilter:['hidden']});}
-    try{new ResizeObserver(()=>{if(body0)body0.style.paddingRight=panel.classList.contains('is-open')?(panel.offsetWidth+12)+'px':(Math.max(30,tab.offsetWidth)+12)+'px';}).observe(panel);}catch{}
-    if(body0&&!panel.classList.contains('is-open'))body0.style.paddingRight='42px';
 
-
-    MPS_REC.box.open=true;
-    // slide open when something new starts; show how many jobs are running on the tab
-    let seen=0;
-    setInterval(()=>{
-      const rows=[...jobsBox.querySelectorAll('.mps-job-row')],busy=rows.filter(r=>!r.classList.contains('is-done')).length;
-      tab.classList.toggle('is-busy',busy>0);run.textContent=busy?busy+' RUNNING':rows.length?'ALL DONE':'';
-      seen=rows.length;   // opens only when the tab is clicked
-    },700);
+    const workspace=document.getElementById('imws'), pageBody=workspace.querySelector('.imwsb');
+    function fitActivity(){
+      if(pageBody&&!workspace.hidden)pageBody.style.paddingRight=(panel.classList.contains('is-open')?panel.offsetWidth+12:Math.max(30,tab.offsetWidth)+12)+'px';
+    }
+    function paintActivity(){
+      const open=panel.classList.contains('is-open'), busy=activeWork.size;
+      tab.classList.toggle('is-busy',busy>0);
+      tab.title=busy?'Processing · '+busy+' active':open?'Activity pinned open':'Open Activity';
+      tab.setAttribute('aria-label','Activity · '+(busy?'processing':open?'pinned open':'idle'));
+      run.textContent=busy?busy+' RUNNING':jobsBox.children.length?'ALL DONE':'';
+    }
+    function setOpen(open){
+      panel.classList.toggle('is-open',open);
+      tab.setAttribute('aria-expanded',String(open));
+      body.inert=head.inert=!open;
+      fitActivity();paintActivity();
+    }
+    body.id='mps-activity-content';tab.setAttribute('aria-controls',body.id);
+    tab.onclick=()=>setOpen(!panel.classList.contains('is-open'));
+    close.setAttribute('aria-label','Close Activity');
+    close.onclick=()=>{setOpen(false);tab.focus();};
+    panel.addEventListener('keydown',e=>{if(e.key==='Escape'&&panel.classList.contains('is-open')){e.preventDefault();e.stopPropagation();close.click();}});
+    new MutationObserver(()=>{if(workspace.hidden)setOpen(false);else fitActivity();}).observe(workspace,{attributes:true,attributeFilter:['hidden']});
+    new ResizeObserver(fitActivity).observe(panel);
+    workEvents.addEventListener('change',paintActivity);setOpen(false);MPS_REC.box.open=true;
   }catch(e){console.error('MPsStudio block failed:',e);}
 
   // ================= v20: side menu for the big image — all its controls in a slim vertical panel on its right =================
@@ -15130,38 +15477,16 @@ let t=0;const tick=()=>{if(el.matches(':hover')||document.querySelector(SLIDERS.
   }catch(e){console.error('MPsStudio block failed:',e);}
   // ================= v20: each image being opened gets its own progress card in Loaded images, and a short bird chirp when it is in =================
   try{
-    const wrap=elem('div');wrap.className='mps-loading-list';loadedList.before(wrap);
-    const cards=new Map();let actx=null;
-    function chirp(){
+    let actx=null;
+    imageChime=function(){
       try{const tg=document.getElementById('sndtog');if(tg&&/unmute/i.test(tg.textContent))return;
         actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume?.();const t=actx.currentTime;
-        // two quick rising whistles, like a small bird
-        [[0,2600,4200],[.09,3000,4600]].forEach(([d,f0,f1])=>{const o=actx.createOscillator(),gn=actx.createGain();o.type='sine';
+        if(typeof SND_ON!=='undefined'&&!SND_ON)return;
+        [[0,523.25,523.25],[.11,659.25,659.25]].forEach(([d,f0,f1])=>{const o=actx.createOscillator(),gn=actx.createGain();o.type='sine';
           o.frequency.setValueAtTime(f0,t+d);o.frequency.exponentialRampToValueAtTime(f1,t+d+.06);
           gn.gain.setValueAtTime(0,t+d);gn.gain.linearRampToValueAtTime(.035,t+d+.012);gn.gain.exponentialRampToValueAtTime(.0005,t+d+.075);
           o.connect(gn).connect(actx.destination);o.start(t+d);o.stop(t+d+.08);});}catch{}
     }
-    setInterval(()=>{
-      const rows=[...jobsBox.querySelectorAll('.mps-job-row:not(.mps-job-mini)')].filter(r=>r.querySelector('.mps-job-tag')?.textContent==='OPEN');
-      for(const r of rows){
-        const done=r.classList.contains('is-done'),name=r.children[1]?.textContent||'',pr=r.querySelector('progress'),info=r.children[3]?.textContent||'',dig=r.querySelector('.mps-mono-digits')?.textContent||'';
-        let c=cards.get(r);
-        if(done){if(c){c.el.remove();cards.delete(r);if(dig==='100%')chirp();}continue;}
-        if(!c){const el=elem('div');el.className='mps-loading-card';const nm=elem('b');const mono=elem('span');mono.className='mps-mono';const bar=elem('progress');bar.max=1;const d=elem('span','00%');d.className='mps-mono-digits';mono.append(bar,d);const tx=elem('small');el.append(nm,mono,tx);wrap.append(el);c={el,nm,bar,d,tx};cards.set(r,c);}
-        c.nm.textContent=name;c.bar.value=pr?pr.value:0;c.d.textContent=dig||'00%';c.tx.textContent=info;
-      }
-      for(const [r,c] of cards)if(!r.isConnected){c.el.remove();cards.delete(r);}
-      const loading=cards.size>0;wrap.hidden=!loading;
-      if(loading){loadedSection.hidden=false;if(!loadedSection.open)loadedSection.open=true;}
-      else if(!panels.length)loadedSection.hidden=true;
-    },400);
-    const st=elem('style');st.textContent=[
-      '.mps-loading-list{display:grid;gap:6px;margin:0 0 6px}',
-      '.mps-loading-card{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 12px;padding:9px 12px;border-radius:8px;background:var(--hz-secondary);border:1px dashed rgba(92,255,157,.35)}',
-      '.mps-loading-card b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}',
-      '.mps-loading-card .mps-mono{width:min(320px,40vw)!important}',
-      '.mps-loading-card small{grid-column:1/-1;opacity:.7;font:11px ui-monospace,Menlo,Consolas,monospace}'
-    ].join('');document.head.append(st);
   }catch(e){console.error('MPsStudio block failed:',e);}
 
   // ================= v20: methods, short: one line, the math, and a small graph for each =================
@@ -15240,6 +15565,8 @@ let t=0;const tick=()=>{if(el.matches(':hover')||document.querySelector(SLIDERS.
     const host=grid,oldPv=host.querySelector(':scope>.mps-pv'),pvIn=oldPv?.querySelector('.mps-pv-in');
     const stack=elem('div');stack.className='mps-vstack';stack.setAttribute('role','tablist');stack.setAttribute('aria-label','Panel menus');host.append(stack);
     const all=[];let openV=null;
+    document.addEventListener('pointerdown',e=>{if(openV&&!openV.panel.contains(e.target)&&!stack.contains(e.target))setOpen(openV,false);},true);
+    document.addEventListener('keydown',e=>{if(openV&&e.key==='Escape'){const tab=openV.tab;setOpen(openV,false);tab.focus();}});
     const PAD_CLOSED=32,W=300;
     const push=()=>{host.style.transition='padding-left .28s cubic-bezier(.2,.8,.2,1)';host.style.paddingLeft=(PAD_CLOSED+(openV?W+12:0))+'px';
       host.style.minHeight=Math.max(0,stack.scrollHeight+70)+'px';};
@@ -15279,6 +15606,7 @@ let t=0;const tick=()=>{if(el.matches(':hover')||document.querySelector(SLIDERS.
       const openW=()=>{if(openV===insV)setOpen(insV,false);wb.append(...insV.body.childNodes);wp.classList.add('is-open');wt.setAttribute('aria-expanded','true');wt.classList.add('is-on');};
       wt.onclick=()=>wp.classList.contains('is-open')?closeW():openW();wx.onclick=closeW;
       const t0=insV.tab.onclick;insV.tab.onclick=()=>{closeW();t0();};
+      document.addEventListener('pointerdown',e=>{if(wp.classList.contains('is-open')&&!wp.contains(e.target)&&!wt.contains(e.target))closeW();},true);
       const syncT=()=>{const off=work.hidden;insV.tab.hidden=off;if(off){if(openV===insV)setOpen(insV,false);closeW();}};syncT();
       new MutationObserver(syncT).observe(work,{attributes:true,attributeFilter:['hidden']});}
     if(oldPv)oldPv.style.display='none';
@@ -15288,7 +15616,7 @@ let t=0;const tick=()=>{if(el.matches(':hover')||document.querySelector(SLIDERS.
     {const tt=q('inspecttitle');if(tt){const wrap=elem('div');wrap.className='mps-insp-head';tt.before(wrap);wrap.append(tt);
       const led=elem('i');led.className='mps-insp-led';led.title='Lit while something is loading or being processed';
       const x=elem('button','×');x.type='button';x.className='mps-vx mps-insp-x';x.title='Close the Inspector';x.setAttribute('aria-label','Close the Inspector');x.onclick=()=>q('close').click();
-      wrap.append(led,x);setInterval(()=>{led.classList.toggle('is-busy',!!document.querySelector('.mps-job-row:not(.is-done):not(.mps-job-mini)'));},700);}}
+      wrap.append(led,x);const syncLed=()=>{led.classList.toggle('is-busy',activeWork.size>0);led.title=activeWork.size?'Processing':'Inspector open';};workEvents.addEventListener('change',syncLed);syncLed();}}
     const st=elem('style');st.textContent=[
       // tabs: hazy, slightly raised, breathing glow
       '.mps-vstack{position:absolute;left:0;top:52px;z-index:31;display:flex;flex-direction:column;gap:6px}',
@@ -15346,9 +15674,9 @@ let t=0;const tick=()=>{if(el.matches(':hover')||document.querySelector(SLIDERS.
   // ================= v20: big files: ask before loading anything larger than a quarter of the speed level's memory =================
   try{
     let allBig=false;
-    window.__mpsSizeOk=async f=>{
+    window.__mpsSizeOk=async (f,job)=>{
       const cfg=MPS_MEM.cfg(),limit=cfg.mem*1048576*0.25;   // Slow ≈ 96 MB · Human ≈ 0.5 GB · Cheetah ≈ 1 GB · Angel ≈ 3 GB
-      if(!f||f.size<=limit||allBig)return true;
+      if(!f||f.size<=limit||allBig)return true;job?.waiting('Waiting for confirmation');
       const fmt=b=>b>=1073741824?(b/1073741824).toFixed(1)+' GB':Math.round(b/1048576)+' MB';
       return await new Promise(res=>{
         const d=elem('dialog');d.className='mps-restart-dialog';d.style.maxWidth='480px';
@@ -15363,6 +15691,59 @@ let t=0;const tick=()=>{if(el.matches(':hover')||document.querySelector(SLIDERS.
     setInterval(()=>{if(!converting)allBig=false;},4000);
   }catch(e){console.error('MPsStudio block failed:',e);}
 
+  function captureVisualJob(){
+    if(converting||processRun||autoLutBtn.disabled)throw Error('Wait for image processing to finish.');
+    if(!panels.length)throw Error('Open an image and choose its settings before saving a job.');
+    return {layout:layoutMode,color:showChannelColor,panels:panels.map(row=>({
+      group:row.group||'',anchor:groupAnchors.get(row.group)===row,channels:[...row.map].map(([key,i])=>{
+        const rec=row.processing.get(i),state=groupLUTs.get(row.group)?.get(key)||row.local.get(key);
+        return {key,title:row.d.channels[i].title,lut:cloneLUT(state),visible:!row.hidden?.has(i),processing:rec?.configs||null,basis:rec?.basis||''};
+      })
+    }))};
+  }
+  function validVisualJob(j){
+    if(!j||!['aligned','separate','position'].includes(j.layout)||!Array.isArray(j.panels)||!j.panels.length||j.panels.length>1000)throw Error('Invalid visualization job.');
+    for(const row of j.panels){
+      if(!Array.isArray(row.channels)||!row.channels.length||row.channels.length>256)throw Error('Invalid channel list.');
+      for(const c of row.channels){
+        const l=c.lut;
+        if(typeof c.key!=='string'||!l||![l.lo,l.hi,l.min,l.max,l.gamma].every(Number.isFinite)||!Array.isArray(l.rgb)||l.rgb.length!==3||!l.rgb.every(v=>Number.isFinite(v)&&v>=0&&v<=255))throw Error('Invalid display parameters.');
+        if(c.processing){
+          const {ball,rl}=c.processing;
+          if(Object.keys(c.processing).some(k=>!['ball','rl'].includes(k))||(ball&&!(ball.radius>0&&ball.radius<=2048))||(rl&&!(Number.isInteger(rl.iterations)&&rl.iterations>0&&rl.iterations<=100&&rl.sigmaX>0&&rl.sigmaY>0)))throw Error('Invalid processing parameters.');
+        }
+      }
+    }
+  }
+  async function runVisualJob(j){
+    if(converting||planeJobs||exportBusy||processRun||autoLutBtn.disabled)throw Error('Wait for current processing to finish.');
+    if(!panels.length)throw Error('Open compatible images first.');
+    if(j.panels.length!==1&&j.panels.length!==panels.length)throw Error('This job needs '+j.panels.length+' image panels in their saved order.');
+    const targets=panels.map((row,i)=>({row,recipe:j.panels[j.panels.length===1?0:i]}));
+    for(const {row,recipe} of targets)for(const c of recipe.channels){
+      if(!row.map.has(c.key))throw Error(row.label+' is missing channel '+c.title+'.');
+      if(c.processing&&row.asIs)throw Error('Load '+row.label+' into the browser at full resolution before running this job.');
+      if(c.processing&&/per original Z|each of \d+ Z/.test(c.basis)&&row.sourceZ<2)throw Error(row.label+' needs the original Z planes for this job.');
+    }
+    if(activeEffect)undoEffect();
+    const groups=new Map(),anchors=new Map();
+    for(const {row,recipe} of targets){
+      for(const c of recipe.channels){
+        const i=row.map.get(c.key);
+        if(c.processing){
+          const current=row.processing.get(i);if(!current||JSON.stringify(current.configs)!==JSON.stringify(c.processing)||current.basis!==c.basis)await beginProcessing(row,String(i),Object.keys(c.processing),c.processing,!/per original Z|each of \d+ Z/.test(c.basis));
+          if(!row.processing.has(i)||/failed|could not|cancelled/i.test(row.processMessage||''))throw Error(row.processMessage||'Processing stopped.');
+        }else if(row.processing.has(i))restoreProcessed(row,String(i));
+        row.local.set(c.key,cloneLUT(c.lut));row.hidden??=new Set();if(c.visible)row.hidden.delete(i);else row.hidden.add(i);
+      }
+      groups.set(row,recipe.group||'');if(recipe.group&&(!anchors.has(recipe.group)||recipe.anchor))anchors.set(recipe.group,row);
+    }
+    groupLUTs.clear();groupAnchors.clear();applyMatching({groups,anchors});layoutMode=j.layout;layoutPick.value=j.layout;showChannelColor=!!j.color;updateColorButtons();
+    gridRender();refreshLUT();lutRender();if(ds)queue();saveSession();
+    return 'Applied the visualization job to '+targets.length+' image panel'+(targets.length===1?'':'s')+'.';
+  }
+  workflowButtons(importSurface,'visualization',captureVisualJob,validVisualJob,runVisualJob);
+
   // ================= v20: speed check box next to the Speed menu: this computer, its maximum, balanced (recommended) and the sweet spot =================
   try{
     const O=MPS_MEM.order,I=MPS_MEM.info,lv=k=>MPS_MEM.levels[k];
@@ -15374,7 +15755,7 @@ let t=0;const tick=()=>{if(el.matches(':hover')||document.querySelector(SLIDERS.
     const pc=elem('div');pc.className='mps-sp-pc';
     const rows=elem('div');rows.className='mps-sp-rows';
     const note=elem('div');note.className='mps-sp-note';
-    box.append(head,pc,rows,note);memLabel.after(box);
+    box.append(head,pc,rows,note);memLabel.replaceWith(box);pcNote.hidden=true;
     const pick=k=>{memPick.value=k;memPick.dispatchEvent(new Event('change'));paint(lastFast);};
     let lastFast=null;
     function row(tag,k,why){const b=elem('button');b.type='button';b.className='mps-sp-row'+(MPS_MEM.get()===k?' is-on':'');b.title='Use '+lv(k).label;
@@ -15382,19 +15763,23 @@ let t=0;const tick=()=>{if(el.matches(':hover')||document.querySelector(SLIDERS.
       b.onclick=()=>pick(k);return b;}
     function paint(fast){
       pc.textContent='> YOUR PC · '+(I.dm?(I.dm>=8?'8+ GB':I.dm+' GB')+' RAM':'RAM not reported')+' · '+I.cores+' threads'+(I.heapMB?' · tab limit '+MPS_MEM.fmt(I.heapMB):'')+(fast==null?'':' · test: '+(fast?'fast':'steady'));
-      rows.replaceChildren(row('BALANCED',recK,'recommended'),row('SWEET SPOT',sweetOf(fast),sweetOf(fast)===recK?'same as balanced here':'faster; other apps may slow a little'),row('MAX',maxK,'all of it; other apps will slow down'));
-      note.textContent='Click a line to use it. Now: '+MPS_MEM.cfg().label+'.';
+      rows.replaceChildren(...O.map(k=>{
+        const sweet=fast!==null&&k===sweetOf(fast);
+        const b=row(sweet?'SWEET SPOT':k===recK?'BALANCED':k===maxK?'MAX':'',k,lv(k).about);
+        b.disabled=fast===null;b.classList.toggle('is-sweet',sweet);b.setAttribute('aria-pressed',String(k===MPS_MEM.get()));return b;
+      }));
+      note.textContent=fast===null?'Current setting · '+MPS_MEM.cfg().label+'. Run the test to choose a level.':'Selected · '+MPS_MEM.cfg().label+'.';
     }
     paint(null);
     memPick.addEventListener('change',()=>setTimeout(()=>paint(lastFast),0));
     run.onclick=async()=>{
-      run.disabled=true;let dots=0;const tick=setInterval(()=>{note.textContent='> testing'+'.'.repeat(1+dots++%3);},180);
+      run.disabled=true;working(run,true);let dots=0;const tick=setInterval(()=>{note.textContent='> testing'+'.'.repeat(1+dots++%3);},180);
       await new Promise(r=>setTimeout(r,60));
       // about a quarter of a second of number crunching, the kind of work image conversion does
       const a=new Float32Array(1<<20);for(let i=0;i<a.length;i++)a[i]=i%251;let passes=0,t0=performance.now(),acc=0;
       while(performance.now()-t0<260){for(let i=0;i<a.length;i++){acc+=a[i]*1.0001;}passes++;}
       const mops=Math.round(passes*a.length/(performance.now()-t0)/1000);
-      clearInterval(tick);lastFast=mops>=250;paint(lastFast);note.textContent='> '+mops+' M ops/s · '+(lastFast?'fast processor: the sweet spot should run well.':'steady processor: balanced is the best choice.')+' Click a line to use it.';run.disabled=false;run.textContent='Run again';void acc;
+      clearInterval(tick);lastFast=mops>=250;paint(lastFast);note.textContent='> '+mops+' M ops/s · '+(lastFast?'fast processor: the sweet spot should run well.':'steady processor: balanced is the best choice.')+' Click a line to use it.';run.disabled=false;run.textContent='Run again';working(run,false);void acc;
     };
     const st=elem('style');st.textContent=[
       '.mps-speedbox{display:grid;gap:4px;min-width:260px;max-width:420px;padding:8px 10px;border-radius:8px;background:#0b100e;border:1px solid rgba(92,255,157,.28);box-shadow:inset 0 0 18px rgba(92,255,157,.05),0 0 12px rgba(92,255,157,.06);font:11px/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#9fdcbc}',
@@ -15409,6 +15794,17 @@ let t=0;const tick=()=>{if(el.matches(':hover')||document.querySelector(SLIDERS.
     ].join('');document.head.append(st);
   }catch(e){console.error('MPsStudio block failed:',e);}
 
+  {const css=elem('style');css.textContent=`
+    #imws .mps-speedbox{background:var(--hz-section,var(--bg));color:var(--text);border:1px solid var(--line);box-shadow:none;padding:12px;min-width:0;width:min(100%,460px)}
+    #imws .mps-sp-pc,#imws .mps-sp-lv,#imws .mps-sp-head b{color:var(--text);text-shadow:none}
+    #imws .mps-sp-head button{color:var(--text);border-color:var(--line)}
+    .mps-sp-row:disabled{opacity:.55;cursor:default}.mps-sp-row.is-sweet{background:color-mix(in srgb,#36ad78 16%,transparent);outline:1px solid #36ad78}
+    .mps-sp-note::after{display:none}.mps-load-note{white-space:normal!important;line-height:1.5}
+    #imws .mps-effect[aria-pressed=true]{background:color-mix(in srgb,#38b781 24%,var(--bg));border-color:#38b781}
+    @media(prefers-reduced-motion:no-preference){#imws .mps-effect[aria-pressed=true]{animation:mps-effect-pulse 2.4s ease-in-out infinite}@keyframes mps-effect-pulse{50%{box-shadow:0 0 0 3px #38b78144}}}
+    .mps-attachment{display:block;max-width:100%;height:auto;margin:.5rem 0;border-radius:6px}
+    .mps-job-controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.mps-job-controls p{flex-basis:100%;margin:0}
+  `;document.head.append(css);}
   // ================= v20: legible slider tabs, divided sections inside sliders, one progress line on each card tab =================
   try{
     const st=elem('style');st.textContent=[
@@ -15460,6 +15856,26 @@ let t=0;const tick=()=>{if(el.matches(':hover')||document.querySelector(SLIDERS.
     },600);
   }catch(e){console.error('MPsStudio block failed:',e);}
 
+  {const st=elem('style');st.textContent=`
+    .mps-image-progress{display:grid;gap:5px;margin:.45rem 0}.mps-image-progress:empty{display:none}
+    .mps-image-progress-row{display:grid;grid-template-columns:minmax(4rem,1fr) minmax(4rem,10rem);align-items:center;gap:2px 12px;padding:6px 0}
+    .mps-image-progress-row b{min-width:0;overflow-wrap:anywhere;font-size:.85rem}.mps-image-progress-row small{grid-column:1/-1;color:var(--muted);overflow-wrap:anywhere}
+    .mps-image-progress-row progress{width:100%}
+    #imws .mps-speedbox{box-sizing:border-box;max-width:100%;width:min(100%,38rem)}
+    #imws .mps-sp-row{grid-template-columns:5.3rem 4.2rem minmax(0,1fr);box-sizing:border-box;width:100%}
+    #imws .mps-sp-d{white-space:normal;overflow:visible;overflow-wrap:anywhere}
+    @media(max-width:550px){#imws .mps-sp-row{grid-template-columns:auto 1fr}#imws .mps-sp-d{grid-column:1/-1}}
+    #imws .mps-activity>.mps-activity-tab,#imws .mps-vtab{animation:none!important}
+    #imws .mps-activity-tab i,#imws .mps-insp-led{box-sizing:border-box;animation:none;background:#56625f;border:0;box-shadow:none}
+    #imws .mps-activity.is-open .mps-activity-tab:not(.is-busy) i,#imws .mps-insp-led:not(.is-busy){background:#54ffa1;box-shadow:0 0 7px #54ffa1}
+    #imws .mps-activity-tab.is-busy i,#imws .mps-insp-led.is-busy{animation:none;background:#ff9c38;box-shadow:0 0 4px #ff9c38,0 0 10px #ff8a1e}
+    #imws .mps-well.is-busy{animation:none;border-color:#ff9c38;box-shadow:0 0 8px #ff9c38}
+    @media(prefers-reduced-motion:no-preference){
+      #imws .mps-activity.is-open .mps-activity-tab:not(.is-busy) i,#imws .mps-insp-led:not(.is-busy){animation:mps-active-light 2s ease-in-out infinite}
+      #imws .mps-vtab:is([aria-selected=true],[aria-expanded=true]){animation:mps-vpulse 2s ease-in-out infinite!important}
+    }
+    @keyframes mps-active-light{50%{opacity:.65;box-shadow:0 0 3px #54ffa1}}
+  `;document.head.append(st);}
   // ---- short message near the bottom of the screen, with an optional action ----
   window.__mpsToast=(msg,label,action)=>{
     document.querySelector('.mps-toast')?.remove();
@@ -15550,7 +15966,6 @@ let t=0;const tick=()=>{if(el.matches(':hover')||document.querySelector(SLIDERS.
       const b=document.querySelector('#imws .imwsb');if(b){b.style.transition='padding-bottom .3s';b.style.paddingBottom=v?(rib.offsetHeight+16)+'px':'';}   // the workspace moves up while it is open
       if(v)ribIdle();};
     tab.onclick=()=>setOpen(!rib.classList.contains('is-open'));
-    {const sc=document.querySelector('#imws .imwsb');let was=false;sc?.addEventListener('scroll',()=>{const atEnd=sc.scrollTop+sc.clientHeight>=sc.scrollHeight-6;if(atEnd&&!was&&!rib.classList.contains('is-open'))setOpen(true);was=atEnd;},{passive:true});}   // scrolled to the very bottom: the ribbon pops up
     const ribIdle=window.__mpsIdle(rib,()=>setOpen(false));window.__mpsOutside(rib,()=>rib.classList.contains('is-open'),()=>setOpen(false));
     for(const ev of ['pointerdown','pointermove','keydown'])rib.addEventListener(ev,()=>{if(rib.classList.contains('is-open'))ribIdle();},{passive:true});
     setInterval(()=>{const r=document.documentElement,cur=r.dataset.heifAnalysisMode==='registrar'?'registrar':r.dataset.heifWorkspace;for(const [k,b] of Object.entries(tb))b.setAttribute('aria-current',String(k===cur?'page':false));},800);
@@ -16400,7 +16815,7 @@ let t=0;const tick=()=>{if(el.matches(':hover')||document.querySelector(SLIDERS.
       if(busy||locked||!inputs.length)return;
       if(maskTool.busy){note('Wait for Channel Mask to finish.');return;}
       const r=recipe(),group=check?setup:targets;if(!group.size||!types.some(k=>r[k])||(!check&&!r.readouts.length))return;
-      busy=true;stopped=false;bindBusy(true);controls();
+      busy=true;working(bindBusy,true);stopped=false;bindBusy(true);controls();
       results=[];recipeForResults=r;setupCheck=check;renderResults();
       const errors=[],alive=()=>!stopped;
       function compatible(set,report){return inputs.filter(a=>set.has(a.file)).flatMap(row=>{
@@ -16437,7 +16852,7 @@ let t=0;const tick=()=>{if(el.matches(':hover')||document.querySelector(SLIDERS.
         note((stopped?'Stopped. ':'')+(check?'Checked ':'Measured ')+results.length+' of '+group.size+' images.'+
           (errors.length?' Skipped or failed: '+errors.slice(0,6).join('; ')+(errors.length>6?'; …':'')+'.':''));
       }catch(e){note(stopped?'Stopped.':'Could not finish: '+e.message);}
-      finally{busy=false;bindBusy(false);controls();}
+      finally{working(bindBusy,false);busy=false;bindBusy(false);controls();}
     }
     q('preview').onclick=()=>run(true);q('run').onclick=()=>run(false);
     return {refresh,get busy(){return busy;},
@@ -16657,7 +17072,7 @@ let t=0;const tick=()=>{if(el.matches(':hover')||document.querySelector(SLIDERS.
       const fieldGroups=new Map(r.rows.map(x=>[x.file,{...(r.s.groups[x.file]||{})}]));
       const task={version:1,id:r.s.analysisId||'Spot registrar',at:Date.now(),options:opt,expected:r.rows.length,algorithmRevision:'registrar-2',slots:JSON.parse(JSON.stringify(r.s.slots)),fields:[],failures:[],stopped:false};
       const a=by(task.slots,opt.spots),p=by(task.slots,opt.cells),n=by(task.slots,opt.nuclei),alive=()=>!stop;
-      busy=true;stop=false;sync();api.changed?.();let saved='';
+      busy=true;working(sync,true);stop=false;sync();api.changed?.();let saved='';
       try{
         let total=0;
         for(const [index,img] of r.rows.entries()){
@@ -16688,7 +17103,7 @@ let t=0;const tick=()=>{if(el.matches(':hover')||document.querySelector(SLIDERS.
         }
         const detail=task.failures.length?' '+task.failures.length+' skipped: '+task.failures.slice(0,3).map(x=>x.image+' · '+x.reason).join('; ')+(task.failures.length>3?'…':'')+'.':'';
         status((stop?'Stopped':'Finished')+' · '+task.fields.length+' of '+r.rows.length+' fields processed.'+detail+saved+(!task.fields.length&&run?' The prior results are still shown.':''));
-      }finally{busy=false;sync();api.changed?.();}
+      }finally{working(sync,false);busy=false;sync();api.changed?.();}
     }
     q('run').onclick=execute;
     q('review').onclick=()=>api.jumpReview?.(q('output'));
@@ -17989,6 +18404,22 @@ let t=0;const tick=()=>{if(el.matches(':hover')||document.querySelector(SLIDERS.
     q('previewMode').onchange=()=>{if(q('previewMode').value==='merge'){teach=false;teachControls();}schedule();};
     q('zoomIn').onclick=()=>step(.5);q('zoomOut').onclick=()=>step(-.5);q('zoomReset').onclick=()=>step(0);
     q('all').onclick=()=>{targets=new Set(input.map(r=>r.file));renderTargets();renderGroups();buttons();};q('none').onclick=()=>{targets.clear();renderTargets();renderGroups();buttons();};
+    const jobHost=elem('div');q('methodStatus').after(jobHost);
+    workflowButtons(jobHost,'analysis',()=>{
+      if(busy||locked)throw Error('Wait for the active operation to finish.');
+      if(!slots.length)throw Error('Choose the channels, masks and measurements before saving a job.');
+      const {slots:steps,metrics,objectData,resultsPreferences,z,t,id}=payload();
+      return {slots:steps,metrics,objectData,results:resultsPreferences,z,t,analysisId:id||'Job'};
+    },j=>{
+      if(!j||!Array.isArray(j.slots)||!j.slots.length||j.slots.length>12||!Array.isArray(j.metrics)||j.slots.some(a=>typeof a?.id!=='string'||typeof a.channel!=='string'||typeof a.method!=='string'||(a.deps&&!Array.isArray(a.deps))))throw Error('Invalid analysis job.');
+    },async (j,final)=>{
+      if(busy||locked||maskBusy?.())throw Error('Wait for current processing to finish.');
+      if(!input.length||!targets.size)throw Error('Load images and select the analysis inputs first.');
+      for(const r of input.filter(r=>targets.has(r.file)))for(const a of j.slots)if(a.channel&&available(r,a.channel)<0)throw Error(r.label+' is missing channel '+a.channel+'.');
+      applySavedMethod({name:j.analysisId||'Job',setup:j});q('z').value=j.z||1;buttons();if(!final)return;
+      if(q('run').disabled)throw Error('Parameters loaded. Review the indicated analysis settings before running.');
+      await run();return s('status')?.textContent||'See the analysis results for this job.';
+    });
     q('save').onclick=openMethodDialog;
     q('run').onclick=run;s('stop').onclick=()=>{stop=true;status('Stopping analysis…');};
     registrar=setupSpotRegistrar({
@@ -18059,6 +18490,8 @@ let t=0;const tick=()=>{if(el.matches(':hover')||document.querySelector(SLIDERS.
     for(const name of ['local','visual','experiment_setup','analysis_results','spot_registrar'])for(const b of toolsJump(name))b.onclick=()=>jumpPanel(name);
     for(const b of toolsJump('registrar-review'))b.onclick=()=>{const p=panelsUI.get('spot_registrar');p?.pinOpen?.();jumpTo(document.getElementById('mps_registrar_review'));};
     bindLoadingCircuit(q('progress'),q('digits'));
+    const analysisProgress=progressList(q('selected').parentElement,q('selected'));
+    const analysisLoad=progressList(q('status').parentElement,q('status'));
     const aKey='mpsstudio-analysis-inputs-v1', fileKey=/^input-[a-z0-9]+-[a-z0-9]+\.ome\.zarr$/;
     const rows=[],selected=new Set();let selectionAnchor=null,drag=null,dragFrame=0,skipClick=false,cards=new Map(),galleryObserver=null,work=null,job=null,scanId=0,folder=null,awaiting=false,dirPromise=null,retryFiles=null;
     let thumbId=0,restoration=null,storageOK=true,resetting=false;
@@ -18071,7 +18504,7 @@ let t=0;const tick=()=>{if(el.matches(':hover')||document.querySelector(SLIDERS.
       return dirPromise??=(async()=>{const r=await HEIF_CONVERT.storage();return r.getDirectoryHandle('analysis-inputs-v1',{create:true});})().catch(e=>{dirPromise=null;throw e;});
     }
     const teachingLibrary=setupTeachingLibrary();
-    const experiment=setupAnalysisRecipe(()=>{},directory,()=>{
+    const experiment=setupAnalysisRecipe(on=>working('analysis experiment',on),directory,()=>{
       const p=panelsUI.get('analysis_results');
       p?.pinOpen?.();p?.el?.scrollIntoView?.({block:'start',behavior:'smooth'});
     },null,teachingLibrary,()=>{
@@ -18328,7 +18761,7 @@ let t=0;const tick=()=>{if(el.matches(':hover')||document.querySelector(SLIDERS.
         parent=work??=await directory();
         const made=await HEIF_CONVERT.convertSeries({...source,label,projection:source.Z>1?null:source.projection},parent,file,(done,total)=>{
           if(!run.alive())return;
-          if(persist){progress.max=total;progress.value=done;}note('Preparing MIP for '+label+' · '+Math.floor(100*done/total)+'%');
+          if(persist){progress.max=total;progress.value=done;run.imageJob?.set(done,total,'Preparing projection');}note('Preparing MIP for '+label+' · '+Math.floor(100*done/total)+'%');
         },run.alive,{project:true});
         if(!run.alive())throw Error('Cancelled');
         const d=await HEIF_ZARR.open(HEIF_ZARR.fromHandle(made));if(!run.alive())throw Error('Cancelled');
@@ -18346,11 +18779,15 @@ let t=0;const tick=()=>{if(el.matches(':hover')||document.querySelector(SLIDERS.
     async function loadTask(task){
       if(job||resetting)return;
       if(experiment.busy){note('Wait for the mask or experiment to finish.');return;}
-      const run={cancelled:false,alive:()=>!run.cancelled};job=run;busy(true);
+      clearFinishedViews(analysisProgress);clearFinishedViews(analysisLoad);
+      const run={cancelled:false,imageJobs:new Map(),alive:()=>!run.cancelled&&!run.imageJob?.stop};job=run;busy(true);
+      run.queue=(item,label)=>{const j=newImageJob(label,'ANALYSIS OPEN',[analysisLoad,analysisProgress]);run.imageJobs.set(item,j);return j;};
       const errors=[];let n=0;
       try{await restoreAnalysis();n=rows.length;if(run.alive())await task(run,errors);}
       catch(e){if(run.alive())errors.push(reportError(e));}
       finally{
+        for(const j of run.imageJobs.values())if(!j.done)j.finish(run.cancelled||j.stop?'Cancelled':'Not loaded');
+        for(const row of analysisProgress.querySelectorAll('[data-finished="added"]'))row.remove();
         const added=rows.length-n;job=null;busy(false);
         const done=added+' image'+(added===1?'':'s')+' added to analysis.';
         note((run.cancelled?'Cancelled. ':'')+done+(errors.length?' '+errors.join(' '):'')+
@@ -18368,14 +18805,17 @@ let t=0;const tick=()=>{if(el.matches(':hover')||document.querySelector(SLIDERS.
       if(!batch.length)return;
       analysisCopying=true;
       try{await loadTask(async(run,errors)=>{
-        for(const {processed,d,label,view,sourceZ,styles} of batch){
-          if(!run.alive())return;
+        for(const item of batch)run.queue(item,item.label);
+        for(const item of batch){
+          if(run.cancelled)return;
+          const {processed,d,label,view,sourceZ,styles}=item;
+          const current=run.imageJob=run.imageJobs.get(item);if(current.stop){current.finish('Skipped');continue;}current.text('Preparing projection');
           try{
             // Keep both original detector counts and processed fractional pixel values.
             const source=HEIF_CONVERT.zarrSource(d,processed?'f8':undefined);
             source.projection??=(sourceZ>1&&source.Z===1?{method:'maximum',axis:'z',sourcePlanes:sourceZ}:null);
-            await writeSource(source,label,'visual',view,run,styles);
-          }catch(e){if(run.alive())errors.push(label+': '+reportError(e));}
+            await writeSource(source,label,'visual',view,run,styles);current.finish('Added');
+          }catch(e){current.finish(run.alive()?'Failed: '+reportError(e):'Stopped',true);if(run.alive())errors.push(label+': '+reportError(e));}
         }
       });}finally{analysisCopying=false;}
     };
@@ -18439,26 +18879,30 @@ let t=0;const tick=()=>{if(el.matches(':hover')||document.querySelector(SLIDERS.
         retryFiles=null;q('retrywrap').hidden=true;q('confirm').checked=false;
         const {batches,stores}=await scan(run,errors);
         if(!stores.length&&!batches.some(a=>a.some(supported))&&!errors.length)errors.push('No supported images found. Choose ND2, TIFF, PNG, JPEG, or an OME-Zarr folder.');
+        for(const item of [...batches.flatMap(group=>group.filter(supported)),...stores])run.queue(item,item.name);
         for(const files of batches){
           const side=new Map(files.filter(isSide).map(f=>[f.name.toLowerCase(),f]));
           for(const f of files.filter(supported)){
-            if(!run.alive())return;
-            let sources;
+            if(run.cancelled)return;
+            const current=run.imageJob=run.imageJobs.get(f);if(current.stop){current.finish('Skipped');continue;}
+            current.text('Reading image metadata');const before=rows.length;let sources;
             try{note('Reading '+f.name+'…');sources=await HEIF_CONVERT.inputs(f,side,opts);}
-            catch(e){if(e.code==='ND2_AXES'&&!retryFiles)retryFiles=[f,...side.values()];errors.push(f.name+': '+reportError(e));continue;}
+            catch(e){if(e.code==='ND2_AXES'&&!retryFiles)retryFiles=[f,...side.values()];errors.push(f.name+': '+reportError(e));current.finish('Failed: '+reportError(e),true);continue;}
             for(const source of sources){
               if(!run.alive()){if(source.dispose)source.dispose();continue;}
               try{await writeSource(source,source.label||f.name,'computer',source.Z>1?'Original Z stack':'Original image',run);}
               catch(e){if(run.alive())errors.push(f.name+': '+reportError(e));}
             }
+            const ok=rows.length>before;current.finish(!run.alive()?'Stopped':ok?'Added':'Failed',!ok);
           }
         }
         for(const store of stores){
-          if(!run.alive())return;
+          if(run.cancelled)return;
+          const current=run.imageJob=run.imageJobs.get(store);if(current.stop){current.finish('Skipped');continue;}current.text('Reading image metadata');
           try{
             const image=await HEIF_ZARR.open(store),s=HEIF_CONVERT.zarrSource(image);
-            await writeSource(s,image.label||store.name,'computer',s.Z>1?'Original Z stack':s.projection?.sourcePlanes>1?'Input projection':'Original image',run);
-          }catch(e){if(run.alive())errors.push(store.name+': '+reportError(e));}
+            await writeSource(s,image.label||store.name,'computer',s.Z>1?'Original Z stack':s.projection?.sourcePlanes>1?'Input projection':'Original image',run);current.finish('Added');
+          }catch(e){current.finish(run.alive()?'Failed: '+reportError(e):'Stopped',true);if(run.alive())errors.push(store.name+': '+reportError(e));}
         }
         q('retrywrap').hidden=!retryFiles;
       });
