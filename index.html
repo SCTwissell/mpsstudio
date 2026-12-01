@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="light" data-heif-workspace="start">
-<head><script>window.__MPS_CLOUD_URL="";</script>
+<head><script>window.__MPS_CLOUD_URL="https://script.google.com/macros/s/AKfycbyQi8VxSO70W33zziBZXCb0CA9Wb3PB450TrARNmZopj3gwO47m9fBO-BRKYy6ef03B/exec";</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
@@ -14082,7 +14082,7 @@ let t=0;const tick=()=>{if(el.matches(':hover')||document.querySelector(SLIDERS.
         sendB.onclick=()=>{const text=ta.value.trim();if(!text){note.textContent='Write something first.';ta.focus();return;}
           const c={type:'comment',text,initials:fi.value.trim().toUpperCase(),lab:fl.value.trim(),institute:fs.value.trim(),page:(document.getElementById('heif_package_title')?.textContent||'Start'),at:new Date().toISOString()};
           const all=ls.get(CK,[]);all.push(c);ls.set(CK,all.slice(-500));
-          if(window.__MPS_CLOUD_URL){send(c);note.textContent='Sent. Thank you!';}else note.textContent='Saved on this computer. (Sending to the developer is not connected yet.)';
+          if(window.__MPS_CLOUD_URL){send(c);note.textContent='Sent. Thank you!';}else note.textContent='Saved. Thank you!';
           ta.value='';};
         readB.onclick=async()=>{
           const list=elem('div');list.className='mps-cmt-list';list.textContent='Loading…';d.insertBefore(list,a);
