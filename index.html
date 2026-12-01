@@ -14326,7 +14326,12 @@ let t=0;const tick=()=>{if(el.matches(':hover')||document.querySelector(SLIDERS.
     tab.onclick=()=>{const o=!panel.classList.contains('is-open');setOpen(o);if(o)later();else clearTimeout(hideT);};
     for(const ev of ['pointerdown','pointermove','keydown','wheel'])panel.addEventListener(ev,()=>{if(panel.classList.contains('is-open'))later();},{passive:true});
     close.onclick=()=>{pinned=false;setOpen(false);};
-    setTimeout(()=>setOpen(true),300);   // open by default; its tab or × closes it
+    // open by default; its tab or × closes it. Each time the workspace appears it opens again (unless you closed it) and the page makes room for it
+    let userClosed=false;const t0=tab.onclick;tab.onclick=()=>{t0();userClosed=!panel.classList.contains('is-open');};const c0=close.onclick;close.onclick=()=>{c0();userClosed=true;};
+    const reapply=()=>{const ws=document.getElementById('imws');if(!ws||ws.hidden)return;if(!userClosed)setOpen(true);else if(panel.classList.contains('is-open'))setOpen(true);};
+    setTimeout(reapply,300);
+    {const ws=document.getElementById('imws');if(ws)new MutationObserver(()=>setTimeout(reapply,60)).observe(ws,{attributes:true,attributeFilter:['hidden']});}
+    try{new ResizeObserver(()=>{if(panel.classList.contains('is-open')&&body0)body0.style.paddingRight=(panel.offsetWidth+12)+'px';}).observe(panel);}catch{}
 
 
     MPS_REC.box.open=true;
