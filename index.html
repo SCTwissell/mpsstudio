@@ -12135,7 +12135,7 @@ const MPS_REGISTRAR=(()=>{
       const esc=e=>{if(!d.isConnected){removeEventListener('keydown',esc,true);return;}if(e.key==='Escape'&&!d.classList.contains('is-min')){e.preventDefault();minimize();}};
       addEventListener('keydown',esc,true);
       // click anywhere outside the menu tucks it away (click its tab to bring it back)
-      const idle=window.__mpsIdle?window.__mpsIdle(d,()=>{if(d.isConnected&&!d.classList.contains('is-min'))minimize();}):()=>{};   // tucks itself 3 s after the last use
+      const idle=window.__mpsIdle?window.__mpsIdle(d,()=>{if(d.isConnected&&!d.classList.contains('is-min'))minimize();}):()=>{};   // tucks itself after 5 minutes without use
       window.__mpsOutside?.(d,()=>d.isConnected&&!d.classList.contains('is-min'),()=>minimize());
       for(const ev of ['pointerdown','pointermove','keydown','wheel'])d.addEventListener(ev,idle,{passive:true});idle();
       d.addEventListener('cancel',e=>{e.preventDefault();minimize();});   // Esc minimizes too
@@ -12697,10 +12697,11 @@ const MPS_REGISTRAR=(()=>{
     if(files.length)reviewFolder(files[0].webkitRelativePath?.split('/')[0],()=>partitionFolder(files));
   };
   qC('files').onchange=()=>{const files=Array.from(qC('files').files);qC('files').value='';if(files.length)convertFiles(files);};
-  // ---- sliding menus: hide 3 s after the last use (never while the pointer is over them or you are typing in them) and on a click outside ----
+  // ---- sliding menus: stay open; hide after 5 minutes without use (never while the pointer is over them or you are typing in them) and on a click outside ----
   // several sliders can be open together: using one never closes another, and none hides while the pointer is over any slider
   const SLIDERS='.mps-activity,.mps-insp-rail,.mps-plate-rail,.mps-pv,.mps-ribbon,.mps-drawer';
-  window.__mpsIdle=(el,hide,ms=3000)=>{let t=0;const tick=()=>{if(el.matches(':hover')||document.querySelector(SLIDERS.split(',').map(x=>x+':hover').join(','))||(el.contains(document.activeElement)&&document.activeElement.matches('input,select,textarea'))){t=setTimeout(tick,1200);return;}hide();};
+  window.__mpsIdle=(el,hide,ms=300000)=>{   // 5 minutes without use
+let t=0;const tick=()=>{if(el.matches(':hover')||document.querySelector(SLIDERS.split(',').map(x=>x+':hover').join(','))||(el.contains(document.activeElement)&&document.activeElement.matches('input,select,textarea'))){t=setTimeout(tick,1200);return;}hide();};
     return ()=>{clearTimeout(t);t=setTimeout(tick,ms);};};
   window.__mpsOutside=(el,isOpen,hide)=>addEventListener('pointerdown',e=>{if(!isOpen()||el.contains(e.target)||e.target.closest?.('dialog,.mps-toast,.mps-invite,.mps-blocks,'+SLIDERS))return;hide();},true);
   // ================= Plate map (read-only), thumbnails, farm (HPC) script =================
@@ -13093,7 +13094,8 @@ const MPS_REGISTRAR=(()=>{
           const key=set.path+'|'+label;if(!wellChoice.has(key))wellChoice.set(key,true);w.key=key;b.classList.toggle('is-off',!wellChoice.get(key));
           b.setAttribute('aria-pressed',String(wellChoice.get(key)));
           applyGroup(b,key);
-          b.onclick=()=>{if(armed){assign(key,armed.id);return;}if(choosing){wellChoice.set(key,!wellChoice.get(key));b.classList.toggle('is-off',!wellChoice.get(key));b.setAttribute('aria-pressed',String(wellChoice.get(key)));countSel();return;}chooseWell(w,set);};
+          w.set=set;b.onclick=()=>{if(armed){assign(key,armed.id);return;}if(choosing){wellChoice.set(key,!wellChoice.get(key));b.classList.toggle('is-off',!wellChoice.get(key));b.setAttribute('aria-pressed',String(wellChoice.get(key)));countSel();return;}togglePick(w);};
+          b.ondblclick=()=>{if(!armed&&!choosing)openWells([w]);};   // double-click opens the well
           fileFor(set,avail[0].file).then(f=>f&&showThumb(b,f)).catch(()=>{});
         }
         b.style.setProperty('--bd',(-Math.random()*5).toFixed(2)+'s');   // each well breathes on its own timing
@@ -13288,6 +13290,54 @@ const MPS_REGISTRAR=(()=>{
     wdrag=null;}});
   let suppressClick=false;
   plateWrap.addEventListener('click',e=>{if(suppressClick){suppressClick=false;e.stopPropagation();e.preventDefault();}},true);
+  // ---- selecting wells, and the quick menu (right-click, two-finger click or Control-click: whatever the mouse or trackpad is set to) ----
+  function togglePick(w){if(picked.has(w.key))picked.delete(w.key);else picked.add(w.key);picked=new Set(picked);showPicked();}
+  const pickedWells=()=>[...cells.keys()].filter(w=>picked.has(w.key));
+  async function openWells(ws){
+    ws=ws.filter(w=>w.avail?.length);if(!ws.length)return;
+    if(converting){setReport('Wait for the current load to finish.',true);return;}
+    if(ws.length===1){chooseWell(ws[0],ws[0].set);return;}
+    const files=[],job=waitRow('Finding '+ws.length+' wells');
+    for(const w of ws)for(const fd of w.avail){if(job.stop)break;const f=await fileFor(w.set,fd.file);if(f){files.push(f);openedWells.add(fd.file);cells.get(w)?.classList.add('is-open');}}
+    job.finish('Found '+files.length+' images');
+    const cf=await companionFile(ws[0].set);if(cf)files.push(cf);
+    window.__mpsRecord?.('Plate','Wells opened',ws.map(w=>w.label).join(', '));
+    if(files.length)convertFiles(files);
+  }
+  let qm=null;
+  function closeQM(){qm?.remove();qm=null;}
+  plateWrap.addEventListener('contextmenu',e=>{
+    const b=e.target.closest?.('.mps-well');if(!b||b.disabled)return;
+    const w=[...cells].find(([,x])=>x===b)?.[0];if(!w)return;
+    e.preventDefault();closeQM();
+    const sel=pickedWells(),inSel=picked.has(w.key),many=inSel&&sel.length>1;
+    qm=elem('div');qm.className='mps-qmenu';qm.setAttribute('role','menu');qm.setAttribute('aria-label','Well '+w.label);
+    const item=(t,fn,dis)=>{const x=elem('button',t);x.type='button';x.setAttribute('role','menuitem');x.disabled=!!dis;x.onclick=()=>{closeQM();fn();};qm.append(x);return x;};
+    const line=()=>qm.append(Object.assign(elem('div'),{className:'mps-qsep'}));
+    qm.append(Object.assign(elem('div',w.label+(w.avail?.length>1?' · '+w.avail.length+' fields':'')),{className:'mps-qhead'}));
+    if(many)item('Open '+sel.length+' selected wells',()=>openWells(sel));
+    item(many?'Open '+w.label+' only':'Open '+w.label,()=>openWells([w]));
+    if(!many&&sel.length&&!inSel)item('Open '+(sel.length+1)+' wells ('+w.label+' + selected)',()=>openWells([...sel,w]));
+    line();
+    item(inSel?'Deselect '+w.label:'Select '+w.label,()=>togglePick(w));
+    item('Select all wells',()=>{picked=new Set([...cells.keys()].filter(x=>x.avail?.length).map(x=>x.key));showPicked();});
+    item('Deselect all'+(sel.length?' ('+sel.length+')':''),()=>{picked=new Set();showPicked();},!sel.length);
+    document.body.append(qm);
+    const r=qm.getBoundingClientRect(),x=Math.min(e.clientX,innerWidth-r.width-8),y=Math.min(e.clientY,innerHeight-r.height-8);
+    Object.assign(qm.style,{left:Math.max(8,x)+'px',top:Math.max(8,y)+'px'});qm.querySelector('button:not(:disabled)')?.focus();
+  });
+  addEventListener('pointerdown',e=>{if(qm&&!qm.contains(e.target))closeQM();},true);
+  addEventListener('keydown',e=>{if(qm&&e.key==='Escape'){e.preventDefault();closeQM();}});
+  addEventListener('scroll',closeQM,true);addEventListener('blur',closeQM);
+  {const st=elem('style');st.textContent=[
+    '.mps-qmenu{position:fixed;z-index:2147483200;min-width:200px;padding:5px;border-radius:9px;background:color-mix(in srgb,#0f1412 94%,transparent);border:1px solid rgba(92,255,157,.35);box-shadow:0 12px 30px rgba(0,0,0,.35);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);display:grid;gap:1px}',
+    '.mps-qmenu button{all:unset;display:block;padding:6px 10px;border-radius:6px;font:500 12.5px -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",system-ui,sans-serif;color:#e6eeeb;cursor:pointer;white-space:nowrap}',
+    '.mps-qmenu button:hover,.mps-qmenu button:focus-visible{background:rgba(92,255,157,.12);color:#fff}',
+    '.mps-qmenu button:disabled{opacity:.4;cursor:default;background:none}',
+    '.mps-qhead{padding:4px 10px 5px;font:600 10.5px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.12em;color:#5cff9d}',
+    '.mps-qsep{height:1px;margin:4px 6px;background:rgba(92,255,157,.18)}'
+  ].join('');document.head.append(st);}
+
   openSelBtn.onclick=async()=>{
     if(converting){setReport('Wait for the current load to finish.',true);return;}
     const set=plateSets[+setSel.value];if(!set)return;
