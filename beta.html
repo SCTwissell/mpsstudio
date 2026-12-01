@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="light" data-heif-workspace="start">
-<head><script>window.__MPS_CLOUD_URL="https://script.google.com/macros/s/AKfycbyQi8VxSO70W33zziBZXCb0CA9Wb3PB450TrARNmZopj3gwO47m9fBO-BRKYy6ef03B/exec";</script><script>window.__MPS_BUILD={id:"f0b2b3328e1e",built:"2026-12-01 17:03",kind:"test",ver:"26"};</script>
+<head><script>window.__MPS_CLOUD_URL="https://script.google.com/macros/s/AKfycbyQi8VxSO70W33zziBZXCb0CA9Wb3PB450TrARNmZopj3gwO47m9fBO-BRKYy6ef03B/exec";</script><script>window.__MPS_BUILD={id:"91af192e496a",built:"2026-12-01 18:24",kind:"test",ver:"27"};</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
@@ -2297,7 +2297,20 @@ html[data-heif-analysis-mode="registrar"] .mps-jumps-registrar{display:flex!impo
   #imws[data-workspace="imaging"] :is(.hz-import-surface,.hmip){scroll-margin-top:75px}
 }
 </style>
-</head>
+<style>html #imws .mps-speedbox{width:fit-content;max-width:100%;display:grid;grid-template-columns:1fr auto;gap:7px 12px;padding:9px 11px;border-radius:10px}
+html #imws .mps-sp-head{grid-column:1 / -1}html #imws .mps-sp-pc{grid-column:1 / -1;font-size:10px;opacity:.7}
+html #imws .mps-sp-rows{grid-column:1 / -1;display:flex;flex-wrap:wrap;gap:3px}
+html #imws .mps-sp-rows .mps-sp-row{width:auto;display:inline-flex;padding:4px 8px;border:1px solid transparent;border-radius:6px;white-space:nowrap;font-size:11px}
+html #imws .mps-sp-row[aria-pressed=true]{background:#32876422;border-color:#368765;color:inherit}
+html #imws .mps-sp-note{grid-column:1 / -1;font-size:10px}
+.mps-version-refresh svg{display:block}.mps-version-refresh{padding:4px!important;display:inline-flex;align-items:center;justify-content:center}
+.mps-manual,.mps-manual-controls{display:grid;gap:5px}.mps-manual-controls h4{margin:8px 0 3px}.mps-manual-controls label{display:grid;grid-template-columns:minmax(0,1fr) 5.5em;align-items:center;font-size:12px;gap:5px}.mps-manual input{width:100%;box-sizing:border-box}.mps-manual .cnote{margin:4px 0}
+.mps-method-plot{display:block;width:min(100%,420px);height:auto}.mps-method-figure{margin:10px 0}.mps-method-figure figcaption{font-size:12px;line-height:1.4}.mps-method-formula{overflow-wrap:anywhere;font:500 13px/1.6 ui-monospace,monospace}.mps-layout-channels{display:flex;flex-wrap:wrap;gap:4px}
+html #imws .mps-sp-rows .mps-sp-row.is-sweet{outline:none}html #imws .mps-sp-rows .mps-sp-row:focus-visible{outline:2px solid currentColor}
+html #imws .mps-speedbox .mps-sp-rows{margin:0}
+.hz-method-body .mps-calc-figure{margin:8px 0 13px;min-width:0}.hz-method-body .mps-calc-figure canvas{display:block;width:100%;height:auto;max-width:520px;border-radius:7px;position:static;aspect-ratio:auto}.hz-method-body .mps-calc-figure figcaption{font:400 12px/1.45 system-ui;margin-top:5px;color:var(--text);opacity:.85}
+.hz-method-body .mps-mth-item{grid-template-columns:minmax(0,1fr)}.hz-method-body .hz-qc-formulas{min-width:0;display:block}.hz-method-body .hz-qc-formulas math{max-width:100%;overflow-x:auto;overflow-y:hidden;padding:.3em 0}
+</style></head>
 <body>
 <header>
   <div class="hrow">
@@ -7080,7 +7093,7 @@ function MPS_BIG_WORKER(factory){
 
 /* Speed levels from a quick check of this computer (what Chrome reports: memory is rounded and capped at 8 GB). */
 const MPS_MEM=(()=>{
-  const KEY='mpsstudio-level',MiB=1048576,order=['slow','human','cheetah','angel'];
+  const KEY='mpsstudio-level',MiB=1048576,order=['slow','human','cheetah','angel','mets'];
   const nav=typeof navigator!=='undefined'?navigator:{};
   const dm=Number(nav.deviceMemory)||0,cores=Math.max(1,Number(nav.hardwareConcurrency)||2);
   const ramMB=(dm||4)*1024;
@@ -7090,7 +7103,8 @@ const MPS_MEM=(()=>{
     slow:{label:'Slow',about:'bare minimum, for old or busy computers',mem:384,workers:1,parallel:1},
     human:{label:'Human',about:'balanced',mem:clamp(ramMB/8,768,2048),workers:clamp(Math.floor(cores/4),1,2),parallel:1},
     cheetah:{label:'Cheetah',about:'fast',mem:clamp(ramMB/4,1536,4096),workers:clamp(Math.floor(cores/2),1,8),parallel:1},
-    angel:{label:'Angel',about:'maximum; other apps may slow down while converting',mem:Math.max(2048,ramMB*0.75),workers:clamp(cores-1,1,16),parallel:2}
+    angel:{label:'Angel',about:'high throughput',mem:Math.max(2048,ramMB*0.75),workers:clamp(cores-1,1,16),parallel:2},
+    mets:{label:'Mets way',about:'maximum throughput',mem:Math.max(2048,ramMB),workers:cores,parallel:4}
   };
   for(const k of order){const l=L[k];l.mem=Math.round(l.mem);l.cacheMB=k==='slow'?64:Math.round(Math.min(cacheCap,l.mem*0.25));l.convertMB=l.mem-l.cacheMB;}
   const suggested=dm>=8&&cores>=8?'cheetah':(dm&&dm<4)||cores<2?'slow':'human';
@@ -7428,7 +7442,7 @@ const MPS_BIG=(()=>{
   function sizing(s,width,planes){
     const cfg=MPS_MEM.cfg(),MiB=1048576,per=planeMemory({...s,W:width}),budget=cfg.convertMB*MiB,mb=n=>Math.ceil(n/MiB)+' MB';
     if(per>budget)fail('This image needs about '+mb(per)+' per plane; the '+cfg.label+' level allows '+mb(budget)+'. Choose a faster speed level or a smaller region and try again.');
-    let nW=Math.max(1,Math.min(cfg.workers,planes)),par=Math.max(1,cfg.parallel);
+    let nW=Math.max(1,Math.min(cfg.workers,planes)),par=Math.max(1,Math.min(cfg.parallel,Math.ceil(planes/nW)));
     while(nW*par*per>budget&&par>1)par--;
     while(nW*par*per>budget&&nW>1)nW--;
     return {nW,par};
@@ -7822,7 +7836,9 @@ const HEIF_CONVERT=(()=>{
         // Project along Z only. Keep time points and independent positions separate.
         for(let z=0;z<s.Z;z++){
           if(!alive())fail('Conversion cancelled');if(s.prepare)await s.prepare(t,z,parent,alive);
-          for(let j=0;j<a.y;j++)for(let i=0;i<a.x;i++)for(let c=0;c<s.C;c++){
+          const tileCount=a.x*a.y*s.C;
+          async function convertTile(index){
+            const c=index%s.C,xy=Math.floor(index/s.C),i=xy%a.x,j=Math.floor(xy/a.x);
             if(!alive())fail('Conversion cancelled');
             const w=Math.min(C,a.w-i*C),h=Math.min(C,a.h-j*C), key=path(t,c,project?0:z,j,i);
             const buf=project&&z?await pyrRead(dirs[0],key,codec,k):new Uint8Array(C*C*sizeOf(k)), dst=new DataView(buf.buffer,buf.byteOffset,buf.byteLength);
@@ -7839,6 +7855,13 @@ const HEIF_CONVERT=(()=>{
             }
             await write(dirs[0],key,await payload(buf,codec));await tick();
           }
+          const workers=MPS_MEM.get()==='mets'&&s.parallelTiles?Math.min(tileCount,MPS_MEM.cfg().workers):1;
+          let cursor=0,failed=null;
+          async function takeTile(){
+            while(cursor<tileCount&&!failed){const id=cursor++;try{await convertTile(id);}catch(error){failed=error;}}
+          }
+          await Promise.all(Array.from({length:workers},takeTile));
+          if(failed)throw failed;
           if(s.release)await s.release();
         }
         // Build overview levels from the completed level-zero projection, not from per-slice previews.
@@ -8141,7 +8164,7 @@ const HEIF_CONVERT=(()=>{
         last=null;frameFile=null;localData=null;
         if(scratchParent){const a=scratchParent;scratchParent=null;await a.removeEntry(scratchName).catch(()=>{});}
       }
-      return {W,H,C,T,Z,kind,names,colors,umX:um,umY:um&&um*aspect,umZ,secT,acquisition,confirmedZOverride,label:sourceLabel(file.name)+(np>1?' · position '+(p+1):''),
+      return {parallelTiles:true,W,H,C,T,Z,kind,names,colors,umX:um,umY:um&&um*aspect,umZ,secT,acquisition,confirmedZOverride,label:sourceLabel(file.name)+(np>1?' · position '+(p+1):''),
         async prepare(t,z,parent,alive){
           await release();let i=0;const v={p,t,z};for(const l of loops)i=i*l.n+v[l.k];
           const off=map.get('ImageDataSeq|'+i+'!');if(off===undefined)fail('An indexed ND2 frame is missing.');
@@ -8170,7 +8193,7 @@ const HEIF_CONVERT=(()=>{
           }else{
             let d;
             if(localData)d=d2(localData.subarray(y*width,(y+h)*width));
-            else {if(!last||last.y!==y||last.h!==h)last={y,h,d:d2(await range(frameFile,frameBase+y*width,h*width))};d=last.d;}
+            else {if(!last||last.y!==y||last.h!==h)last={y,h,data:range(frameFile,frameBase+y*width,h*width).then(d2)};d=await last.data;}
             const stride=width/b;
             for(let yy=0;yy<h;yy++)for(let xx=0;xx<w;xx++)out[yy*w+xx]=viewGet(kind,d,yy*stride+(x+xx)*C+sc,true);
           }
@@ -10005,7 +10028,8 @@ const MPS_REGISTRAR=(()=>{
   ui.innerHTML='<div role="status" class="cnote hz-status" data-hz="status"></div><div data-hz="work" hidden><div class="hz-inspect-title" data-hz="inspecttitle" role="heading" aria-level="3">Inspector</div><div class="hz-controls"><button class="btn sm" data-hz="fit" type="button">Fit whole image</button><button class="btn sm hmip-color-toggle" data-hz="color" type="button" aria-pressed="false">Color channels</button><button class="btn sm" data-hz="out" aria-label="Zoom out" type="button">−</button><button class="btn sm" data-hz="in" aria-label="Zoom in" type="button">+</button><label>Channels <select data-hz="channels"></select></label><label data-hz="blackwrap" hidden>Black <input type="number" step="any" data-hz="black"></label><label data-hz="whitewrap" hidden>White <input type="number" step="any" data-hz="white"></label><label data-hz="zwrap" hidden>Z plane <input type="number" min="1" step="1" data-hz="z" value="1"></label><input type="range" min="1" step="1" data-hz="zslide" aria-label="Browse Z planes" value="1" hidden><label data-hz="twrap" hidden>Time <input type="number" min="1" step="1" data-hz="t" value="1"></label><button class="btn sm" data-hz="close" type="button">Close inspector</button></div><canvas aria-label="OME-Zarr mosaic. Drag to pan, use the buttons to zoom."></canvas><div class="cnote" data-hz="info"></div><div data-hz="signal" class="hsignal"></div></div>';
   box.insertBefore(ui,box.firstChild);
   let importSurface=null, notifyAnalysis=()=>{},analysisCopying=false;
-  const q=id=>ui.querySelector('[data-hz="'+id+'"]'), cv=ui.querySelector('canvas'), g=cv.getContext('2d');
+  const inspectorFields=new Map([...ui.querySelectorAll('[data-hz]')].map(node=>[node.dataset.hz,node]));
+  const q=id=>inspectorFields.get(id), cv=ui.querySelector('canvas'), g=cv.getContext('2d');
   let showChannelColor=false;
   let ds=null,planeRow=null,jobId=0,loadId=0,frame=0,move=null,matrix={ox:0,oy:0,k:1};
   function status(t,err=false){q('status').textContent=t;q('status').classList.toggle('hz-error',err);}
@@ -10030,8 +10054,8 @@ const MPS_REGISTRAR=(()=>{
     const x=w-14,y=h-16;g.textAlign='right';g.font='600 13px system-ui';g.lineWidth=3;g.strokeStyle='#000';g.fillStyle='#fff';const label=Number(val.toPrecision(3))+' µm';
     g.strokeText(label,x,y-5);g.fillText(label,x,y-5);g.fillRect(x-len,y,len,2);
   }
-  function queue(){cancelAnimationFrame(frame);const tag=++jobId;frame=requestAnimationFrame(()=>paint(tag));}
-  async function paint(tag){
+  function queue(){cancelAnimationFrame(frame);const tag=++jobId;frame=requestAnimationFrame(()=>paintInspectorFrame(tag));}
+  async function paintInspectorFrame(tag){
     const d=ds,w=cv.width,h=cv.height;if(!d||!w||!h||cv.clientWidth<1)return;
     const opt={w,h,...matrix,...settings(),merge:q('channels').value==='merge',colorChannels:showChannelColor}, id=g.createImageData(w,h);
     try{
@@ -10040,7 +10064,7 @@ const MPS_REGISTRAR=(()=>{
       g.putImageData(id,0,0);scaleBar(opt.k,d.um,w,h);status((d.label||d.name)+' · '+d.W.toLocaleString()+' × '+d.H.toLocaleString()+' px · '+d.channels.length+' channel'+(d.channels.length!==1?'s':''));
       {const fk=Math.min(w/d.W,h/d.H),zx=opt.k/fk,pc=opt.k*100;zoomBadge(g,zx,pc);window.__mpsInspZoomText?.((zx<10?zx.toFixed(1):Math.round(zx))+'× · '+(pc>=10?Math.round(pc):pc.toFixed(1))+'%');window.__mpsInspAfterPaint?.();
       q('info').textContent='Zoom '+(zx<10?zx.toFixed(1):Math.round(zx))+'× · '+(pc>=10?Math.round(pc):pc.toFixed(1))+'% of full resolution · '+(l===d.levels[0]?'full-resolution tiles':'overview level '+d.levels.indexOf(l))+' · Drag to draw a box · Option-drag or two-finger scroll moves · pinch or + / − zooms.';}
-    }catch(e){if(tag!==jobId)return;status(e.message,true);q('info').textContent='';}
+    }catch(e){if(tag!==jobId)return;status(e.message,true);q('info').textContent='Could not draw this view. '+e.message;}
   }
   function contrast(){const merged=q('channels').value==='merge';q('blackwrap').hidden=q('whitewrap').hidden=merged;
     if(!merged){const c=ds.channels[+q('channels').value];q('black').value=c.lo;q('white').value=c.hi;}}
@@ -10119,7 +10143,7 @@ const MPS_REGISTRAR=(()=>{
   const table=grid.querySelector('table'), columns=[], panels=[];
   const panelExtras=document.createElement('div');grid.append(panelExtras);
   const rowRemoveButtons=new Map();
-  let layoutMode='separate',renderedSets=[],draggedRow=null;
+  let layoutMode='aligned',renderedSets=[],draggedRow=null;
   const mergedCol={key:'⟨merge⟩',title:'MERGE',merge:true};
   function channelLayout(row){return columns.filter(c=>row.map.has(c.key));}
   function channelSignature(row){return JSON.stringify([...row.map.keys()].sort());}
@@ -10284,11 +10308,21 @@ const MPS_REGISTRAR=(()=>{
     }
     return box;
   }
+  let layoutChannels=null;
+  function renderLayoutChannels(){
+    if(!layoutChannels)return;const set={rows:panels};layoutChannels.replaceChildren();
+    for(const column of columns){
+      const available=colRows(set,column);if(!available.length)continue;
+      const visible=available.filter(r=>!rowOff(r,column)).length, b=elem('button',column.title+' · '+visible+'/'+available.length);
+      b.type='button';b.className='btn sm';b.setAttribute('aria-pressed',visible===0?'false':visible===available.length?'true':'mixed');
+      b.title='Show or hide '+column.title+' across all images';
+      b.onclick=()=>{setColumn(set,column,visible!==available.length);renderInspLights();if(ds)queue();};layoutChannels.append(b);
+    }
+  }
   function gridRender(){
     rowRemoveButtons.clear();
     const epoch=++gridEpoch;observer?.disconnect();canvasJobs.clear();grid.hidden=!panels.length;table.replaceChildren();panelExtras.replaceChildren();renderedSets=[];
-    const mixed=hasMixedChannels();layoutLabel.hidden=!mixed;
-    if(!mixed){layoutMode='separate';layoutPick.value=layoutMode;}
+    layoutLabel.hidden=!panels.length;layoutPick.value=layoutMode;renderLayoutChannels();
     resetToggle.disabled=false;exportToggle.disabled=!panels.length;
     for(const key of ['visual-panel','visual-export'])for(const b of toolsJump(key))b.disabled=!panels.length;
     if(!panels.length){exportBox.hidden=true;exportToggle.setAttribute('aria-expanded','false');}
@@ -10607,7 +10641,7 @@ const MPS_REGISTRAR=(()=>{
   signalHelp.append(guide,elem('p','These ratings describe contrast in the MIP or plane, not assay pass/fail.'));
   const layoutLabel=elem('label','Channel layout');layoutLabel.className='hmip-layout';
   const layoutPick=elem('select');layoutPick.setAttribute('aria-label','Channel layout');
-  [['separate','Separate panels'],['aligned','Merge channel-aligned'],['position','Just merge (by row)']].forEach(([k,v])=>option(layoutPick,k,v));
+  [['aligned','All images together · by channel'],['position','All images together · by position'],['separate','Group identical channel sets']].forEach(([k,v])=>option(layoutPick,k,v));
   layoutPick.value=layoutMode;layoutLabel.append(layoutPick);
   layoutPick.onchange=()=>{layoutMode=layoutPick.value;gridRender();};
   lutDock.id='heif_floating_luts';
@@ -10710,7 +10744,7 @@ const MPS_REGISTRAR=(()=>{
 
   const panelActions=elem('div');panelActions.className='hmip-actions-row';layoutLabel.hidden=true;
   const autoLutBtn=elem('button','Auto LUTs');autoLutBtn.type='button';autoLutBtn.className='btn sm';autoLutBtn.title='Set the best display range for every channel of every image';
-  const decLutBtn=elem('button','DecLUTs');decLutBtn.type='button';decLutBtn.className='btn sm';decLutBtn.title='Rolling-ball background subtraction + strong Richardson–Lucy deconvolution (15 iterations) on every channel, then strict display ranges (weak signal near black)';
+  const decLutBtn=elem('button','DecLUTs');decLutBtn.type='button';decLutBtn.className='btn sm';decLutBtn.title='Choose images, channels and iteration count for background subtraction, Richardson–Lucy and strict display ranges';
   // ---- progress for Auto LUTs / DecLUTs: bar, percent, time left, Stop ----
   let procHook=null,lutStop=false;
   if(!document.getElementById('mps-mono-style')){const st=document.createElement('style');st.id='mps-mono-style';st.textContent=[
@@ -10827,6 +10861,31 @@ const MPS_REGISTRAR=(()=>{
       lutPct.textContent=(label||'')+(isFinite(eta)?' · about '+(eta<60?Math.max(1,Math.round(eta))+' s':Math.round(eta/6)/10+' min')+' left':'');},
     end(msg){procHook=null;try{this.job?.finish(msg||(lutStop?'Stopped':'Done'),false);}catch{}this.job=null;if(msg){lutBar.value=1;lutDigits.textContent='OK';lutPct.textContent=msg;lutStopBtn.hidden=true;clearTimeout(lutTask.hideT);lutTask.hideT=setTimeout(()=>{lutProg.hidden=true;lutStopBtn.hidden=false;},5000);}else lutProg.hidden=true;}};
   lutStopBtn.onclick=()=>{lutStop=true;lutStopBtn.disabled=true;lutPct.textContent='Stopping…';generation++;try{MPS_DEC.stop();}catch{}};
+  const manualSpec=[
+    ['span','Display span ×',.2,4,.05,1],['gamma','Display gamma',.1,4,.05,1],
+    ['radius','Ball radius (px)',1,128,1,null],['height','Ball height ×',.1,5,.1,1],
+    ['sigmaX','PSF σX (px)',.35,8,.01,null],['sigmaY','PSF σY (px)',.35,8,.01,null],['iterations','RL iterations',1,50,1,10]
+  ];
+  const manualDefaults={...Object.fromEntries(manualSpec.map(([key,,,,,value])=>[key,value])),customRL:false};
+  const manual={...manualDefaults},manualFields=new Map();
+  function validateManual(values){
+    if(values.customRL!==undefined&&typeof values.customRL!=='boolean')throw Error('Invalid deconvolution settings.');
+    for(const [key,label,min,max,step,initial] of manualSpec){
+      const v=values[key];if(v===null&&initial===null)continue;
+      if(!Number.isFinite(v)||v<min||v>max||(step===1&&!Number.isInteger(v)))throw Error('Check '+label+' ('+min+'–'+max+').');
+    }
+  }
+  function syncManualFields(){for(const [key,node] of manualFields)node.value=manual[key]??'';}
+  function manualParameter(row,index,method){
+    const base=HEIF_PROCESS.settings(row.d,index,method);
+    if(method==='ball')return {...base,radius:manual.radius??base.radius,height:manual.height*base.height};
+    return {...base,manualPSF:manual.sigmaX!==null||manual.sigmaY!==null,sigmaX:manual.sigmaX??base.sigmaX,sigmaY:manual.sigmaY??base.sigmaY,
+      iterations:manual.customRL?manual.iterations:base.iterations};
+  }
+  function manualConfigs(row,index,iterations){
+    return {ball:manualParameter(row,index,'ball'),rl:{...manualParameter(row,index,'rl'),iterations}};
+  }
+
   async function applyAutoLUTs(strict,onProgress,only,keys){
     let n=0;applyAutoLUTs.channels=0;const list=(only||panels).slice();
     for(const [ri,row] of list.entries()){
@@ -10852,7 +10911,7 @@ const MPS_REGISTRAR=(()=>{
           if(u.state==='none'){q.lo=q.max;q.hi=q.max+Math.max(1e-6,Math.abs(q.max)*1e-6);}
           else if(u.state==='weak'||eff<HEIF_SIGNAL.minimum){const shown=q.quality&&(q.quality.state==='visible'||q.quality.state==='strong');q.hi=q.lo+(q.hi-q.lo)*(shown?5:5/3);}
         }
-        const next={...cloneLUT(cur),lo:q.lo,hi:q.hi,min:q.min,max:q.max,quality:q.quality,gamma:1,invert:false,clip:false};applyAutoLUTs.channels=(applyAutoLUTs.channels||0)+1;
+        const next={...cloneLUT(cur),lo:q.lo,hi:q.lo+(q.hi-q.lo)*manual.span,min:q.min,max:q.max,quality:q.quality,gamma:manual.gamma,invert:false,clip:false};applyAutoLUTs.channels=(applyAutoLUTs.channels||0)+1;
         row.local.set(key,next);
         if(row.group&&groupLUTs.get(row.group))groupLUTs.get(row.group).set(key,cloneLUT(next));
       }
@@ -10966,7 +11025,7 @@ const MPS_REGISTRAR=(()=>{
   }
   function decDialog(rows,quals){
     return new Promise(resolve=>{
-      const cfg=MPS_MEM.cfg(),nW=Math.max(1,Math.min(cfg.workers,16));
+      const cfg=MPS_MEM.cfg(),nW=cfg.workers;
       const d=elem('dialog');d.className='mps-restart-dialog';d.style.maxWidth='680px';
       const head=elem('h2','DecLUTs: background subtraction + deconvolution');
       const intro=elem('p','Choose the images and channels to clean. The fastest options are selected. Originals are kept; each image’s Processing menu can restore them.');intro.className='cnote';
@@ -10977,7 +11036,7 @@ const MPS_REGISTRAR=(()=>{
       const skip=chk('Skip noisy channels (below the weak-signal threshold, SNR < 3). They are shown black anyway.',true);
       const where=radios('mps-dec-where',[['mip','Apply to the MIP (fastest; approximate for Z stacks)',true],['planes','Apply to all Z planes, then a new MIP (thorough)',false]]);
       const iters=radios('mps-dec-it',[['10','10 · fast',true],['20','20 · balanced (suggested)',false],['40','40 · high quality',false],['custom','Custom',false]]);
-      const itNum=elem('input');itNum.type='number';itNum.min='1';itNum.max='50';itNum.step='1';itNum.value='25';itNum.style.width='4.5em';itNum.disabled=true;itNum.setAttribute('aria-label','Custom number of iterations (1 to 50)');
+      const itNum=elem('input');itNum.type='number';itNum.min='1';itNum.max='50';itNum.step='1';itNum.value=String(manual.iterations);for(const [key,input] of Object.entries(iters.out))input.checked=key===(iters.out[String(manual.iterations)]?String(manual.iterations):'custom');itNum.style.width='4.5em';itNum.disabled=!iters.out.custom.checked;itNum.setAttribute('aria-label','Custom number of iterations (1 to 50)');
       iters.box.append(itNum,elem('span','More iterations sharpen more but also amplify noise; up to 50.'));
       const lab=(t)=>{const s=elem('b',t);s.style.fontSize='13px';return s;};
       opt.append(skip.l,lab('Apply to'),where.box,lab('Deconvolution strength'),iters.box,elem('span','Runs in '+nW+' background worker'+(nW===1?'':'s')+' (Speed: '+cfg.label+'). A higher Speed level uses more.'));
@@ -11040,8 +11099,9 @@ const MPS_REGISTRAR=(()=>{
     if(!perPlane)raw=HEIF_CONVERT.zarrSource(row.d);
     const W=raw.W,H=raw.H,Z=perPlane?raw.Z:1,T=raw.T||1;
     const basis=perPlane?'applied to each of '+Z+' Z planes, then a new MIP':row.d.projection?.sourcePlanes>1?'applied to the MIP (fast, approximate)':'applied to the 2D image';
-    const cfgs=new Map(channels.map(k=>[k,{ball:HEIF_PROCESS.settings(row.d,k,'ball'),rl:{...HEIF_PROCESS.settings(row.d,k,'rl'),iterations}}]));
+    const cfgs=new Map(channels.map(k=>[k,manualConfigs(row,k,iterations)]));
     const res=new Map(channels.map(k=>[k,Array.from({length:T},()=>new Array(Z))]));
+    const planeWorkers=Math.max(1,Math.min(nW,channels.length*Z*T,Math.floor(MPS_MEM.cfg().convertMB*1048576/(W*H*32))));
     const inflight=new Set();let failed=null;
     try{
       for(let t=0;t<T;t++)for(let z=0;z<Z;z++){
@@ -11050,9 +11110,9 @@ const MPS_REGISTRAR=(()=>{
         for(const k of channels){
           if(!alive()||failed)break;
           const plane=await raw.read(t,k,z,0,0,W,H),c=cfgs.get(k);
-          const job=MPS_DEC.run(plane,W,H,c.ball,c.rl,nW).then(out=>{res.get(k)[t][z]=out;onPlane();},e=>{failed??=e;}).finally(()=>inflight.delete(job));
+          const job=MPS_DEC.run(plane,W,H,c.ball,c.rl,planeWorkers).then(out=>{res.get(k)[t][z]=out;onPlane();},e=>{failed??=e;}).finally(()=>inflight.delete(job));
           inflight.add(job);
-          while(inflight.size>=nW*2)await Promise.race(inflight);
+          while(inflight.size>=planeWorkers)await Promise.race(inflight);
         }
       }
       await Promise.all(inflight);
@@ -11100,7 +11160,7 @@ const MPS_REGISTRAR=(()=>{
     let total=0,done=0;
     for(const j of opts.jobs)total+=j.channels.length*(opts.mode==='planes'?Math.max(1,j.row.sourceZ||1):1)*Math.max(1,j.row.d.nt||1);
     const alive=()=>!lutStop;
-    const finished=[];
+    const finished=[],failures=[];
     try{
       for(const [n,j] of opts.jobs.entries()){
         if(!alive())break;
@@ -11114,20 +11174,20 @@ const MPS_REGISTRAR=(()=>{
             for(const [ci,k] of j.channels.entries()){
               if(!alive())break;
               procHook=(c,nc,dn,tt)=>lutTask.set(0.9*(done+per*(tt?dn/tt:0))/Math.max(1,total),label+', channel '+(ci+1)+'/'+j.channels.length+' (tiled)');
-              converting=false;try{await beginProcessing(j.row,String(k),['ball',opts.iterations===15?'rlHarsh':'rl10']);}finally{converting=true;procHook=null;}
+              converting=false;try{await beginProcessing(j.row,String(k),['ball','rl'],manualConfigs(j.row,k,opts.iterations),opts.mode==='mip');if(/could not|cancelled/i.test(j.row.processMessage))throw Error(j.row.processMessage);}finally{converting=true;procHook=null;}
               if(/cancelled/i.test(j.row.processMessage||''))break;
               done+=per;
             }
           }else await decProcessRow(j.row,j.channels,opts.mode,opts.iterations,opts.workers,()=>{done++;lutTask.set(0.9*done/Math.max(1,total),label);},alive);
           finished.push(j.row);
         }
-        catch(e){if(!alive())break;setReport(j.row.label+': '+e.message,true);}
+        catch(e){if(!alive())break;failures.push(j.row.label+' · '+e.message);setReport(failures.at(-1),true);}
       }
       if(!alive()){MPS_DEC.stop();setReport('DecLUTs stopped. Images already processed keep their result; use "Restore original" to undo.');return;}
       setReport('DecLUTs · setting strict display ranges…');
       const n=await applyAutoLUTs(true,f=>lutTask.set(0.9+0.1*f,'DecLUTs · display ranges'),finished);
       const skipped=panels.length-rows.length;
-      setReport('DecLUTs applied to '+n+' image'+(n===1?'':'s')+(skipped?' ('+skipped+' opened "as is" were not processed)':'')+'. Each image’s Processing menu has "Restore original".');
+      setReport('DecLUTs applied to '+n+' image'+(n===1?'':'s')+(skipped?' ('+skipped+' opened "as is" were not processed)':'')+'. '+(failures.length?'Could not finish '+failures.join(' / '):'Each image’s Processing menu has "Restore original".'),!!failures.length);
     }finally{converting=false;lutTask.end();autoLutBtn.disabled=decLutBtn.disabled=false;}
   };
   // DecAuto: one channel of one image, fastest settings (MIP, 10 iterations, parallel workers), strict LUT for that channel only.
@@ -11141,10 +11201,10 @@ const MPS_REGISTRAR=(()=>{
       const nW=Math.max(1,MPS_MEM.cfg().workers);
       if(row.d.W*row.d.H>4e6){
         converting=false;procHook=(c,nc,dn,tt)=>lutTask.set(0.9*(tt?dn/tt:0),label+' (tiled)');
-        try{await beginProcessing(row,String(k),['ball','rl10']);}finally{converting=true;procHook=null;}
+        try{await beginProcessing(row,String(k),['ball','rl'],manualConfigs(row,k,manual.iterations),true);if(/could not|cancelled/i.test(row.processMessage))throw Error(row.processMessage);}finally{converting=true;procHook=null;}
       }else{
         lutTask.set(0.05,label);
-        await decProcessRow(row,[k],'mip',10,nW,()=>lutTask.set(0.9,label),()=>!lutStop);
+        await decProcessRow(row,[k],'mip',manual.iterations,nW,()=>lutTask.set(0.9,label),()=>!lutStop);
       }
       if(lutStop){setReport('DecAuto stopped.');return;}
       await applyAutoLUTs(true,f=>lutTask.set(0.9+0.1*f,label+' · display range'),[row],new Set([key]));
@@ -11604,7 +11664,7 @@ const MPS_REGISTRAR=(()=>{
       if(!row.map.has(col.key))continue;
       const state=effective(row,col.key),ch=elem('section');ch.className='hlut-compact';
       const title=elem('div');title.className='hlut-compact-title';const dot=elem('i');dot.style.backgroundColor=showChannelColor?'rgb('+state.rgb.join(',')+')':'#787878';title.append(dot,elem('b',col.title));
-      const auto=elem('button','Auto');auto.type='button';auto.className='btn sm';auto.title=row.group?'Use this image’s automatic limits for the group':'Restore automatic limits';title.append(auto);const decA=elem('button','DecAuto');decA.type='button';decA.className='btn sm';decA.title=row.asIs?'Open the image converted to use DecAuto':'Background subtraction + deconvolution on this channel only (MIP, 10 iterations), then a strict LUT';decA.disabled=!!row.asIs;const dc=row.processing.get(row.map.get(col.key));effectButton(decA,dc?.decAuto);
+      const auto=elem('button','Auto');auto.type='button';auto.className='btn sm';auto.title=row.group?'Use this image’s automatic limits for the group':'Restore automatic limits';title.append(auto);const decA=elem('button','DecAuto');decA.type='button';decA.className='btn sm';decA.title=row.asIs?'Open the image converted to use DecAuto':'Apply background subtraction, Richardson–Lucy and a strict LUT to this channel’s projection using the current Manual settings';decA.disabled=!!row.asIs;const dc=row.processing.get(row.map.get(col.key));effectButton(decA,dc?.decAuto);
       decA.onclick=()=>{if(dc?.decAuto){restoreProcessed(row,String(row.map.get(col.key)));return;}return decAutoChannel(row,col.key,decA);};title.append(decA);ch.append(title);
       const adv=elem('details');adv.className='hlut-advanced';adv.open=row.advanced?.has(col.key)||false;
       adv.append(elem('summary','Advanced'));
@@ -11626,9 +11686,9 @@ const MPS_REGISTRAR=(()=>{
       }
       basic.append(number('Black','lo'),number('White','hi'));const badge=qualityBadge(row.d.channels[row.map.get(col.key)]?.quality);plot.title=dragHelp.textContent;ch.append(stage);
       row.autoUndo??=new Map();effectButton(auto,row.autoUndo.has(col.key));
-      auto.onclick=()=>{if(row.autoUndo.has(col.key)){Object.assign(state,row.autoUndo.get(col.key));row.autoUndo.delete(col.key);rememberAnchor();lutRender();refreshLUT();return;}row.autoUndo.set(col.key,cloneLUT(state));const b=row.processing.get(row.map.get(col.key))?.data.channels[0]||row.base.get(col.key);state.lo=b.lo;state.hi=b.hi;state.min=b.min;state.max=b.max;state.gamma=1;state.invert=false;state.clip=false;rememberAnchor();lutRender();refreshLUT();};
+      auto.onclick=()=>{if(row.autoUndo.has(col.key)){Object.assign(state,row.autoUndo.get(col.key));row.autoUndo.delete(col.key);rememberAnchor();lutRender();refreshLUT();return;}row.autoUndo.set(col.key,cloneLUT(state));const b=row.processing.get(row.map.get(col.key))?.data.channels[0]||row.base.get(col.key);state.lo=b.lo;state.hi=b.lo+(b.hi-b.lo)*manual.span;state.min=b.min;state.max=b.max;state.gamma=manual.gamma;state.invert=false;state.clip=false;rememberAnchor();lutRender();refreshLUT();};
       const controls=elem('div');controls.className='hlut-adv-controls';
-      const gammaL=elem('label','Gamma'),gamma=elem('input');gamma.type='range';gamma.min=.2;gamma.max=4;gamma.step=.05;gamma.value=state.gamma;gamma.setAttribute('aria-label','Gamma for '+col.title);
+      const gammaL=elem('label','Gamma'),gamma=elem('input');gamma.type='range';gamma.min=.1;gamma.max=4;gamma.step=.05;gamma.value=state.gamma;gamma.setAttribute('aria-label','Gamma for '+col.title);
       const gammaV=elem('span',round(state.gamma));gamma.oninput=()=>{state.gamma=+gamma.value;gammaV.textContent=round(state.gamma);update();};gammaL.className='hlut-gamma';gammaL.append(gamma,gammaV);
       const pLabel=elem('label','LUT'),lut=elem('select');[['channel','Channel color'],['gray','Gray'],['fire','Fire'],['viridis','Viridis'],['magma','Magma']].forEach(([k,v])=>option(lut,k,v));lut.value=state.lut;lut.onchange=()=>{state.lut=lut.value;update();};pLabel.append(lut);
       const colPick=elem('input');colPick.type='color';colPick.value='#'+state.rgb.map(v=>v.toString(16).padStart(2,'0')).join('');colPick.setAttribute('aria-label','Channel color for '+col.title);
@@ -11771,7 +11831,7 @@ const MPS_REGISTRAR=(()=>{
   ]));
   methodSection('processing','Image processing').append(methodTable('Image processing methods',[
     ['Rolling ball','Estimates slowly varying background with a rolling surface and subtracts it, flooring at zero. Radius: about 7 µm (24–96 px), or 50 px without calibration. Not random-noise removal.',['ImageJ reference','https://imagej.net/imaging/image-intensity-processing']],
-    ['Richardson–Lucy','Repeatedly blurs an estimate, compares it with the input, and back-projects the correction. Uses a Gaussian blur model from microscope metadata or a 1.1 px fallback. Runs 4 or 6 iterations from the Processing menu and 15 in DecLUTs; not calibrated 3D deconvolution.',['EPFL reference','https://bigwww.epfl.ch/deconvolution/deconvolutionlab2/']],
+    ['Richardson–Lucy','Repeatedly blurs an estimate, compares it with the input, and back-projects the correction. Uses a Gaussian blur model from microscope metadata or a 1.1 px fallback. By default runs 4 or 6 iterations from Processing and 10 in DecLUTs; not calibrated 3D deconvolution.',['EPFL reference','https://bigwww.epfl.ch/deconvolution/deconvolutionlab2/']],
     ['Processing order','Background first, then deconvolution, applied independently to each Z plane before a new MIP when the original stack is available. Otherwise it processes the available 2D image. Originals, signal scores, and 3D stay unchanged.']
   ]));
   // ---- Auto LUTs and DecLUTs: formulas (MathML) + symbol key + steps ----
@@ -11789,11 +11849,11 @@ const MPS_REGISTRAR=(()=>{
   const sub=(a,b)=>'<msub>'+a+'<mrow>'+b+'</mrow></msub>',sup=(a,b)=>'<msup>'+a+'<mrow>'+b+'</mrow></msup>',frac=(a,b)=>'<mfrac><mrow>'+a+'</mrow><mrow>'+b+'</mrow></mfrac>';
   const wB=sub(mi('w'),mt('black')),wW=sub(mi('w'),mt('white')),sbg=sub(mi('σ'),mt('bg')),Q=p=>sub(mi('Q'),mn(p));
   mathBlock('autoluts','Auto LUTs · math',
-    'For every channel the display range [black, white] is chosen from about 12,000 native pixels plus pixels from the dimmest 30% of 16 × 16 blocks. Only the display changes; pixel values are never altered.',
+    'For every channel the display range [black, white] is chosen from up to 600 native pixels per tile on a grid of up to 5 × 5 tiles (3 × 3 in direct-read mode), plus subsamples from the dimmest 30% of complete 16 × 16 blocks when at least 10 blocks are available. Only the display changes; pixel values are never altered.',
     [mt('SNR')+mo('=')+frac(mi('S')+mo('−')+mi('B'),sbg)+mo(',')+' '+sbg+mo('=')+mn('1.4826')+mo('×')+mt('median')+mo('(')+mo('|')+sub(mi('b'),mi('i'))+mo('−')+mi('B')+mo('|')+mo(')'),
      wB+mo('=')+mt('max')+mo('(')+mi('L')+mo(',')+' '+Q('0.99')+mo('(')+mt('dim class')+mo(')')+mo(',')+' '+Q('0.995')+mo('(')+mt('dimmest blocks')+mo(')')+mo(')'),
-     wW+mo('=')+Q('0.99')+mo('(')+mt('pixels')+mo('>')+wB+mo(')'),
-     mt('display')+mo('(')+mi('v')+mo(')')+mo('=')+sup(mo('(')+frac(mi('v')+mo('−')+wB,wW+mo('−')+wB)+mo(')'),mi('γ'))+mt(', clipped to [0, 1]')],
+     mt('Raised L, ≥50 samples above L: U = max(Q₀.₉₉(v > L), L + precision floor)'),
+     mi('d')+mo('(')+mi('v')+mo(')')+mo('=')+sup(mt('clamp((v − L)/(W − L), 0, 1)'),mi('γ'))],
     [['B, S','Medians of the background (dim) and signal (bright) classes from Otsu’s split.'],
      ['bᵢ','One background pixel.'],
      ['σbg','Background noise: scaled median absolute deviation (MAD) of the dim class.'],
@@ -11805,14 +11865,17 @@ const MPS_REGISTRAR=(()=>{
      ['Weak (3 ≤ SNR < 5)','L = B + 1.5σbg; white at the 99th percentile of the bright class, so faint real signal is visible.'],
      ['Sparse spots','If at least 3 sampled pixels exceed M + 6s (M, s: median and scaled MAD of all sampled pixels), they are shown with L = M + 3s. Pure noise almost never exceeds 6s.'],
      ['No signal','SNR below 3 and no spots: the channel is shown black.'],
-     ['Background kept black','The black point is then raised to Q0.99 of the dim class and Q0.995 of the dimmest-block pixels if those are higher.']]);
+     ['Background kept black','For channels with signal, raise black to the larger of L and the available background quantiles only if that value lies between L and the sampled maximum. With at least 50 samples above the raised black, use their 99th percentile for white, constrained above black. Otherwise retain the existing upper bound or widen it by the noise floor. For strict DecLUTs the two background quantiles become 0.995 and 0.999.'],
+     ['Strong upper bound','U = max(Q0.998(all), S, L + σ). When the bright class is weak but detectable, use max(Q0.99(bright), L + 2σ). For sparse spots use max(Q0.95(spots), L + 2σ). A flat or signal-free channel maps to black.'],
+     ['Otsu split','Clip the 512-bin histogram to the 0.1st and 99.9th percentiles and maximize n₀ n₁ (μ₀ − μ₁)² across splits. The class medians give B and S. Fewer than 96 samples, poorly populated classes, unresolved noise or substantial floor clipping can leave the estimate uncertain.'],
+     ['Manual parameters','After automatic and strict rules, use W = L + span × (U − L) and raise the normalized clipped signal to the chosen gamma. See Manual for plotted examples.']]);
   const hk1='<msub><mi>u</mi><mrow><mi>k</mi><mo>+</mo><mn>1</mn></mrow></msub>',uk=sub(mi('u'),mi('k'));
   mathBlock('declut','DecLUTs · math',
     'DecLUTs cleans the images and channels you choose, then sets strict display ranges. By default it works on the MIP (fastest); it can instead process every Z plane and build a new MIP (thorough). Planes run in parallel background workers (as many as the Speed level allows). Originals are kept; each image’s Processing menu can restore them.',
     [mi('b')+mo('=')+mt('rolling ball')+mo('(')+mi('I')+mo(',')+mi('r')+mo(')')+mo(',')+' '+sub(mi('I'),mn('1'))+mo('=')+mt('max')+mo('(')+mi('I')+mo('−')+mi('b')+mo(',')+' '+mn('0')+mo(')'),
-     hk1+mo('=')+uk+mo('·')+mo('[')+frac(sub(mi('I'),mn('1')),uk+mo('∗')+mi('h'))+mo('∗')+sup(mi('h'),mt('T'))+mo(']')+mo(',')+' '+sub(mi('u'),mn('0'))+mo('=')+sub(mi('I'),mn('1'))+mo(',')+' '+mi('k')+mo('=')+mn('0')+mo(',')+mo('…')+mo(',')+mi('N')+mo('−')+mn('1')+mo(',')+' '+mi('N')+mo('∈')+mo('[')+mn('1')+mo(',')+mn('50')+mo(']'),
-     mi('h')+mo('(')+mi('x')+mo(',')+mi('y')+mo(')')+mo('∝')+sup(mi('e'),mo('−')+frac(sup(mi('x'),mn('2'))+mo('+')+sup(mi('y'),mn('2')),mn('2')+sup(mi('σ'),mn('2')))),
-     mt('strict: ')+wB+mo('≥')+Q('0.995')+mo('(')+mt('dim class')+mo(')')+mo(',')+' '+Q('0.999')+mo('(')+mt('dimmest blocks')+mo(')')+mo(';')+' '+mt('weak channels: ')+wW+mo('=')+wB+mo('+')+mi('m')+mo('(')+wW+mo('−')+wB+mo(')')],
+     hk1+mo('=')+uk+mo('·')+mo('[')+frac(sub(mi('I'),mn('1')),uk+mo('∗')+mi('h'))+mo('∗')+sup(mi('h'),mt('T'))+mo(']')+mo(',')+' '+sub(mi('u'),mn('0'))+mo('=')+mt('positive-input mean, floored at the smallest positive float')+mo(',')+' '+mi('k')+mo('=')+mn('0')+mo(',')+mo('…')+mo(',')+mi('N')+mo('−')+mn('1')+mo(',')+' '+mi('N')+mo('∈')+mo('[')+mn('1')+mo(',')+mn('50')+mo(']'),
+     mt('h(x,y) ∝ exp(−½[(x/σX)² + (y/σY)²])'),
+     mt('Strict background candidates: Q₀.₉₉₅(dim), Q₀.₉₉₉(dark blocks). Weak range: W = L + m(U−L).')],
     [['I','One channel of the MIP (default), of one Z plane (thorough option), or of the 2D image.'],
      ['b, r','Rolling-ball background estimate and ball radius: about 7 µm (24–96 px), or 50 px without calibration.'],
      ['uₖ, N','Image estimate after k Richardson–Lucy iterations; N = 10 (default, fast), 20 (balanced, suggested), 40 (high quality) or a custom value up to 50. More iterations sharpen more but also amplify noise.'],
@@ -11821,7 +11884,7 @@ const MPS_REGISTRAR=(()=>{
      ['m','Dimming factor for channels that were weak before processing: 3 if still weak after processing, 5 if deconvolution made them look stronger.'],
      ['weak before processing','State weak or none on the original data, or effective SNR < 5 using a noise floor of max(σbg, 1 count, √B) for integer data.']],
     [['1 · Background','Rolling ball removes uneven background and haze broader than the ball; it does not remove random noise.'],
-     ['2 · Deconvolution','15 Richardson–Lucy iterations move blurred light back toward its source: sharper structures and darker gaps, with more grain in faint areas. The PSF is approximate, so this is not calibrated deconvolution and should not be used for intensity measurements.'],
+     ['2 · Deconvolution','The selected number of Richardson–Lucy iterations moves blurred light back toward its source: sharper structures and darker gaps, with more grain in faint areas. The PSF is approximate, so this is not calibrated deconvolution and should not be used for intensity measurements.'],
      ['3 · Strict LUTs','Black above 99.5% of the dim class and 99.9% of the dimmest-block pixels. Channels judged on their ORIGINAL data, because deconvolution can sharpen single stray photons into dots: weak ones are shown 3–5× dimmer (near black), and channels without signal stay black.'],
      ['MIP or all Z planes','MIP (default) processes one projected plane per channel: fastest, but a projection is not a real optical section, so the result is approximate and for display. All Z planes processes each optical section, then projects: closer to correct, slower.'],
      ['Skip noisy channels','On by default. Channels below the weak-signal threshold (effective SNR < 3) are not processed; they would be shown black anyway.'],
@@ -11894,6 +11957,24 @@ const MPS_REGISTRAR=(()=>{
     job.paintImage();
   }
   function clearFinishedViews(list){for(const row of list.querySelectorAll('[data-finished]'))row.remove();}
+  const historyKey='mpsstudio-load-history-v1';
+  function loadHistory(){try{const records=JSON.parse(localStorage.getItem(historyKey));return Array.isArray(records)?records:[];}catch{return [];}}
+  function storeLoads(records){try{localStorage.setItem(historyKey,JSON.stringify(records));}catch{}}
+  function rememberLoad(label,message,row){
+    const id=crypto.randomUUID();row.dataset.loadId=id;
+    storeLoads([...loadHistory(),{id,label,message}].slice(-1000));
+  }
+  function clearLoadHistory(){storeLoads([]);}
+  function forgetLoad(id){if(id)storeLoads(loadHistory().filter(r=>r.id!==id));}
+  function restoreLoadHistory(){
+    for(const rec of loadHistory()){
+      const view=progressView(jobsBox,rec.label);view.row.classList.add('mps-job-row','is-done');view.row.dataset.loadId=rec.id;
+      view.update(rec.label,1,rec.message+' · 100%');
+      const remove=elem('button','×');remove.type='button';remove.className='mps-job-x';remove.setAttribute('aria-label','Remove this progress line');
+      remove.onclick=()=>{forgetLoad(rec.id);view.row.remove();};view.row.append(remove);
+    }
+  }
+
   function newImageJob(label,kind='OPEN',lists=[importProgress,loadedProgress]){
     const job=makeJob(label,kind);showImageProgress(job,lists);
     if(lists.includes(loadedProgress)){loadedSection.hidden=false;}
@@ -11912,7 +11993,7 @@ const MPS_REGISTRAR=(()=>{
     const stop=elem('button','Stop');stop.type='button';stop.className='btn sm';stop.setAttribute('aria-label','Stop: '+kind.toLowerCase()+' · '+label);
     stop.title=stopHelp||('Stop '+kind.toLowerCase()+' for '+label);
     const dismiss=elem('button','×');dismiss.type='button';dismiss.className='mps-job-x';dismiss.title='Remove this line (the image itself is not affected)';dismiss.setAttribute('aria-label','Remove this progress line');dismiss.hidden=true;
-    dismiss.onclick=()=>row.remove();
+    dismiss.onclick=()=>{forgetLoad(row.dataset.loadId);row.remove();};
     row.append(tag,name,circ,info,stop,dismiss);jobsBox.append(row);
     const job={stop:false,t0:0,el:row,autoRemove:false,fileLabel:label,fraction:0,message:'Queued',
       waiting(t){if(job.done)return;working(job,false);info.textContent=job.message=t;job.fraction=null;bar.removeAttribute('value');dig.textContent='—';job.paintImage?.();},
@@ -11925,7 +12006,8 @@ const MPS_REGISTRAR=(()=>{
         const ok=!err&&!job.stop&&!/^(skipped|stopped|cancelled|exited|not loaded)/i.test(t);
         if(ok){bar.value=1;dig.textContent='100%';job.fraction=1;}else{dig.textContent='—';job.fraction=bar.position>=0?bar.value:0;}
         job.message=t+(ok?' · 100%':'');job.paintImage?.();
-        for(const view of job.views||[])view.row.dataset.finished=ok?'added':'stopped';
+        for(const view of job.views||[]){view.row.dataset.finished=ok?'added':'stopped';if(ok)setTimeout(()=>view.row.remove(),650);}
+        if(kind==='OPEN'&&ok)rememberLoad(job.fileLabel,t,row);
         working(job,false);
         if(ok&&kind==='OPEN')imageChime();}};   // finished lines stay as a record of what was loaded; × removes one
     stop.onclick=()=>{job.stop=true;stop.disabled=true;info.textContent=job.message='Stopping…';job.paintImage?.();};
@@ -12314,7 +12396,7 @@ const MPS_REGISTRAR=(()=>{
     if(!restoring)document.dispatchEvent(new Event('mps-workflow-visualization'));
     if(restoring||!sessionName||root.dataset.heifPlaneTab)return;
     try{localStorage.setItem(manifestKey,JSON.stringify({
-      version:1,run:sessionName,number,effect:encodeEffect(),layoutMode,color:showChannelColor,active:activeRow?.localProjection,
+      version:1,run:sessionName,number,manual:{...manual},layoutVersion:2,effect:encodeEffect(),layoutMode,color:showChannelColor,active:activeRow?.localProjection,
       columns:columns.map(({key,title})=>[key,title]),groups:[...groupLUTs].map(([id,m])=>[id,[...m]]),
       anchors:[...groupAnchors].map(([id,p])=>[id,p.localProjection]),
       rows:panels.filter(p=>p.localProjection).map(p=>({
@@ -12374,7 +12456,7 @@ const MPS_REGISTRAR=(()=>{
     try{
       rootStore=await HEIF_CONVERT.storage();session=await rootStore.getDirectoryHandle(m.run);sessionName=m.run;
       number=Number.isSafeInteger(m.number)&&m.number>=0?m.number:0;
-      layoutMode=['separate','aligned','position'].includes(m.layoutMode)?m.layoutMode:'separate';layoutPick.value=layoutMode;
+      layoutMode=(m.layoutVersion===2||m.layoutMode==='position')&&['separate','aligned','position'].includes(m.layoutMode)?m.layoutMode:'aligned';layoutPick.value=layoutMode;
       showChannelColor=!!m.color;updateColorButtons();
       let missing=0;
       for(const x of m.rows){
@@ -12395,6 +12477,10 @@ const MPS_REGISTRAR=(()=>{
       const titles=new Map(m.columns||[]);for(const c of columns)if(titles.has(c.key))c.title=titles.get(c.key);
       for(const [id,values] of m.groups||[])if(panels.some(p=>p.group===id))groupLUTs.set(id,new Map(values));
       for(const [id,file] of m.anchors||[]){const p=panels.find(x=>x.localProjection===file&&x.group===id);if(p)groupAnchors.set(id,p);}
+      if(m.manual){try{validateManual(m.manual);Object.assign(manual,m.manual);syncManualFields();}catch{}}
+      try{if(localStorage.getItem(historyKey)===null&&panels.length){
+        storeLoads(panels.map(row=>({id:crypto.randomUUID(),label:row.sourceName||row.label,message:'Restored working image'})));restoreLoadHistory();
+      }}catch{}
       await restoreEffect(m.effect);activeRow=panels.find(p=>p.localProjection===m.active)||null;
       panels.forEach(installLUT);
       setReport(missing?'Restored '+panels.length+' images. '+missing+' saved images were no longer available.':panels.length?'Restored '+panels.length+' saved image'+(panels.length===1?'':'s')+'.':'',!!missing);
@@ -12599,7 +12685,7 @@ const MPS_REGISTRAR=(()=>{
     for(const [i,r] of row.processing){
       const p=[];
       if(r.configs.ball)p.push('rolling ball R='+r.configs.ball.radius+' px');
-      if(r.configs.rl)p.push('RL '+r.configs.rl.iterations+' iterations, σ='+r.configs.rl.sigmaX.toFixed(2)+' × '+r.configs.rl.sigmaY.toFixed(2)+' px ('+(r.configs.rl.calibrated?'metadata estimate':'fallback estimate')+')');
+      if(r.configs.rl)p.push('RL '+r.configs.rl.iterations+' iterations, σ='+r.configs.rl.sigmaX.toFixed(2)+' × '+r.configs.rl.sigmaY.toFixed(2)+' px ('+(r.configs.rl.manualPSF?'manual PSF override':r.configs.rl.calibrated?'metadata estimate':'fallback estimate')+')');
       const line=elem('p',row.d.channels[i].title+': '+p.join('; ')+' · '+r.basis);line.className='cnote';card.append(line);
     }
     return card;
@@ -12642,7 +12728,7 @@ const MPS_REGISTRAR=(()=>{
       const basis=raw.Z>1?'applied per original Z plane before MIP':row.d.projection?.sourcePlanes>1?'2D preview of MIP':'2D original plane';
       for(const [j,i] of indexes.entries()){
         if(!run.alive())throw new Error('Processing cancelled.');
-        const previous=row.processing.get(i),configs=exact||{...(previous?.configs||{}),...Object.fromEntries((Array.isArray(method)?method:[method]).map(m=>m==='rlHarsh'?['rl',{...HEIF_PROCESS.settings(row.d,i,'rl'),iterations:15}]:m==='rl10'?['rl',{...HEIF_PROCESS.settings(row.d,i,'rl'),iterations:10}]:[m,HEIF_PROCESS.settings(row.d,i,m)]))};
+        const previous=row.processing.get(i),configs=exact||{...(previous?.configs||{}),...Object.fromEntries((Array.isArray(method)?method:[method]).map(m=>m==='rlHarsh'?['rl',{...HEIF_PROCESS.settings(row.d,i,'rl'),iterations:15}]:m==='rl10'?['rl',{...HEIF_PROCESS.settings(row.d,i,'rl'),iterations:10}]:[m,manualParameter(row,i,m)]))};
         const key=[...row.map].find(([,v])=>v===i)?.[0];
         const file='process-'+(++number)+'.ome.zarr';
         const rec={file,configs,original:previous?.original||cloneLUT(row.local.get(key)||row.d.channels[i]),basis};staged.push({i,key,rec});
@@ -12826,6 +12912,7 @@ const MPS_REGISTRAR=(()=>{
         onSave:()=>{if(exportBox.hidden)exportToggle.onclick();else format.focus();},trigger});
       if(!restart)return;
     }
+    clearLoadHistory();
     setReport('Clearing everything and starting a new project…');
     restoring=true;generation++;
     try{lutStop=true;}catch{}
@@ -14321,6 +14408,55 @@ let t=0;const tick=()=>{if(el.matches(':hover')||document.querySelector(SLIDERS.
           throw Error('Crop the screenshot to the relevant area and try again.');
         }finally{bitmap.close();}
       }
+      const statusPage='MPsStudio resolution v1',encoder=new TextEncoder();
+      const hex=buf=>Array.from(new Uint8Array(buf),b=>b.toString(16).padStart(2,'0')).join('');
+      async function commentId(c){
+        const parts=['at','initials','lab','institute','page','text'].map(k=>String(c[k]??''));
+        return hex(await crypto.subtle.digest('SHA-256',encoder.encode(JSON.stringify(parts))));
+      }
+      const signingKey=key=>crypto.subtle.importKey('raw',encoder.encode(key),{name:'HMAC',hash:'SHA-256'},false,['sign','verify']);
+      async function sharedCommentStates(rows,key){
+        const messages=unpackComments(rows.filter(row=>row.page!==statusPage)),states=new Map(),seen=new Set();
+        const events=rows.filter(row=>row.page===statusPage);
+        if(key&&events.length){
+          const secret=await signingKey(key);
+          for(const row of events){
+            const m=/^([a-f0-9]{64}) ([01]) ([a-f0-9-]{36}) ([a-f0-9]{64})$/.exec(row.text||'');
+            if(!m||seen.has(m[3]))continue;
+            const sig=Uint8Array.from(m[4].match(/../g),pair=>parseInt(pair,16));
+            if(await crypto.subtle.verify('HMAC',secret,sig,encoder.encode(m.slice(1,4).join(' ')))){
+              seen.add(m[3]);states.set(m[1],m[2]==='1');
+            }
+          }
+        }
+        return Promise.all(messages.map(async c=>{const id=await commentId(c);return {...c,id,resolved:states.get(id)===true};}));
+      }
+      function bindResolution(body,dot,c,key){
+        const wrap=elem('div'),label=elem('span'),action=elem('button');wrap.className='mps-resolution';action.type='button';action.className='btn sm';
+        wrap.append(label,action);body.append(wrap);
+        function draw(){
+          const state=c.resolved?'Resolved':'Unresolved';label.textContent=state;dot.dataset.resolved=String(!!c.resolved);
+          dot.title=state;dot.setAttribute('role','img');dot.setAttribute('aria-label',state);action.textContent=c.resolved?'Reopen':'Mark resolved';
+          action.disabled=!c.local&&!key;
+        }
+        draw();
+        action.onclick=async()=>{
+          action.disabled=true;label.textContent='Saving…';
+          try{
+            const next=!c.resolved;
+            if(c.local){
+              const saved=ls.get(CK,[]);const row=saved.find(x=>x.at===c.at&&x.text===c.text);
+              if(!row)throw Error('Comment is unavailable.');row.resolved=next;localStorage.setItem(CK,JSON.stringify(saved));
+            }else{
+              const payload=[c.id,next?'1':'0',crypto.randomUUID()].join(' ');
+              const sig=await crypto.subtle.sign('HMAC',await signingKey(key),encoder.encode(payload));
+              await post({type:'comment',page:statusPage,at:new Date().toISOString(),text:payload+' '+hex(sig)});
+            }
+            c.resolved=next;draw();
+          }catch{draw();label.textContent+=' · Could not save. Try again.';}
+        };
+      }
+
       function unpackComments(rows){
         const parts=new Map(),messages=[];
         for(const r of rows){
@@ -14362,7 +14498,7 @@ let t=0;const tick=()=>{if(el.matches(':hover')||document.querySelector(SLIDERS.
         const hint=elem('small','Enter to send · Shift+Enter for a new line');hint.style.display='block';
         a.append(readB,cancel,sendB);d.append(ta,hint,attachLabel,row,note,a);
         d.addEventListener('keydown',e=>{if(!e.isComposing&&e.key==='Enter'&&!e.shiftKey&&(e.target===ta||row.contains(e.target))){e.preventDefault();if(!sendB.disabled)sendB.click();}});
-        
+
         let draftId='',draftSignature='',draftAt='';
         sendB.onclick=async()=>{
           if(sendB.disabled)return;const text=ta.value.trim();const file=att.files[0];
@@ -14389,10 +14525,9 @@ let t=0;const tick=()=>{if(el.matches(':hover')||document.querySelector(SLIDERS.
         };
         readB.onclick=async()=>{
           const list=elem('div');list.className='mps-cmt-list';list.textContent='Loading…';d.insertBefore(list,a);
-          let items=[];if(window.__MPS_CLOUD_URL){try{const r=await fetch(window.__MPS_CLOUD_URL+'?type=comments&key='+encodeURIComponent(window.__mpsDevKey||''),{cache:'no-store'});const j=await r.json();if(Array.isArray(j))items=unpackComments(j);}catch{}}
-          items=[...items,...ls.get(CK,[]).map(x=>({...x,local:true}))].sort((x,y)=>(y.at||'').localeCompare(x.at||''));
+          const {items}=await loadComments(keyOf());
           list.replaceChildren();if(!items.length){list.textContent='No comments yet.';return;}
-          for(const c of items){const it=elem('div');it.className='mps-cmt-item';it.append(Object.assign(elem('small',(c.at?new Date(c.at).toLocaleString('en-US'):'')+' · '+[c.initials,c.lab,c.institute].filter(Boolean).join(' · ')+(c.local?' · this computer':'')+(c.page?' · '+c.page:'')),{}),elem('p',c.text||''));showScreenshot(it,c);list.append(it);}
+          for(const c of items){const it=elem('div');it.className='mps-cmt-item';it.append(Object.assign(elem('small',(c.at?new Date(c.at).toLocaleString('en-US'):'')+' · '+[c.initials,c.lab,c.institute].filter(Boolean).join(' · ')+(c.local?' · this computer':'')+(c.page?' · '+c.page:'')),{}),elem('p',c.text||''));showScreenshot(it,c);const status=elem('span');status.className='mps-comment-state';it.append(status);bindResolution(it,status,c,keyOf());list.append(it);}
         };
         cancel.onclick=()=>d.close();d.onclose=()=>d.remove();document.body.append(d);d.showModal?.();ta.focus();
       };
@@ -14404,7 +14539,7 @@ let t=0;const tick=()=>{if(el.matches(':hover')||document.querySelector(SLIDERS.
       const SEENK='mpsstudio-comments-seen';
       async function loadComments(key){
         let items=[],locked=false;
-        if(window.__MPS_CLOUD_URL){try{const r=await fetch(window.__MPS_CLOUD_URL+'?type=comments&key='+encodeURIComponent(key||''),{cache:'no-store'});const j=await r.json();if(Array.isArray(j))items=unpackComments(j);else if(j&&j.error)locked=true;}catch{}}
+        if(window.__MPS_CLOUD_URL){try{const r=await fetch(window.__MPS_CLOUD_URL+'?type=comments&key='+encodeURIComponent(key||''),{cache:'no-store'});const j=await r.json();if(Array.isArray(j))items=await sharedCommentStates(j,key);else if(j&&j.error)locked=true;}catch{}}
         const have=new Set(items.map(c=>(c.at||'')+'|'+(c.text||'')));   // a comment already in the shared list is not shown twice
         return {items:[...items,...ls.get(CK,[]).filter(x=>!have.has((x.at||'')+'|'+(x.text||''))).map(x=>({...x,local:true}))].sort((x,y)=>(y.at||'').localeCompare(x.at||'')),locked};
       }
@@ -14432,7 +14567,7 @@ let t=0;const tick=()=>{if(el.matches(':hover')||document.querySelector(SLIDERS.
             const who=elem('span',[c.initials||'no name',c.lab,c.institute].filter(Boolean).join(' · '));who.className='mps-cmt-whom';
             const tag=elem('span',(c.local?'this computer':'')+(c.page?(c.local?' · ':'')+c.page:''));tag.className='mps-cmt-tag';
             hd.append(led,when,who,tag);
-            const body=elem('p',c.text||'');body.className='mps-cmt-body';showScreenshot(body,c);body.hidden=true;
+            const body=elem('p',c.text||'');body.className='mps-cmt-body';showScreenshot(body,c);bindResolution(body,led,c,keyOf());body.hidden=true;
             hd.onclick=()=>{const open=body.hidden;body.hidden=!open;it.classList.toggle('is-open',open);hd.setAttribute('aria-expanded',String(open));};
             it.append(hd,body);list.append(it);}
           if(!locked&&items.length){ls.set(SEENK,items.find(c=>!c.local)?.at||ls.get(SEENK,''));refreshBadge();}
@@ -14446,7 +14581,7 @@ let t=0;const tick=()=>{if(el.matches(':hover')||document.querySelector(SLIDERS.
         '.mps-cmt-row{border:1px solid rgba(127,140,150,.25);border-radius:8px;overflow:hidden}','.mps-cmt-row.is-open{border-color:rgba(92,255,157,.45)}',
         '.mps-cmt-head{all:unset;box-sizing:border-box;width:100%;display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;align-items:center;gap:10px;padding:7px 10px;cursor:pointer;font-size:12px}',
         '.mps-cmt-head:hover,.mps-cmt-head:focus-visible{background:rgba(92,255,157,.07)}',
-        '.mps-cmt-led{width:8px;height:8px;border-radius:50%;background:rgba(127,140,150,.45)}','.mps-cmt-row.is-open .mps-cmt-led{background:#5cff9d;box-shadow:0 0 8px #5cff9d}',
+        '.mps-cmt-led{width:8px;height:8px;border-radius:50%;background:rgba(127,140,150,.45)}','.mps-cmt-led,.mps-comment-state{display:inline-block;width:8px;height:8px;border-radius:50%;background:#ff983d;animation:none}.mps-cmt-led[data-resolved=true],.mps-comment-state[data-resolved=true]{background:#32c778}.mps-resolution{display:flex;gap:8px;align-items:center;margin-top:8px;font-size:12px}',
         '.mps-cmt-when{font:600 11px ui-monospace,Menlo,Consolas,monospace;opacity:.8;white-space:nowrap}',
         '.mps-cmt-whom{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}','.mps-cmt-tag{font-size:11px;opacity:.55;white-space:nowrap}',
         '.mps-cmt-body{margin:0;padding:4px 10px 10px 28px;white-space:pre-wrap;font-size:13px;line-height:1.45}','.mps-inbox-n{position:absolute;top:-4px;right:-4px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:#5cff9d;color:#06140c;font:700 10px/16px ui-monospace,Menlo,monospace;text-align:center}','.mps-inbox-n[hidden]{display:none}',
@@ -14489,7 +14624,7 @@ let t=0;const tick=()=>{if(el.matches(':hover')||document.querySelector(SLIDERS.
       };
       const pbox=elem('div');pbox.className='mps-pver';pbox.hidden=true;
       const version=elem('span',nice(B));version.className='mps-pv-me';
-      const refresh=elem('button','↻ Refresh');refresh.type='button';refresh.className='mps-version-refresh';
+      const refresh=elem('button');refresh.title='Check for updates and reload';refresh.innerHTML='<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v10m-4-4 4 4 4-4M4 14v5h16v-5"/></svg>';refresh.type='button';refresh.className='mps-version-refresh';
       refresh.setAttribute('aria-label','Refresh to check for the latest version');
       const status=elem('span');status.className='mps-pv-st';status.setAttribute('role','status');
       const link=elem('a','Open latest version');link.className='mps-pv-new';link.hidden=true;
@@ -14534,7 +14669,7 @@ let t=0;const tick=()=>{if(el.matches(':hover')||document.querySelector(SLIDERS.
           status.textContent=same?'✓ Latest version':'Published · '+nice(live);
           link.hidden=same;
           if(manual&&!same&&B.kind!=='live')link.textContent='Open public version →';
-        }catch{if(home())status.textContent='Couldn’t check for updates. Try Refresh.';}
+        }catch{if(home())status.textContent='Couldn’t check for updates. Use the update icon to retry.';}
         finally{checking=false;refresh.disabled=false;}
       }
       refresh.onclick=()=>{if(!vbox.hidden)developerDetails();check(true);};
@@ -14952,8 +15087,8 @@ let t=0;const tick=()=>{if(el.matches(':hover')||document.querySelector(SLIDERS.
     const close=elem('button','×');close.type='button';close.className='mps-job-x';close.title='Slide away';head.append(close);
     const body=elem('div');body.className='mps-activity-body';
     const h1=elem('h3','PROGRESS'),h2=elem('h3','PROCESSING RECORD');
-    const clearDone=elem('button','Clear finished');clearDone.type='button';clearDone.className='btn sm';clearDone.onclick=()=>{for(const r of [...jobsBox.querySelectorAll('.mps-job-row.is-done')])r.remove();};
-    body.append(h1,jobsBox,clearDone,h2,MPS_REC.box,qcCard);
+    const clearDone=elem('button','Clear finished');clearDone.type='button';clearDone.className='btn sm';clearDone.onclick=()=>{clearLoadHistory();for(const r of [...jobsBox.querySelectorAll('.mps-job-row.is-done')])r.remove();};
+    restoreLoadHistory();body.append(h1,jobsBox,clearDone,h2,MPS_REC.box,qcCard);
     panel.append(tab,head,body);(document.getElementById('imws')||document.body).append(panel);
 
     const workspace=document.getElementById('imws'), pageBody=workspace.querySelector('.imwsb');
@@ -15514,16 +15649,19 @@ let t=0;const tick=()=>{if(el.matches(':hover')||document.querySelector(SLIDERS.
     const DOC={
       import:[['Maximum projection','Keeps the brightest value across Z for each pixel.',M(i('P')+o('(')+i('x')+o(',')+i('y')+o(')')+o('=')+uo('max',i('z'),i('I')+o('(')+i('x')+o(',')+i('y')+o(',')+i('z')+o(')'))),G.mip],
               ['Overview pyramid','Zoomed out: 2 × 2 averages. Zoomed in: raw pixels.',M(sb(i('L'),i('n')+o('+')+n('1'))+o('=')+fr(n('1'),n('4'))+uo('∑',i('i')+o(',')+i('j')+o('∈')+o('{')+n('0')+o(',')+n('1')+o('}'),sb(i('L'),i('n'))+o('(')+n('2')+i('x')+o('+')+i('i')+o(',')+n('2')+i('y')+o('+')+i('j')+o(')'))),G.pyr]],
-      display:[['LUT & gamma','Maps intensity to brightness. Pixels never change.',M(i('d')+o('=')+sp(o('(')+fr(i('v')+o('−')+i('black'),i('white')+o('−')+i('black'))+o(')'),i('γ'))+t(', clipped to [0, 1]')),G.lut],
-               ['Auto LUTs','Black just above background, white at the 99th percentile of signal.',M(sb(i('w'),t('white'))+o('=')+sb(i('Q'),n('0.99'))+o('(')+t('signal')+o(')')),G.auto],
+      display:[['LUT & gamma','Maps intensity to brightness. Pixels never change.',M(i('d')+o('=')+sp(t('clamp(')+fr(i('v')+o('−')+i('black'),i('white')+o('−')+i('black'))+t(', 0, 1)'),i('γ'))),G.lut],
+               ['Auto LUTs','Uses the measured signal, background and bright tail. See Auto LUTs · math for the conditional range rules.',M(i('W')+o('=')+i('L')+o('+')+i('span')+o('×')+o('(')+i('U')+o('−')+i('L')+o(')')),G.auto],
                ['MERGE','Adds channel colors, clipped at 1. Not a colocalization measure.',M(t('RGB')+o('=')+t('min')+o('(')+n('1')+o(',')+uo('∑',i('k'),sb(i('c'),i('k'))+sb(i('d'),i('k')))+o(')')),G.merge],
-               ['Match LUTs','Copies the anchor’s display range to its group. Does not normalize images.','','']],
-      planes:[['Z planes','Shows one original Z slice at a time. Nothing is reconstructed from the MIP.','','']],
+               ['Match LUTs','A matching channel inherits the anchor’s range, gamma and color.','d_target(v) = LUT_anchor(v)',''],
+               ['Percentile window','Sort finite sampled pixels and select indices floor((n−1)p/100). If the upper endpoint equals black, use the maximum if larger, else black + 1.','L = v[⌊(n−1)p_low/100⌋], U = v[⌊(n−1)p_high/100⌋]',''],
+               ['Invert, colors and clipping','A single channel can use grayscale, its RGB tint or a piecewise-linear palette. Clipping marks endpoints when channel colors are enabled.','RGB(d) = (1−f) Cⱼ + f Cⱼ₊₁ for position j+f on the palette.',''],
+               ['Histogram scale','The histogram counts sampled pixels in intensity bins. Log histogram changes the vertical axis.','heightⱼ = log(1+nⱼ) / log(1+max n)','']],
+      planes:[['Z planes','Shows a selected optical section from the source stack.','P(x,y) = I(x,y,z_selected,t,c)','']],
       volume:[['Ray casting','Samples along each viewing ray; brighter is more opaque.',M(i('C')+o('=')+uo('∑',i('i'),sb(i('α'),i('i'))+sb(i('c'),i('i'))+uo('∏',i('j')+o('<')+i('i'),o('(')+n('1')+o('−')+sb(i('α'),i('j'))+o(')')))),G.ray],
-              ['3D maximum','Brightest sample along each ray; follows the view.',M(i('C')+o('=')+uo('max',i('i'),sb(i('c'),i('i')))),G.ray]],
+              ['3D maximum','Brightest sample along each ray; follows the view.',M(i('C')+o('=')+uo('max',i('i'),sb(i('c'),i('i')))),G.ray],['Volume sampling','Display bins can combine multiple Z sections. Each bin retains the largest sampled signal along Z.','V(x,y,k) = max over z in bin k of I(x,y,z)','']],
       processing:[['Rolling ball','Removes slowly varying background; floors at 0. Radius ≈ 7 µm.',M(sb(i('I'),n('1'))+o('=')+t('max')+o('(')+i('I')+o('−')+i('b')+o(',')+n('0')+o(')')),G.ball],
                   ['Richardson–Lucy','Moves blurred light back toward its source (Gaussian PSF).',M(sb(i('u'),i('k')+o('+')+n('1'))+o('=')+sb(i('u'),i('k'))+o('·')+o('[')+fr(i('I'),sb(i('u'),i('k'))+o('∗')+i('h'))+o('∗')+sp(i('h'),t('T'))+o(']')),G.rl],
-                  ['Order','Background → deconvolution → each Z plane → new MIP. Originals are kept.','','']],
+                  ['Order','Background then deconvolution on the MIP, or on each original Z plane before projection.','','']],
       export:[['Figure export','Raw pixels through the current LUTs, to 8 bits per color.',M(t('out')+o('=')+t('round')+o('(')+n('255')+o('·')+i('d')+o(')')),G.exp]]
     };
     for(const [id,items] of Object.entries(DOC)){
@@ -15538,8 +15676,139 @@ let t=0;const tick=()=>{if(el.matches(':hover')||document.querySelector(SLIDERS.
       }
       m.body.append(list);
     }
-    // the SNR section gets the same picture: background and signal peaks
-    {const m=methods.get('snr');if(m){const gr=elem('div');gr.className='mps-mth-graph mps-mth-graph-solo';gr.innerHTML=G.snr+'<small>B: background peak · S: signal peak · width of B ≈ σbg</small>';m.body.querySelector('.hz-qc-formulas')?.after(gr);}}
+    const manualGuide=methodSection('manual','Manual · parameters and calculated examples');
+    const explain=(title,description,equation)=>{
+      const sec=elem('section'),p=elem('p',description),f=elem('div',equation);f.className='mps-method-formula';
+      sec.append(elem('h4',title),p,f);manualGuide.append(sec);return sec;
+    };
+    const lutGuide=explain('Auto LUTs · range and gamma',
+      'The automatic range uses the current channel’s sampled signal and background. Display span multiplies the distance from black to white. A smaller span reaches white sooner. Gamma below one brightens midtones. DecLUTs applies these controls after its strict signal check.',
+      'Given automatic black L and white U: W = L + span × (U − L). For intensity v, d = clamp((v − L)/(W − L), 0, 1)^γ. Invert replaces d with 1 − d for an individual channel.');
+    const ballGuide=explain('Rolling-ball background · radius and height',
+      'The working grid takes the minimum in each spatial block. For offsets within radius R, the cap drop D depends on distance r. A minimum pass followed by a maximum pass estimates the background. The code interpolates from grid centers and floors the subtraction at zero. A larger radius fits broader structures. Height scales the cap in intensity units.',
+      'D(r) = H[1 − √(1 − (r/R)²)]. E(x) = minᵤ [G(x+u) + D(|u|)]. B(x) = maxᵤ [E(x+u) − D(|u|)]. Output = max(0, I − interp(B)). H = height multiplier × max(10⁻⁷, 3σbg, 0.15Δ, 0.02 × range). A zero range uses 1 in this last term. Automatic R = round(clamp(7 µm / pixel size, 24, 96)) or 50 px without calibration.');
+    const rlGuide=explain('Richardson–Lucy · iterations and point-spread function',
+      'σX and σY set the horizontal and vertical blur widths in pixels. The normalized Gaussian kernel extends to ceil(3σ) on each axis and reflects at the image boundaries. Each iteration blurs the estimate, forms an observed-to-predicted ratio, then back-projects the ratio. More iterations can sharpen signal and amplify noise. DecLUTs defaults to 10. Standalone Auto deconvolution defaults to 6 for SNR ≥ 20 and 4 otherwise. Use parameters in Manual to override that count.',
+      'h(x,y) ∝ exp[−½((x/σX)²+(y/σY)²)]. y = max(0, input). u₀ = max(2⁻¹⁴⁹, mean(y)). ε = 10⁻¹² max(y). uₖ₊₁ = uₖ × hᵀ∗[y / max(h∗uₖ, ε)]. A zero plane returns zeros. Automatic σ = clamp(0.51 × λem/(NA × 2.35482 × pixel size), 0.55, 3) independently per axis, or 1.1 px without metadata.');
+    explain('DecLUTs, DecAuto and the order of operations',
+      'DecLUTs processes the selected images and channels. The dialog can override the iteration count for that run. DecAuto runs on one channel of the projection. In either case the background pass runs first, followed by Richardson–Lucy and the strict display range. Per-image Auto background and Auto deconvolution also use the saved Manual parameters. Restore original removes derived pixels.',
+      'MIP mode: RL(ball(max_z I_z)). Per-plane mode: max_z RL(ball(I_z)). These are different operations. Skip noisy excludes channels below 3 on raw SNR or effective SNR. For integer data the effective noise denominator is max(σbg, 1, √max(B,0), 10⁻⁹).');
+    const reference=elem('a','Richardson–Lucy method reference');reference.href='https://scikit-image.org/docs/stable/api/skimage.restoration.html#skimage.restoration.richardson_lucy';reference.target='_blank';reference.rel='noopener noreferrer';rlGuide.append(reference);
+    const ns='http://www.w3.org/2000/svg',S=(tag,props)=>{const node=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(props))node.setAttribute(k,v);return node;};
+    function makePlot(host,description){
+      const fig=elem('figure'),cap=elem('figcaption',description);fig.className='mps-method-figure';const chart=S('svg',{viewBox:'0 0 360 106',role:'img','aria-label':description});chart.classList.add('mps-method-plot');fig.append(chart,cap);host.append(fig);
+      return (series,xLabel,yLabel)=>{chart.replaceChildren();const max=Math.max(.001,...series.flatMap(line=>Array.from(line)));const fmt=v=>Math.round(v*100)/100;
+        chart.append(S('path',{d:'M36 12V78H347',stroke:'currentColor',opacity:'.4',fill:'none'}));
+        for(const [x,y,label] of [[3,17,fmt(max)],[21,81,0],[36,96,0],[309,96,xLabel],[40,12,yLabel]]){
+          const t=S('text',{x,y,fill:'currentColor','font-size':9});t.textContent=label;chart.append(t);
+        }
+        series.forEach((v,k)=>{const pts=Array.from(v,(y,x)=>(36+310*x/(v.length-1)).toFixed(2)+','+(78-59*y/max).toFixed(2)).join(' ');
+          chart.append(S('polyline',{points:pts,fill:'none',stroke:k?'#2bb783':'#a99b89','stroke-width':k?2:1.5,'stroke-dasharray':k?'none':'4 2'}));});
+      };
+    }
+    const plotL=makePlot(lutGuide,'Normalized intensity to displayed brightness. Dashed is the default mapping. Green uses your span and gamma.');
+    const plotB=makePlot(ballGuide,'Synthetic line profile across 96 pixels. Dashed is the input. Green is the computed background-subtracted intensity.');
+    const plotR=makePlot(rlGuide,'Same synthetic line after background subtraction. Dashed is the deconvolution input. Green is the recovered intensity after the selected iterations.');
+    let graphRun=0;
+    async function updateGraphs(){
+      const seq=++graphRun,N=96;const x=Array.from({length:N},(_,i)=>i/(N-1));
+      plotL([x,x.map(v=>HEIF_ZARR.displayValue(v,{lo:0,hi:manual.span,gamma:manual.gamma}))],'1 input','brightness');
+      const raw=Float32Array.from(x,t=>12+11*t+45*Math.exp(-.5*((t-.46)/.042)**2)+27*Math.exp(-.5*((t-.58)/.037)**2));
+      const mock={d:{channels:[{min:Math.min(...raw),max:Math.max(...raw)}]}},p=manualConfigs(mock,0,manual.iterations);
+      const cleaned=await rollingBall(raw,N,1,p.ball,()=>seq===graphRun);if(seq!==graphRun)return;
+      plotB([raw,cleaned],'95 px','intensity');const restored=await richardsonLucy(cleaned,N,1,p.rl,()=>seq===graphRun);
+      if(seq===graphRun)plotR([cleaned,restored],'95 px','intensity');
+    }
+    const refreshGraphs=()=>{if(manualGuide.parentElement.open)updateGraphs().catch(error=>{if(!/cancel/i.test(error.message))console.error(error);});};
+    manualGuide.parentElement.addEventListener('toggle',refreshGraphs);document.addEventListener('mps-manual-change',refreshGraphs);
+
+    // Method figures are generated from a small, deterministic image stack in memory.
+    // The examples use no user images. Working pixels are shared across all comparisons.
+    {
+      const size=32,seq=Array.from({length:size*size},(_,n)=>n);
+      const spot=(x,y,cx,cy,s)=>Math.exp(-((x-cx)**2+(y-cy)**2)/(2*s*s));
+      const slices=[0,1,2].map(z=>Float32Array.from(seq,n=>{
+        const x=n%size,y=Math.floor(n/size);
+        return 5+x*.25+y*.13+1.8*Math.sin(n*17.3)+58*spot(x,y,8+z*4,10,1.6)+44*spot(x,y,23-z*3,20+z,2.4);
+      }));
+      const mip=Float32Array.from(seq,n=>Math.max(...slices.map(a=>a[n]))),raw=slices[1];
+      const second=Float32Array.from(seq,n=>45*spot(n%size,n/size|0,10,16,3)+28*spot(n%size,n/size|0,18,20,2));
+      const unit=v=>Math.max(0,Math.min(1,v)),gray=v=>{const g=Math.round(255*unit(v));return [g,g,g];};
+      const baseOpts={lo:4,hi:60,gamma:1},display=(v,opt=baseOpts)=>HEIF_ZARR.displayValue(v,opt);
+      const pane=(title,values,opts=baseOpts)=>({title,n:Math.sqrt(values.length),rgb:i=>gray(display(values[i],opts))});
+      const custom=(title,rgb,n=size)=>({title,rgb,n});
+      const tinyFigure=(title,caption)=>{
+        const f=elem('figure'),c=elem('canvas');f.className='mps-calc-figure';c.width=600;c.height=164;c.setAttribute('role','img');c.setAttribute('aria-label',title+'. '+caption);
+        f.append(c,elem('figcaption',caption));return {f,c};
+      };
+      function board(title,panes,caption){
+        const {f,c}=tinyFigure(title,caption),g=c.getContext('2d');g.fillStyle='#121c20';g.fillRect(0,0,c.width,c.height);
+        panes.forEach(({title,n,rgb},k)=>{
+          const im=elem('canvas');im.width=im.height=n;const ig=im.getContext('2d'),pix=ig.createImageData(n,n);
+          for(let i=0;i<n*n;i++){pix.data.set(rgb(i),4*i);pix.data[i*4+3]=255;}ig.putImageData(pix,0,0);
+          const w=c.width/panes.length,cx=(k+.5)*w;g.imageSmoothingEnabled=false;g.drawImage(im,cx-58,8,116,116);
+          g.fillStyle='#daebe4';g.textAlign='center';g.font='17px system-ui';g.fillText(title,cx,149,w-5);
+        });return f;
+      }
+      function graph(title,data,caption,xName,yName,markers=[],xMax=1){
+        const {f,c}=tinyFigure(title,caption);c.height=195;const g=c.getContext('2d'),L=58,T=32,W=510,H=112,range=Math.max(1,...data.flatMap(v=>Array.from(v.y)));
+        g.fillStyle='#121c20';g.fillRect(0,0,c.width,c.height);g.strokeStyle='#6f807c';g.beginPath();g.moveTo(L,T);g.lineTo(L,T+H);g.lineTo(L+W,T+H);g.stroke();
+        g.fillStyle='#cfdbd7';g.font='16px system-ui';g.fillText(yName,L,21);g.fillText('0',L-19,T+H+4);g.fillText(String(+range.toFixed(1)),3,T+6);
+        g.fillText('0',L-2,166);g.fillText(String(+xMax.toFixed(1)),L+W-14,166);g.textAlign='center';g.fillText(xName,L+W/2,185);g.textAlign='left';
+        data.forEach(({y,color},k)=>{g.strokeStyle=color||(k?'#ffc587':'#6de2ad');g.lineWidth=2.7;g.beginPath();y.forEach((v,j)=>{const x=L+W*j/(y.length-1),p=T+H-H*v/range;if(j)g.lineTo(x,p);else g.moveTo(x,p);});g.stroke();});
+        markers.forEach(([v,label],k)=>{const x=L+W*v/xMax;g.strokeStyle='#fff';g.setLineDash([4,4]);g.beginPath();g.moveTo(x,T);g.lineTo(x,T+H);g.stroke();g.setLineDash([]);g.fillStyle='#fff';g.fillText(label,Math.min(x+4,L+W-20),T+15+(k%2)*18);});return f;
+      }
+      const figureSets={},addF=(name,...figs)=>figureSets[name]=figs;
+      const hi=Math.ceil(Math.max(...mip)),xx=Array.from({length:101},(_,n)=>n/100),intensity=xx.map(t=>t*hi);
+      const opts=HEIF_SIGNAL.measure(mip,{kind:'f4'}),strict=HEIF_SIGNAL.measure(mip,{kind:'f4',strict:true});
+      const hist=Array.from({length:hi+1},()=>0);for(const v of mip)hist[Math.floor(v)]++;
+      function histFig(label,marks,description){return graph(label,[{y:hist}],description,'intensity (a.u.)','sample count',marks,hi);}
+      const quality=opts.quality,fmt=v=>Number.isFinite(v)?v.toFixed(1):'unavailable';
+      const snr=()=>histFig('Median signal and background',[[quality.bg,'B'],[quality.signal,'S']],'Synthetic projected channel. B = '+fmt(quality.bg)+', S = '+fmt(quality.signal)+', background noise = '+fmt(quality.noise)+' a.u. Estimated SNR = '+fmt(quality.snr)+'.');
+      const autoHist=()=>histFig('Automatic black and white points',[[opts.lo,'L'],[opts.hi,'U']],'The measured display endpoints for this example are '+fmt(opts.lo)+' and '+fmt(opts.hi)+' a.u. Brightness saturates above U.');
+      const curve=(opt,caption)=>graph('Display transfer',[{y:intensity.map(v=>display(v,opt))}],caption,'input intensity (a.u.)','display (0–1)',[[opt.lo,'L'],[opt.hi,'U']],hi);
+      const zTrip=()=>board('Optical sections',slices.map((s,i)=>pane('Z '+(i+1),s)),'Three synthetic optical sections shown on one intensity scale. Each section has its own in-focus structures.');
+      const maxPic=()=>board('Maximum intensity projection',[pane('Z 1',slices[0]),pane('Z 3',slices[2]),pane('Max of 3',mip)],'The right image keeps the brightest value at each coordinate across all three sections.');
+      const meanTile=(src,n)=>Float32Array.from({length:n*n/4},(_,j)=>{const p=2*(j%(n/2))+2*n*Math.floor(j/(n/2));return (src[p]+src[p+1]+src[p+n]+src[p+n+1])/4;});
+      const overview=meanTile(mip,size);
+      addF('Maximum projection',maxPic());addF('Overview pyramid',board('Overview levels',[pane('32 × 32',mip),pane('16 × 16',overview),pane('8 × 8',meanTile(overview,size/2))],'Successive 2 × 2 averages, enlarged to the same display size. At a partial edge the average uses the available finite pixels.'));
+      addF('LUT & gamma',graph('Gamma transfer curves',[{y:xx.map(t=>t**.5)},{y:xx},{y:xx.map(t=>t**2),color:'#82b8ff'}],'Green γ = 0.5, orange γ = 1, blue γ = 2. All map black to 0 and white to 1.','normalized input','brightness'));
+      addF('Auto LUTs',autoHist());addF('MERGE',board('Additive channel merge',[custom('Channel 1',i=>[255*display(raw[i]),0,0]),custom('Channel 2',i=>[0,255*display(second[i]),0]),custom('MERGE',i=>[255*display(raw[i]),255*display(second[i]),0])],'Red and green contributions are added per display component. Yellow marks overlapping displayed signal.'));
+      addF('Match LUTs',board('Shared display window',[pane('Anchor',mip,opts),pane('Before match',second,{lo:0,hi:25}),pane('After match',second,opts)],'The middle and right panels contain identical pixels. Matching copies the anchor’s LUT to the target channel.'));
+      addF('Z planes',zTrip());
+      const depths=[.2,.65,.4,.8,.55],opacity=[.1,.2,.1,.25,.18],acc=[];let sum=0,trans=1;
+      depths.forEach((v,i)=>{sum+=trans*opacity[i]*v;trans*=1-opacity[i];acc.push(sum);});
+      addF('Ray casting',graph('Front-to-back compositing',[{y:depths},{y:acc}],'One illustrative ray with five samples. Green shows sample color intensity. Orange accumulates αᵢ cᵢ times the transmittance of all preceding samples.','normalized ray depth','intensity'));
+      let m=0;addF('3D maximum',graph('Maximum along a ray',[{y:depths},{y:depths.map(v=>m=Math.max(m,v))}],'Green shows five samples along one ray. Orange tracks the largest value encountered.','normalized ray depth','intensity'));
+      addF('Volume sampling',maxPic());
+      const levels=xx.map(t=>Math.round(255*t)/255);addF('Figure export',graph('Eight-bit quantization',[{y:xx},{y:levels}],'The displayed value is converted to an 8-bit component. At 0.5 brightness the output is 128. The two lines nearly coincide at this scale.','display intensity','output / 255'));
+      const percentile=HEIF_ZARR.percentileRange(Array.from(mip).sort((a,b)=>a-b),10,90);
+      addF('Percentile window',histFig('Percentile endpoints',[[percentile.lo,'P10'],[percentile.hi,'P90']],'Black and white are the 10th and 90th percentile samples in this example, '+fmt(percentile.lo)+' and '+fmt(percentile.hi)+' a.u. Values outside the window are clipped.'));addF('Invert, colors and clipping',board('Display inspection',[pane('Gray',raw),custom('Invert',i=>gray(1-display(raw[i]))),custom('Clipping',i=>raw[i]<=10?[0,174,255]:raw[i]>=42?[255,75,156]:gray(display(raw[i],{lo:10,hi:42})))],'Inverted brightness is 1 − d. The clipping example marks values ≤10 in cyan and ≥42 in pink.'));
+      addF('Histogram scale',graph('Histogram height',[{y:hist.map(v=>v/Math.max(...hist))},{y:hist.map(v=>Math.log1p(v)/Math.log1p(Math.max(...hist)))}],'Green is linear count; orange uses log(1 + count). Both divide by the corresponding peak height.','intensity (a.u.)','relative count',[],hi));
+      function addToCard(title,node){const nodeCard=[...methodIndex.querySelectorAll('.mps-mth-item')].find(e=>e.querySelector('b')?.textContent===title);if(nodeCard){nodeCard.querySelector('.mps-mth-graph')?.remove();nodeCard.append(node);}}
+      for(const [name,figs] of Object.entries(figureSets))for(const figure of figs)addToCard(name,figure);
+      const byFormula=(key,figs)=>{const body=methods.get(key).body;[...body.querySelectorAll('.hz-qc-formulas math')].forEach((eq,k)=>{if(figs[k])eq.after(figs[k]);});};
+      methods.get('snr').body.querySelector('.hz-qc-formulas').after(snr());
+      const sorted=Array.from(mip).sort((a,b)=>a-b);const cdf=intensity.map(v=>sorted.filter(x=>x<=v).length/sorted.length);
+      byFormula('autoluts',[snr(),autoHist(),graph('Quantiles on the cumulative distribution',[{y:cdf}],'The curve gives the fraction of samples at or below each intensity. Quantiles locate the intensity for a chosen fraction. The white marker is the final automatic upper bound.','intensity (a.u.)','fraction',[[opts.hi,'U']],hi),curve(opts,'Actual transfer for the sample. Values below black are dark; values above white saturate.')]);
+      let ready=false;
+      async function finishProcessingFigures(){
+        if(ready)return;ready=true;
+        try{
+          const cfg={radius:5,height:8},psf={sigmaX:1.1,sigmaY:1.1,iterations:10};
+          const cleaned=await rollingBall(mip,size,size,cfg),rl=await richardsonLucy(cleaned,size,size,psf),bg=Float32Array.from(mip,(v,i)=>v-cleaned[i]);
+          const ball=()=>board('Rolling-ball subtraction',[pane('Input',mip),pane('Background',bg),pane('Residual',cleaned)],'Synthetic input, estimated background and residual from the application’s rolling-ball code. Radius 5 px, cap height 8 a.u.; common display scale.');
+          const deconv=()=>board('Richardson–Lucy iterations',[pane('Input',cleaned),pane('10 iterations',rl)],'Actual Richardson–Lucy result on the background-subtracted example, with σX = σY = 1.1 px and 10 iterations. Both panels use the same intensity window.');
+          const chain=()=>board('Processing sequence',[pane('Projection',mip),pane('Subtract',cleaned),pane('Deconvolve',rl)],'One MIP processed in the displayed order. Each stage uses the preceding output.');
+          addToCard('Rolling ball',ball());addToCard('Richardson–Lucy',deconv());addToCard('Order',chain());manualGuide.lastElementChild.append(chain());
+          const dvals=Array.from({length:9},(_,i)=>Math.exp(-.5*((i-4)/psf.sigmaX)**2)),total=dvals.reduce((a,b)=>a+b,0);
+          byFormula('declut',[ball(),deconv(),graph('Normalized discrete point-spread kernel',[{y:dvals.map(v=>v/total)}],'A normalized Gaussian cross-section for σ = 1.1 px. The center is index 4; the first and last samples are four pixels from the center.','kernel index','weight',[],8),
+            graph('Standard and strict transfer',[{y:intensity.map(v=>display(v,opts))},{y:intensity.map(v=>display(v,strict))}],'Automatic (green) and strict (orange) ranges measured on the same example. Overlap indicates the rules gave the same display values here.','intensity (a.u.)','brightness',[],hi)]);
+        }catch(error){ready=false;console.error('Method figure',error);}
+      }
+      finishProcessingFigures();
+    }
+
     const st=elem('style');st.textContent=[
       '.mps-mth{display:grid;gap:8px}',
       '.mps-mth-item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;align-items:center;padding:10px 12px;border-radius:10px;border:1px solid rgba(92,255,157,.16);background:color-mix(in srgb,#2f9e5f 5%,transparent)}',
@@ -15570,7 +15839,7 @@ let t=0;const tick=()=>{if(el.matches(':hover')||document.querySelector(SLIDERS.
     const PAD_CLOSED=32,W=300;
     const push=()=>{host.style.transition='padding-left .28s cubic-bezier(.2,.8,.2,1)';host.style.paddingLeft=(PAD_CLOSED+(openV?W+12:0))+'px';
       host.style.minHeight=Math.max(0,stack.scrollHeight+70)+'px';};
-    function setOpen(v,on){for(const x of all){const o=x===v&&on;x.panel.classList.toggle('is-open',o);x.tab.setAttribute('aria-selected',String(o));}openV=on?v:null;push();}
+    function setOpen(v,on){for(const x of all){const o=x===v&&on;x.panel.inert=!o;x.panel.classList.toggle('is-open',o);x.tab.setAttribute('aria-selected',String(o));}openV=on?v:null;push();}
     function add(name,nodes,help,cls){
       const tab=elem('button');tab.type='button';tab.className='mps-vtab';tab.setAttribute('role','tab');tab.setAttribute('aria-selected','false');tab.title=help;tab.append(elem('span',name));
       const panel=elem('aside');panel.className='mps-vpanel';panel.setAttribute('aria-label',name);
@@ -15586,7 +15855,26 @@ let t=0;const tick=()=>{if(el.matches(':hover')||document.querySelector(SLIDERS.
     const bigSec=[...(pvIn?.children||[])].find(c=>c.querySelector?.(':scope>.mps-pt-h')?.textContent==='BIG IMAGE')||null;   // Below / Beside belongs to the Inspector
     const toolNodes=[...(pvIn?.children||[])].filter(c=>c!==layoutBlock&&c!==bigSec);
     add('PANEL TOOLS',toolNodes,'Groups, quick zoom, big image placement, Auto LUTs, DecLUTs','is-tools');
-    add('CHANNEL LAYOUT',[layoutBlock],'How channels are laid out in the panel, color channels, Auto LUTs, DecLUTs','is-tools');
+    layoutChannels=elem('div');layoutChannels.className='mps-layout-channels';layoutChannels.setAttribute('aria-label','Channels across all images');renderLayoutChannels();
+    add('CHANNEL LAYOUT',[layoutBlock,layoutChannels],'How channels are laid out in the panel, color channels, Auto LUTs, DecLUTs','is-tools');
+    const form=elem('form');form.className='mps-manual';form.setAttribute('aria-label','Manual processing parameters');
+    const controls=elem('div');controls.className='mps-manual-controls';form.append(controls);
+    for(const [key,label,min,max,step,initial] of manualSpec){
+      if(['span','radius','sigmaX'].includes(key))controls.append(elem('h4',key==='span'?'Auto LUTs':key==='radius'?'Rolling-ball background':'Richardson–Lucy'));
+      const line=elem('label',label),input=elem('input');input.type='number';input.name=key;input.min=min;input.max=max;input.step=step;
+      input.required=initial!==null;input.placeholder='Auto';manualFields.set(key,input);line.append(input);controls.append(line);
+    }
+    syncManualFields();
+    const save=elem('button','Use parameters'),reset=elem('button','Restore defaults'),msg=elem('p');
+    save.type='submit';reset.type='button';for(const b of [save,reset])b.className='btn sm';msg.className='cnote';msg.setAttribute('role','status');
+    msg.textContent='Used on the next run. Empty fields use image metadata or the default estimate.';
+    form.onsubmit=e=>{e.preventDefault();const next={};for(const [key,node] of manualFields)next[key]=node.value===''?null:node.valueAsNumber;
+      try{validateManual(next);Object.assign(manual,next,{customRL:true});msg.textContent='Parameters ready for Auto LUTs, DecLUTs and Processing.';saveSession();document.dispatchEvent(new Event('mps-manual-change'));}catch(error){msg.textContent=error.message;}};
+    reset.onclick=()=>{Object.assign(manual,manualDefaults,{customRL:false});syncManualFields();msg.textContent='Default parameters restored.';saveSession();document.dispatchEvent(new Event('mps-manual-change'));};
+    const help=elem('button','How these methods work');help.type='button';help.className='hz-method-link';
+    help.onclick=()=>{const activity=qcCard.closest('.mps-activity');if(activity&&!activity.classList.contains('is-open'))activity.querySelector('.mps-activity-tab').click();openMethod('manual');};
+    form.append(save,reset,msg,help);add('MANUAL',[form],'Set Auto LUTs, background and deconvolution parameters');
+
     // MATCH LUTS: the match table, always open inside its vignette
     try{matchBox.open=true;matchBox.classList.add('mps-in-vg');}catch{}
     add('MATCH LUTS',[matchBox],'Group images and copy one image’s display range to the others');
@@ -15595,20 +15883,18 @@ let t=0;const tick=()=>{if(el.matches(':hover')||document.querySelector(SLIDERS.
     add('CHANNEL LUTS',[lutDock],'Black, white and gamma for each channel; zoom settings');
     // INSPECTOR: the big image's tools (view, zoom, quick zoom, pixels loaded, box) and its progress
     const insp=document.querySelector('.mps-insp-inner');const inspNodes=insp?[...insp.children]:[];
-    const insV=add('INSPECTOR',[bigSec,...inspNodes],'Tools for the big image (Inspector): where it sits, fit, zoom, quick zoom, raw pixels, green box','is-tools is-insp');
-    // the same INSPECTOR menu also opens from a tab on the Inspector card itself; its controls move to whichever side is open
-    {const work=q('work');
-      const wt=elem('button');wt.type='button';wt.className='mps-vtab mps-wtab';wt.append(elem('span','INSPECTOR'));wt.title='Inspector tools';wt.setAttribute('aria-expanded','false');
-      const wp=elem('aside');wp.className='mps-vpanel mps-wpanel';wp.setAttribute('aria-label','Inspector tools');
-      const wh=elem('div');wh.className='mps-vhead';const wx=elem('button','×');wx.type='button';wx.className='mps-vx';wx.setAttribute('aria-label','Close Inspector tools');wh.append(elem('b','INSPECTOR'),wx);
-      const wb=elem('div');wb.className='mps-vbody is-tools is-insp';wp.append(wh,wb);work.append(wt,wp);
-      const closeW=()=>{if(wb.childNodes.length)insV.body.append(...wb.childNodes);wp.classList.remove('is-open');wt.setAttribute('aria-expanded','false');wt.classList.remove('is-on');};
-      const openW=()=>{if(openV===insV)setOpen(insV,false);wb.append(...insV.body.childNodes);wp.classList.add('is-open');wt.setAttribute('aria-expanded','true');wt.classList.add('is-on');};
-      wt.onclick=()=>wp.classList.contains('is-open')?closeW():openW();wx.onclick=closeW;
-      const t0=insV.tab.onclick;insV.tab.onclick=()=>{closeW();t0();};
-      document.addEventListener('pointerdown',e=>{if(wp.classList.contains('is-open')&&!wp.contains(e.target)&&!wt.contains(e.target))closeW();},true);
-      const syncT=()=>{const off=work.hidden;insV.tab.hidden=off;if(off){if(openV===insV)setOpen(insV,false);closeW();}};syncT();
-      new MutationObserver(syncT).observe(work,{attributes:true,attributeFilter:['hidden']});}
+    {const work=q('work'), wt=elem('button'), wp=elem('aside');
+      wt.type='button';wt.className='mps-vtab mps-wtab';wt.append(elem('span','INSPECTOR'));wt.title='Inspector tools';
+      wp.className='mps-vpanel mps-wpanel';wp.id='mps-inspector-tools';wp.setAttribute('aria-label','Inspector tools');wt.setAttribute('aria-controls',wp.id);
+      const wh=elem('div'),wx=elem('button','×'),wb=elem('div');wh.className='mps-vhead';wb.className='mps-vbody is-tools is-insp';
+      wx.type='button';wx.className='mps-vx';wx.setAttribute('aria-label','Close Inspector tools');wh.append(elem('b','INSPECTOR'),wx);
+      wb.append(...[bigSec,...inspNodes].filter(Boolean));wp.append(wh,wb);work.append(wt,wp);
+      function showInspectorTools(open){wp.inert=!open;wp.classList.toggle('is-open',open);wt.setAttribute('aria-expanded',String(open));wt.classList.toggle('is-on',open);}
+      wt.onclick=()=>showInspectorTools(wp.inert);wx.onclick=()=>{showInspectorTools(false);wt.focus();};
+      document.addEventListener('pointerdown',e=>{if(!wp.inert&&!wp.contains(e.target)&&!wt.contains(e.target))showInspectorTools(false);},true);
+      work.addEventListener('keydown',e=>{if(e.key==='Escape'&&!wp.inert){showInspectorTools(false);wt.focus();e.stopPropagation();}});
+      new MutationObserver(()=>{if(work.hidden)showInspectorTools(false);}).observe(work,{attributes:true,attributeFilter:['hidden']});
+      showInspectorTools(false);}
     if(oldPv)oldPv.style.display='none';
     setOpen(null,false);
     new ResizeObserver(push).observe(stack);
@@ -15694,7 +15980,7 @@ let t=0;const tick=()=>{if(el.matches(':hover')||document.querySelector(SLIDERS.
   function captureVisualJob(){
     if(converting||processRun||autoLutBtn.disabled)throw Error('Wait for image processing to finish.');
     if(!panels.length)throw Error('Open an image and choose its settings before saving a job.');
-    return {layout:layoutMode,color:showChannelColor,panels:panels.map(row=>({
+    return {manual:{...manual},layout:layoutMode,color:showChannelColor,panels:panels.map(row=>({
       group:row.group||'',anchor:groupAnchors.get(row.group)===row,channels:[...row.map].map(([key,i])=>{
         const rec=row.processing.get(i),state=groupLUTs.get(row.group)?.get(key)||row.local.get(key);
         return {key,title:row.d.channels[i].title,lut:cloneLUT(state),visible:!row.hidden?.has(i),processing:rec?.configs||null,basis:rec?.basis||''};
@@ -15703,6 +15989,7 @@ let t=0;const tick=()=>{if(el.matches(':hover')||document.querySelector(SLIDERS.
   }
   function validVisualJob(j){
     if(!j||!['aligned','separate','position'].includes(j.layout)||!Array.isArray(j.panels)||!j.panels.length||j.panels.length>1000)throw Error('Invalid visualization job.');
+    if(j.manual)validateManual(j.manual);
     for(const row of j.panels){
       if(!Array.isArray(row.channels)||!row.channels.length||row.channels.length>256)throw Error('Invalid channel list.');
       for(const c of row.channels){
@@ -15726,6 +16013,7 @@ let t=0;const tick=()=>{if(el.matches(':hover')||document.querySelector(SLIDERS.
       if(c.processing&&/per original Z|each of \d+ Z/.test(c.basis)&&row.sourceZ<2)throw Error(row.label+' needs the original Z planes for this job.');
     }
     if(activeEffect)undoEffect();
+    Object.assign(manual,j.manual||manualDefaults);syncManualFields();
     const groups=new Map(),anchors=new Map();
     for(const {row,recipe} of targets){
       for(const c of recipe.channels){
@@ -15756,22 +16044,17 @@ let t=0;const tick=()=>{if(el.matches(':hover')||document.querySelector(SLIDERS.
     const rows=elem('div');rows.className='mps-sp-rows';
     const note=elem('div');note.className='mps-sp-note';
     box.append(head,pc,rows,note);memLabel.replaceWith(box);pcNote.hidden=true;
-    const pick=k=>{memPick.value=k;memPick.dispatchEvent(new Event('change'));paint(lastFast);};
     let lastFast=null;
-    function row(tag,k,why){const b=elem('button');b.type='button';b.className='mps-sp-row'+(MPS_MEM.get()===k?' is-on':'');b.title='Use '+lv(k).label;
-      b.append(Object.assign(elem('span',tag),{className:'mps-sp-tag'}),Object.assign(elem('span',lv(k).label),{className:'mps-sp-lv'}),Object.assign(elem('span',MPS_MEM.describe(k)+(why?' · '+why:'')),{className:'mps-sp-d'}));
-      b.onclick=()=>pick(k);return b;}
-    function paint(fast){
-      pc.textContent='> YOUR PC · '+(I.dm?(I.dm>=8?'8+ GB':I.dm+' GB')+' RAM':'RAM not reported')+' · '+I.cores+' threads'+(I.heapMB?' · tab limit '+MPS_MEM.fmt(I.heapMB):'')+(fast==null?'':' · test: '+(fast?'fast':'steady'));
+    function paintSpeed(fast){
+      pc.textContent=I.cores+' threads'+(I.dm?' · '+I.dm+(I.dm>=8?'+':'')+' GB reported':'');
       rows.replaceChildren(...O.map(k=>{
-        const sweet=fast!==null&&k===sweetOf(fast);
-        const b=row(sweet?'SWEET SPOT':k===recK?'BALANCED':k===maxK?'MAX':'',k,lv(k).about);
-        b.disabled=fast===null;b.classList.toggle('is-sweet',sweet);b.setAttribute('aria-pressed',String(k===MPS_MEM.get()));return b;
+        const b=elem('button',lv(k).label);b.type='button';b.className='mps-sp-row';b.dataset.level=k;
+        b.disabled=fast===null;b.classList.toggle('is-sweet',fast!==null&&k===sweetOf(fast));b.setAttribute('aria-pressed',String(k===MPS_MEM.get()));b.title=MPS_MEM.describe(k)+' · '+lv(k).about;
+        b.onclick=()=>{memPick.value=k;memPick.dispatchEvent(new Event('change'));};return b;
       }));
-      note.textContent=fast===null?'Current setting · '+MPS_MEM.cfg().label+'. Run the test to choose a level.':'Selected · '+MPS_MEM.cfg().label+'.';
+      note.textContent=fast===null?'Run the quick test to choose a profile.':MPS_MEM.cfg().label+' · '+MPS_MEM.describe(MPS_MEM.get())+' · Sweet spot: '+lv(sweetOf(fast)).label;
     }
-    paint(null);
-    memPick.addEventListener('change',()=>setTimeout(()=>paint(lastFast),0));
+    paintSpeed(null);memPick.addEventListener('change',()=>paintSpeed(lastFast));
     run.onclick=async()=>{
       run.disabled=true;working(run,true);let dots=0;const tick=setInterval(()=>{note.textContent='> testing'+'.'.repeat(1+dots++%3);},180);
       await new Promise(r=>setTimeout(r,60));
@@ -15779,7 +16062,7 @@ let t=0;const tick=()=>{if(el.matches(':hover')||document.querySelector(SLIDERS.
       const a=new Float32Array(1<<20);for(let i=0;i<a.length;i++)a[i]=i%251;let passes=0,t0=performance.now(),acc=0;
       while(performance.now()-t0<260){for(let i=0;i<a.length;i++){acc+=a[i]*1.0001;}passes++;}
       const mops=Math.round(passes*a.length/(performance.now()-t0)/1000);
-      clearInterval(tick);lastFast=mops>=250;paint(lastFast);note.textContent='> '+mops+' M ops/s · '+(lastFast?'fast processor: the sweet spot should run well.':'steady processor: balanced is the best choice.')+' Click a line to use it.';run.disabled=false;run.textContent='Run again';working(run,false);void acc;
+      clearInterval(tick);lastFast=mops>=250;paintSpeed(lastFast);run.disabled=false;run.textContent='Run again';working(run,false);void acc;
     };
     const st=elem('style');st.textContent=[
       '.mps-speedbox{display:grid;gap:4px;min-width:260px;max-width:420px;padding:8px 10px;border-radius:8px;background:#0b100e;border:1px solid rgba(92,255,157,.28);box-shadow:inset 0 0 18px rgba(92,255,157,.05),0 0 12px rgba(92,255,157,.06);font:11px/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#9fdcbc}',

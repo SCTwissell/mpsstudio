@@ -3,9 +3,9 @@
 <title>MPsStudio</title>
 <style>html{color-scheme:dark}body{background:#111615;color:#cad7d1;font:15px/1.5 system-ui;margin:12vh 8vw}a,button{color:#a6d7bf}button{font:inherit;background:transparent;border:1px solid #526159;border-radius:6px;padding:4px 12px;cursor:pointer}a{margin-left:.7em}[hidden]{display:none!important}</style></head>
 <body><main><p role="status" id="status">Opening the latest version of MPsStudio…</p><button type="button" id="retry" hidden>Refresh</button>
-<a id="fallback" href="MPsStudio-v26-f0b2b3328e1e.html" hidden>Open last known version (v26)</a>
+<a id="fallback" href="MPsStudio-v27-91af192e496a.html" hidden>Open last known version (v27)</a>
 <noscript>Enable JavaScript to open MPsStudio.</noscript></main>
-<script>window.__MPS_BUILD={id:"f0b2b3328e1e",built:"2026-12-01 17:03",kind:"live",ver:"26"};
+<script>window.__MPS_BUILD={id:"91af192e496a",built:"2026-12-01 18:24",kind:"live",ver:"27"};
 (async()=>{
   async function latestPublic(base){
         const url=new URL('latest.json',base);
@@ -28,7 +28,7 @@
         target.search=params.toString();target.hash=location.hash;return target;
       }
   const base=new URL('./',location.href),status=document.getElementById('status'),retry=document.getElementById('retry'),fallback=document.getElementById('fallback');
-  fallback.href=releaseURL(base,'MPsStudio-v26-f0b2b3328e1e.html').href;
+  fallback.href=releaseURL(base,'MPsStudio-v27-91af192e496a.html').href;
   async function openLatest(){
     retry.disabled=true;status.textContent='Checking for the latest published version…';
     try{const release=await latestPublic(base);location.replace(releaseURL(base,release.file).href);}
