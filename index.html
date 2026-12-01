@@ -14102,7 +14102,8 @@ let t=0;const tick=()=>{if(el.matches(':hover')||document.querySelector(SLIDERS.
       async function loadComments(key){
         let items=[],locked=false;
         if(window.__MPS_CLOUD_URL){try{const r=await fetch(window.__MPS_CLOUD_URL+'?type=comments&key='+encodeURIComponent(key||''),{cache:'no-store'});const j=await r.json();if(Array.isArray(j))items=j;else if(j&&j.error)locked=true;}catch{}}
-        return {items:[...items,...ls.get(CK,[]).map(x=>({...x,local:true}))].sort((x,y)=>(y.at||'').localeCompare(x.at||'')),locked};
+        const have=new Set(items.map(c=>(c.at||'')+'|'+(c.text||'')));   // a comment already in the shared list is not shown twice
+        return {items:[...items,...ls.get(CK,[]).filter(x=>!have.has((x.at||'')+'|'+(x.text||''))).map(x=>({...x,local:true}))].sort((x,y)=>(y.at||'').localeCompare(x.at||'')),locked};
       }
       let devKey='';const keyOf=()=>window.__mpsDevKey||devKey;
       async function refreshBadge(){if(inb.hidden)return;const {items}=await loadComments(keyOf());const seen=ls.get(SEENK,'');const n=items.filter(c=>!c.local&&(c.at||'')>seen).length;const b=inb.querySelector('.mps-inbox-n');b.hidden=!n;b.textContent=n>99?'99+':String(n);}
