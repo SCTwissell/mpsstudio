@@ -14298,7 +14298,8 @@ let t=0;const tick=()=>{if(el.matches(':hover')||document.querySelector(SLIDERS.
       '.mps-activity-body{display:flex;flex-direction:column}',
       '.mps-activity .mps-record[open]{flex:1 1 auto;display:flex;flex-direction:column;min-height:160px}',
       '.mps-activity .mps-record[open]>.mps-record-list{flex:1 1 auto;max-height:none!important;min-height:120px}',
-      '.mps-activity .mps-jobs{flex:none;max-height:45%;overflow:auto}'
+      '.mps-activity .mps-jobs{flex:none;max-height:45%;overflow:auto}',
+      '.mps-activity .mps-jobs,.mps-activity .mps-record-list,.mps-activity-body,.mps-rail-in,.mps-pv-in,.mps-insp-inner{overscroll-behavior:contain}'   /* each box scrolls on its own; the page does not move */
     ].join('');document.head.append(st);
     const panel=elem('aside');panel.className='mps-activity';panel.setAttribute('aria-label','Activity');
     const tab=elem('button');tab.type='button';tab.className='mps-activity-tab';tab.append(elem('i'),elem('span','ACTIVITY'));tab.setAttribute('aria-expanded','false');
@@ -14768,6 +14769,42 @@ let t=0;const tick=()=>{if(el.matches(':hover')||document.querySelector(SLIDERS.
     };
     const st=elem('style');st.textContent='.mps-vol-axes{position:absolute;pointer-events:none;z-index:2}';document.head.append(st);
   }catch(e){console.error('MPsStudio block failed:',e);}
+  // ================= v20: each image being opened gets its own progress card in Loaded images, and a short bird chirp when it is in =================
+  try{
+    const wrap=elem('div');wrap.className='mps-loading-list';loadedList.before(wrap);
+    const cards=new Map();let actx=null;
+    function chirp(){
+      try{const tg=document.getElementById('sndtog');if(tg&&/unmute/i.test(tg.textContent))return;
+        actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume?.();const t=actx.currentTime;
+        // two quick rising whistles, like a small bird
+        [[0,2600,4200],[.09,3000,4600]].forEach(([d,f0,f1])=>{const o=actx.createOscillator(),gn=actx.createGain();o.type='sine';
+          o.frequency.setValueAtTime(f0,t+d);o.frequency.exponentialRampToValueAtTime(f1,t+d+.06);
+          gn.gain.setValueAtTime(0,t+d);gn.gain.linearRampToValueAtTime(.035,t+d+.012);gn.gain.exponentialRampToValueAtTime(.0005,t+d+.075);
+          o.connect(gn).connect(actx.destination);o.start(t+d);o.stop(t+d+.08);});}catch{}
+    }
+    setInterval(()=>{
+      const rows=[...jobsBox.querySelectorAll('.mps-job-row:not(.mps-job-mini)')].filter(r=>r.querySelector('.mps-job-tag')?.textContent==='OPEN');
+      for(const r of rows){
+        const done=r.classList.contains('is-done'),name=r.children[1]?.textContent||'',pr=r.querySelector('progress'),info=r.children[3]?.textContent||'',dig=r.querySelector('.mps-mono-digits')?.textContent||'';
+        let c=cards.get(r);
+        if(done){if(c){c.el.remove();cards.delete(r);if(dig==='100%')chirp();}continue;}
+        if(!c){const el=elem('div');el.className='mps-loading-card';const nm=elem('b');const mono=elem('span');mono.className='mps-mono';const bar=elem('progress');bar.max=1;const d=elem('span','00%');d.className='mps-mono-digits';mono.append(bar,d);const tx=elem('small');el.append(nm,mono,tx);wrap.append(el);c={el,nm,bar,d,tx};cards.set(r,c);}
+        c.nm.textContent=name;c.bar.value=pr?pr.value:0;c.d.textContent=dig||'00%';c.tx.textContent=info;
+      }
+      for(const [r,c] of cards)if(!r.isConnected){c.el.remove();cards.delete(r);}
+      const loading=cards.size>0;wrap.hidden=!loading;
+      if(loading){loadedSection.hidden=false;if(!loadedSection.open)loadedSection.open=true;}
+      else if(!panels.length)loadedSection.hidden=true;
+    },400);
+    const st=elem('style');st.textContent=[
+      '.mps-loading-list{display:grid;gap:6px;margin:0 0 6px}',
+      '.mps-loading-card{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 12px;padding:9px 12px;border-radius:8px;background:var(--hz-secondary);border:1px dashed rgba(92,255,157,.35)}',
+      '.mps-loading-card b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}',
+      '.mps-loading-card .mps-mono{width:min(320px,40vw)!important}',
+      '.mps-loading-card small{grid-column:1/-1;opacity:.7;font:11px ui-monospace,Menlo,Consolas,monospace}'
+    ].join('');document.head.append(st);
+  }catch(e){console.error('MPsStudio block failed:',e);}
+
   // ================= v20: legible slider tabs, divided sections inside sliders, one progress line on each card tab =================
   try{
     const st=elem('style');st.textContent=[
@@ -14961,6 +14998,8 @@ let t=0;const tick=()=>{if(el.matches(':hover')||document.querySelector(SLIDERS.
     const ws=document.getElementById('imws');
     ws?.addEventListener('wheel',e=>{
       if(e.ctrlKey)return;const body=ws.querySelector('.imwsb');if(!body||body.contains(e.target))return;   // only where the content area does not catch it
+      // a panel that can scroll itself (Activity, sliders, menus, the LUT dock) keeps its own scrolling
+      for(let el=e.target;el&&el!==ws;el=el.parentElement){const cs=getComputedStyle(el);if(/(auto|scroll)/.test(cs.overflowY)&&el.scrollHeight>el.clientHeight+1)return;}
       body.scrollBy({top:e.deltaY,left:e.deltaX});e.preventDefault();
     },{passive:false});
   }catch(e){console.error('MPsStudio block failed:',e);}
