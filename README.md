@@ -1,2 +1,2 @@
 # mpsstudio
-MPsStudio: browser-based imaging and image analysis. Images stay in your browser.
+MPsStudio: browser-based image visualization and analysis. Most types and large images accepted. 
