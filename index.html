@@ -15170,7 +15170,9 @@ let t=0;const tick=()=>{if(el.matches(':hover')||document.querySelector(SLIDERS.
       '#imws ::-webkit-scrollbar-thumb{background:rgba(92,255,157,.28);border-radius:8px;border:2px solid transparent;background-clip:padding-box}',
       '#imws ::-webkit-scrollbar-thumb:hover{background:rgba(92,255,157,.5);background-clip:padding-box}',
       '#imws ::-webkit-scrollbar-track{background:transparent}',
-      '@media (prefers-reduced-motion:reduce){.mps-vtab,.mps-ribbon-tab,.mps-insp-led.is-busy{animation:none}}'
+      // the ACTIVITY tab runs most of the height of the window, with the same hazy, glowing look as the panel tabs
+      '#imws .mps-activity>.mps-activity-tab{height:min(70vh,620px)!important;display:flex!important;align-items:center;justify-content:center;gap:10px;box-sizing:border-box;padding:12px 7px!important;background:color-mix(in srgb,var(--hz-section,#1b2326) 78%,transparent)!important;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);animation:mps-vpulse 4.5s ease-in-out infinite}',
+      '@media (prefers-reduced-motion:reduce){.mps-vtab,#imws .mps-activity>.mps-activity-tab,.mps-ribbon-tab,.mps-insp-led.is-busy{animation:none}}'
     ].join('');document.head.append(st);
   }catch(e){console.error('MPsStudio block failed:',e);}
 
