@@ -25,7 +25,7 @@ window.workspaceMode=(()=>{
  media.addEventListener('change',()=>{if(preference==='system')update();});
  return {current,get preference(){return preference;},choose(value){preference=value;try{localStorage.setItem('mps-mode',value);}catch{}update();}};
 })();
-</script><script>window.__MPS_CLOUD_URL="https://script.google.com/macros/s/AKfycbyQi8VxSO70W33zziBZXCb0CA9Wb3PB450TrARNmZopj3gwO47m9fBO-BRKYy6ef03B/exec";</script><script>window.__MPS_BUILD={id:"65210c45a506",built:"2026-12-02",kind:"test",ver:"37"};</script>
+</script><script>window.__MPS_CLOUD_URL="https://script.google.com/macros/s/AKfycbyQi8VxSO70W33zziBZXCb0CA9Wb3PB450TrARNmZopj3gwO47m9fBO-BRKYy6ef03B/exec";</script><script>window.__MPS_BUILD={id:"fe38577ea0f2",built:"2026-12-02",kind:"test",ver:"34"};</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
@@ -2335,44 +2335,6 @@ html #imws .mps-sp-rows .mps-sp-row.is-sweet{outline:none}html #imws .mps-sp-row
 html #imws .mps-speedbox .mps-sp-rows{margin:0}
 .hz-method-body .mps-calc-figure{margin:8px 0 13px;min-width:0}.hz-method-body .mps-calc-figure canvas{display:block;width:100%;height:auto;max-width:520px;border-radius:7px;position:static;aspect-ratio:auto}.hz-method-body .mps-calc-figure figcaption{font:400 12px/1.45 system-ui;margin-top:5px;color:var(--text);opacity:.85}
 .hz-method-body .mps-mth-item{grid-template-columns:minmax(0,1fr)}.hz-method-body .hz-qc-formulas{min-width:0;display:block}.hz-method-body .hz-qc-formulas math{max-width:100%;overflow-x:auto;overflow-y:hidden;padding:.3em 0}
-</style><style>
-.mps-omero .mps-omero-fields label{display:grid;gap:3px;flex:1 1 10rem}
-.mps-omero>p:empty,.mps-omero-guide-status:empty{display:none}
-.mps-omero-setup{padding:.6rem .8rem .4rem;border:1px solid var(--line);border-radius:10px}
-.mps-omero-detected,.mps-omero-guide-status{margin:.15rem 0 .5rem}
-.mps-omero-steps{margin:.45rem 0 .35rem;padding-inline-start:1.35rem}
-.mps-omero-steps>li{padding-block:.25rem}
-.mps-omero-steps>li>.btn{margin-inline-start:.6rem}
-.mps-omero-example,.mps-omero-path,.mps-omero-setup>details{font-size:.9em}
-.mps-omero-command-row{display:flex;align-items:center;gap:.55rem;flex-wrap:wrap;margin-top:.4rem}
-.mps-omero-command{margin:0;flex:1 1 18rem;min-width:0;overflow:auto;border:1px solid var(--line);border-radius:7px;background:var(--hz-secondary,var(--soft))}
-.mps-omero .mps-omero-command>code{font-family:ui-monospace,monospace;white-space:pre;overflow-wrap:normal;font-size:.85rem;padding:.55rem .65rem}
-.mps-omero-command-row>.btn{flex:none}
-.mps-omero-plate-wrap{width:100%;overflow:auto;margin:.45rem 0}
-.mps-omero-plate{min-width:28rem}
-.mps-omero-plate button{width:100%;font-variant-numeric:tabular-nums}
-.mps-omero-plate button[aria-pressed=true]{border-color:var(--mps-vig-ink);background:var(--mps-vig-tint);font-weight:700}
-#imws,.mps-drawer,.mps-ribbon{--mps-vig-base:#fff;--mps-vig-ink:#1a503b;--mps-vig-tint:#e1f0e7}
-html[data-theme=dark] :is(#imws,.mps-drawer,.mps-ribbon){--mps-vig-base:#172324;--mps-vig-ink:#abf2c7;--mps-vig-tint:#233b33}
-html.mps-cb-ui :is(#imws,.mps-drawer,.mps-ribbon){--mps-vig-ink:#17486a;--mps-vig-tint:#e5f0f6}
-html.mps-cb-ui[data-theme=dark] :is(#imws,.mps-drawer,.mps-ribbon){--mps-vig-ink:#b6e4ff;--mps-vig-tint:#233c4c}
-html body #imws :is(.mps-vtab,.mps-rail-tab,.mps-activity>.mps-activity-tab),html body .mps-ribbon .mps-ribbon-tab{
-  color:var(--mps-vig-ink)!important;background:color-mix(in srgb,var(--hz-section,var(--mps-vig-base)) 70%,var(--mps-vig-base))!important;
-  border-color:color-mix(in srgb,var(--mps-vig-ink) 42%,transparent)!important;
-  font-size:.82rem!important;font-weight:700!important;letter-spacing:.085em!important;line-height:1.2!important;text-shadow:none!important;transition-property:border-color!important;
-}
-html body #imws :is(.mps-vtab,.mps-rail-tab,.mps-activity>.mps-activity-tab){padding-inline:.65rem!important;padding-block:.42rem!important}
-html body #imws :is(.mps-vtab,.mps-rail-tab,.mps-activity>.mps-activity-tab):is(:hover,[aria-selected=true],[aria-expanded=true]),html body .mps-ribbon .mps-ribbon-tab:is(:hover,[aria-expanded=true]){
-  background:var(--mps-vig-tint)!important;
-}
-html body #imws :is(.mps-vtab,.mps-rail-tab,.mps-activity>.mps-activity-tab):focus-visible,html body .mps-ribbon .mps-ribbon-tab:focus-visible{
-  outline:2px solid var(--mps-vig-ink)!important;outline-offset:-2px;
-}
-html body #imws :is(.mps-vhead b,.mps-rail-h,.hz-inspect-title,.mps-activity-head>span:first-child),html body .mps-ribbon h3,html body .mps-drawer .mps-dlg-head h2{
-  color:var(--mps-vig-ink)!important;font-size:.95rem!important;font-weight:700!important;letter-spacing:.07em!important;text-shadow:none!important;
-}
-html body #imws .mps-vhead{background:var(--mps-vig-base);border-radius:11px 11px 0 0}
-html body #imws .mps-vhead .mps-vx{color:var(--mps-vig-ink);opacity:1}
 </style><style>.mps-omero{margin:.7em 0;padding:.6em .85em;border:1px solid var(--line);border-radius:9px}.mps-omero summary{cursor:pointer}.mps-omero form,.mps-omero .hz-controls,.mps-omero-fields,.mps-order,.mps-home-colors{display:flex;align-items:center;gap:9px;flex-wrap:wrap}.mps-omero form,.mps-omero-fields{margin:.65em 0}.mps-omero input[type=url]{flex:1;min-width:12em}.mps-omero-fields label{display:grid;font-size:12px}.mps-omero-fields input{width:7em}.mps-omero a{color:inherit;text-decoration:underline}.mps-omero section[hidden],.mps-cmt [hidden]{display:none!important}
 .mps-home-colors{justify-content:center;margin-top:14px}.mps-home-colors button{font-size:11px}.mps-order{border-top:1px solid var(--line);margin-top:8px;padding-top:8px}.mps-resolution{flex-wrap:wrap}.mps-resolution textarea{width:100%;box-sizing:border-box}.mps-cmt .mps-attachment{max-height:30vh;object-fit:contain}
 html body #imws .mps-speedbox{width:100%;max-width:none;grid-template-columns:auto minmax(0,1fr) auto;align-items:center}html body #imws .mps-sp-head{grid-column:1}html body #imws .mps-sp-pc{grid-column:2}html body #imws .mps-sp-rows{grid-column:1 / -1;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}html body #imws .mps-sp-rows .mps-sp-row{width:100%;justify-content:center}.mps-sp-note{overflow-wrap:anywhere}@media(max-width:580px){html body #imws .mps-sp-rows{grid-template-columns:repeat(auto-fit,minmax(68px,1fr))}}
@@ -2382,7 +2344,7 @@ html.mps-cb-ui{--mps-busy:#e69f00}.mps-cmt-led[data-resolved=true]{animation:non
 .mps-omero code{display:block;padding:.7em;overflow-wrap:anywhere;user-select:all}.mps-omero details{margin:.65em 0}
 html[style*="--mps-main-accent"]{--pri:var(--mps-main-accent);--hl:var(--mps-main-accent)}html[style*="--mps-main-accent"] #heif_start{--ed-accent:var(--mps-main-accent);--ed-rule:color-mix(in srgb,var(--mps-main-accent) 42%,var(--ed-page));--ed-hover:color-mix(in srgb,var(--mps-main-accent) 12%,var(--ed-page))}
 html body #imws .mps-activity-tab.is-busy i,html body #imws .mps-insp-led.is-busy{background:var(--mps-busy,#ff9c38);box-shadow:0 0 9px var(--mps-busy,#ff9c38)}html body #imws .mps-activity.is-open .mps-activity-tab:not(.is-busy) i,html body #imws .mps-insp-led:not(.is-busy){background:var(--mps-active,#54ffa1);box-shadow:0 0 7px var(--mps-active,#54ffa1)}
-</style><style>html body #imws progress,html body #imws .mps-mono{--lit-c:var(--progress-neon,#ff851a)!important;--circuit-lit:var(--progress-neon,#ff851a)!important;--mps-busy:var(--progress-neon,#ff851a)!important}html body #imws progress{filter:drop-shadow(0 0 3px var(--progress-neon,#ff851a))}html body #imws .mps-job-row.is-done{opacity:1}html body #imws .mps-mono-digits{color:var(--progress-neon,#ff851a)!important;padding:2px}</style><style>#heif_start:has(.mps-pver:not([hidden])) h1{margin-bottom:4px}#heif_start .mps-pver{display:grid;justify-items:center;text-align:center;gap:2px;margin:0 auto 16px;opacity:.7}#heif_start .mps-pver:focus-within,#heif_start .mps-pver:hover{opacity:.95}#heif_start .mps-pver .mps-version-refresh{border-color:color-mix(in srgb,currentColor 35%,transparent);background:transparent}#heif_start .mps-pv-st:empty{display:none}@media(prefers-reduced-motion:no-preference){#heif_start .mps-version-refresh:not(:disabled){animation:versionBreathe 3.6s ease-in-out infinite}@keyframes versionBreathe{0%,100%{box-shadow:0 0 1px transparent}50%{box-shadow:0 0 5px color-mix(in srgb,currentColor 32%,transparent)}}}</style><style>#heif_start .heif-studio-mark{margin:0 0 6px;font:600 11px/1.3 system-ui,sans-serif;letter-spacing:.055em;color:var(--ed-muted)}
+</style><style>html body #imws progress,html body #imws .mps-mono{--lit-c:var(--progress-neon,#ff851a)!important;--circuit-lit:var(--progress-neon,#ff851a)!important;--mps-busy:var(--progress-neon,#ff851a)!important}html body #imws progress{filter:drop-shadow(0 0 3px var(--progress-neon,#ff851a))}html body #imws .mps-job-row.is-done{opacity:1}html[data-theme=light] body #imws progress{background-color:#24313b!important;border-radius:3px!important}html body #imws .mps-mono-digits{color:var(--progress-neon,#ff851a)!important;background:#24313b;border-radius:3px;padding:2px}</style><style>#heif_start:has(.mps-pver:not([hidden])) h1{margin-bottom:4px}#heif_start .mps-pver{display:grid;justify-items:center;text-align:center;gap:2px;margin:0 auto 16px;opacity:.7}#heif_start .mps-pver:focus-within,#heif_start .mps-pver:hover{opacity:.95}#heif_start .mps-pver .mps-version-refresh{border-color:color-mix(in srgb,currentColor 35%,transparent);background:transparent}#heif_start .mps-pv-st:empty{display:none}@media(prefers-reduced-motion:no-preference){#heif_start .mps-version-refresh:not(:disabled){animation:versionBreathe 3.6s ease-in-out infinite}@keyframes versionBreathe{0%,100%{box-shadow:0 0 1px transparent}50%{box-shadow:0 0 5px color-mix(in srgb,currentColor 32%,transparent)}}}</style><style>#heif_start .heif-studio-mark{margin:0 0 6px;font:600 11px/1.3 system-ui,sans-serif;letter-spacing:.055em;color:var(--ed-muted)}
 #heif_start #heif_start_title{font:500 clamp(28px,4vw,40px)/1.12 system-ui,sans-serif;letter-spacing:-.045em;margin:0 0 7px}
 #heif_start .mps-pver{grid-template-columns:auto;row-gap:3px;margin:0 auto 18px;font-size:11px;letter-spacing:.025em;opacity:.88}
 #heif_start .mps-pv-me,#heif_start .mps-pv-st{grid-area:1/1}
@@ -2403,26 +2365,7 @@ function setWorkspaceFont(name){
 }
 let initialFont;try{initialFont=localStorage.getItem('mps-workspace-font');}catch{}
 setWorkspaceFont(initialFont);
-</script><style>body .mps-cbpop,body .mps-colors{box-sizing:border-box;width:min(365px,calc(100vw - 16px));overflow:auto;border-radius:12px;background:#fafcfb;color:#182724;border:1px solid #aab9b4;padding:14px;box-shadow:0 6px 24px #18272424}html[data-theme=dark] body :is(.mps-cbpop,.mps-colors){background:#1d2826;color:#edf5f1;border-color:#50615a}body .mps-cbrow small{opacity:.87}body .appearance-mode{display:flex;align-items:center;justify-content:space-between;gap:12px}body .appearance-mode select{width:auto}.mps-colors select{color:inherit;background:inherit}#heif_start .mps-pver{display:flex!important;align-items:center;justify-content:center;gap:5px;margin:0 auto 16px}#heif_start .mps-pver[hidden]{display:none!important}#heif_start .mps-pv-st.is-ok{position:static;padding:0}#heif_start .mps-version-refresh{box-shadow:none;animation:none;width:26px;height:26px}</style><style id="mps-progress-surfaces">
-@layer progressSurfaces {
-  progress {
-    --trk-c:transparent!important;
-    --circuit-gap:transparent!important;
-    --circuit-track:transparent!important;
-    appearance:none!important;
-    background-color:transparent!important;
-    border:0!important;
-  }
-  progress:not(:indeterminate){background-image:none!important}
-  progress::-webkit-progress-bar{background-color:transparent!important}
-  progress:not(:indeterminate)::-webkit-progress-bar{background-image:none!important}
-  progress::-webkit-progress-value{background:repeating-linear-gradient(90deg,var(--progress-neon,#ff851a) 0 6px,transparent 6px 9px)!important}
-  progress:not(:indeterminate)::-moz-progress-bar{background:repeating-linear-gradient(90deg,var(--progress-neon,#ff851a) 0 6px,transparent 6px 9px)!important}
-  .mps-mono,.mps-mono-digits,.mps-loading-readout,.mps-loading-circuit{background:transparent!important}
-  .mps-mono-digits,.mps-loading-readout{color:color-mix(in srgb,var(--text) 78%,var(--progress-neon,#ff851a))!important}
-}
-</style>
-</head>
+</script><style>body .mps-cbpop,body .mps-colors{box-sizing:border-box;width:min(365px,calc(100vw - 16px));overflow:auto;border-radius:12px;background:#fafcfb;color:#182724;border:1px solid #aab9b4;padding:14px;box-shadow:0 6px 24px #18272424}html[data-theme=dark] body :is(.mps-cbpop,.mps-colors){background:#1d2826;color:#edf5f1;border-color:#50615a}body .mps-cbrow small{opacity:.87}body .appearance-mode{display:flex;align-items:center;justify-content:space-between;gap:12px}body .appearance-mode select{width:auto}.mps-colors select{color:inherit;background:inherit}#heif_start .mps-pver{display:flex!important;align-items:center;justify-content:center;gap:5px;margin:0 auto 16px}#heif_start .mps-pver[hidden]{display:none!important}#heif_start .mps-pv-st.is-ok{position:static;padding:0}#heif_start .mps-version-refresh{box-shadow:none;animation:none;width:26px;height:26px}</style></head>
 <body>
 <header>
   <div class="hrow">
@@ -12158,17 +12101,17 @@ const MPS_REGISTRAR=(()=>{
     'html[data-theme="dark"] #imws .mps-loading-circuit{--circuit-lit:#f2f2f2;--circuit-track:#3c3c3c}'
   ].join('');document.head.append(st);}
   // A new load replaces the previous list; each picture (or OME-Zarr folder) gets its own bar.
-  function jobsStart(files,stores=[],imageJob){
+  function jobsStart(files,stores=[]){
     jobs.clear();   // earlier lines stay on screen (× removes them)
     clearFinishedViews(importProgress);clearFinishedViews(loadedProgress);
     if(files.length||stores.length)loadedSection.open=true;
-    for(const f of files)jobs.set(f,imageJob||newImageJob(f.name));
+    for(const f of files)jobs.set(f,newImageJob(f.name));
     for(const s of stores)jobs.set(s,newImageJob(s.name||'OME-Zarr image'));
     importUI.classList.toggle('mps-per-image',jobs.size>0);
   }
   function jobFor(f){return jobs.get(f)||null;}
   // ---- pop-up before opening a large image: mode, region, estimate ----
-  function askLargeOpen(f,plan,s,pr,saved,job,remote){
+  function askLargeOpen(f,plan,s,pr,saved,job){
     if(saved)return Promise.resolve(saved);
     askLargeOpen.cache=askLargeOpen.cache||new Map();   // previews stay in memory only (never saved)
     return new Promise(resolve=>{
@@ -12230,7 +12173,7 @@ const MPS_REGISTRAR=(()=>{
       const wellData=dl([['Image',s.label],['File',f.name],['Size',s.W.toLocaleString('en-US')+' × '+s.H.toLocaleString('en-US')+' px'+(s.umX?' · '+(s.W*s.umX/1000).toFixed(2)+' × '+(s.H*(s.umY||s.umX)/1000).toFixed(2)+' mm':'')],
         ['Pixel size',s.umX?s.umX.toFixed(4)+' µm':'—'],['Channels',(s.names||[]).map((n,i)=>n||'Channel '+(i+1)).join(' · ')],['Z / time',s.Z+' Z · '+s.T+' T'],
         ['Pixel type',String(s.kind)],['File size',(f.size/1073741824).toFixed(2)+' GB'],['Storage',plan.layout]]);
-      const viewOK=!remote&&MPS_BIG.canView(s,pr);
+      const viewOK=MPS_BIG.canView(s,pr);
       const radio=(value,text,on,off)=>{const l=elem('label'),i=elem('input');i.type='radio';i.name='mps-open-mode';i.value=value;i.checked=on;i.disabled=!!off;
         l.style.cssText='display:flex;gap:8px;align-items:baseline;margin:4px 0';const [t,sub]=text.split('|');const tx=elem('span',t);if(sub){const sb=elem('span',' '+sub);sb.className='mps-sub';tx.append(sb);}l.append(i,tx);return {l,i};};
       const ws=MPS_WS.state();
@@ -12252,30 +12195,18 @@ const MPS_REGISTRAR=(()=>{
       for(let c=0;c<s.C;c++)option(pvSel,String(c),'Preview: '+String(s.names?.[c]||'Channel '+(c+1)));
       const pvDet=elem('select');pvDet.setAttribute('aria-label','Preview detail');
       for(const [v,t] of [['8','Glance · 1/64 tiles'],['4','Rough · 1/16'],['2','Fine · 1/4'],['1','Full detail']])option(pvDet,v,t);
-      const sectionInputs=elem('div');sectionInputs.className='hz-controls';
-      const indices={};
-      if(remote){
-        for(const [key,title,depth] of [['z','Z plane',s.Z],['t','Time point',s.T]]){
-          const label=elem('label',title+' '),input=elem('input');
-          input.type='number';input.min=1;input.max=depth;input.step=1;input.value=remote[key]+1;input.required=true;
-          input.style.width='5em';label.append(input);label.hidden=depth===1;sectionInputs.append(label);indices[key]=input;
-        }
-        sectionInputs.hidden=s.Z===1&&s.T===1;
-        reg.value=remote.fullFits?'all':'custom';
-        pvSel.hidden=pvDet.hidden=true;
-      }
       const pvInfo=elem('span','');pvInfo.className='mps-region-info';
       const pvBar=elem('span');pvBar.className='mps-mono';const pvProg=elem('progress');pvProg.max=1;pvProg.value=0;pvProg.setAttribute('aria-label','Preview progress');
       const pvDig=elem('span','00%');pvDig.className='mps-mono-digits';pvDig.setAttribute('aria-hidden','true');pvBar.append(pvProg,pvDig);
       const pvStop=elem('button','Stop preview');pvStop.type='button';pvStop.className='btn sm';pvStop.title='Stop reading the preview (choosing the region still works; change the channel or detail to read again)';
       pvStop.onclick=()=>{if(pvToken)pvToken.stop=true;pvStop.hidden=true;pvInfo.textContent='Preview stopped · pick a channel or detail level to read again';};
-      const pvTag=elem('span',remote?'FULL-FIELD PREVIEW':'PREVIEW');pvTag.className='mps-job-tag';
+      const pvTag=elem('span','PREVIEW');pvTag.className='mps-job-tag';
       pickBar.append(pvSel,pvDet,pvTag,pvBar,pvStop,pvInfo);
       const scale=Math.min(1,560/s.W,400/s.H),PW=Math.max(1,Math.round(s.W*scale)),PH=Math.max(1,Math.round(s.H*scale));
       const cv=elem('canvas');cv.width=PW;cv.height=PH;cv.tabIndex=0;cv.className='mps-region-canvas';
       cv.setAttribute('role','img');cv.setAttribute('aria-label','Image preview. Drag to draw the region; drag inside the box to move it; drag a corner to resize; pinch to grow or shrink; arrow keys move it, Shift + arrow keys resize it.');
-      const pickHelp=more('How to choose the region',[['Draw','Drag on the preview'],['Move / resize','Drag inside the box / drag a corner'],['Zoom','Pinch or mouse wheel · two-finger scroll moves · double-click resets'],['Green box','What will be read (all channels)'],...(remote?[]:[['Montage','Each square is one real tile of that area, enlarged; exact positions only in Full detail']])]);
-      pick.append(pickBar,cv,sectionInputs,pickHelp);
+      const pickHelp=more('How to choose the region',[['Draw','Drag on the preview'],['Move / resize','Drag inside the box / drag a corner'],['Zoom','Pinch or mouse wheel · two-finger scroll moves · double-click resets'],['Green tiles','What will be read (all channels)'],['Montage','Each square is one real tile of that area, enlarged; exact positions only in Full detail']]);
+      pick.append(pickBar,cv,pickHelp);
       const g=cv.getContext('2d'),img=document.createElement('canvas');img.width=PW;img.height=PH;const ig=img.getContext('2d'),idata=ig.createImageData(PW,PH);
       for(let i=3;i<idata.data.length;i+=4)idata.data[i]=255;
       const pv={z:1,cx:PW/2,cy:PH/2};   // preview zoom (display only)
@@ -12300,7 +12231,7 @@ const MPS_REGISTRAR=(()=>{
         const tw=tbw*scale*pv.z,th=tbh*scale*pv.z;
         if(tw>=6&&th>=6){g.save();g.strokeStyle='rgba(92,255,157,.18)';g.beginPath();for(let i=1;i<TX;i++){const x=i*tbw*scale;g.moveTo(x,0);g.lineTo(x,PH);}for(let j=1;j<TY;j++){const y=j*tbh*scale;g.moveTo(0,y);g.lineTo(PW,y);}g.stroke();g.restore();}
         if(!sel){g.setTransform(1,0,0,1,0,0);return;}
-        const R=MPS_BIG.region(s,pr,{region:'custom',units:units.value,...sel});
+        const R=MPS_BIG.region(s,pr,{region:'custom',...sel});
         g.save();g.fillStyle='rgba(92,255,157,.10)';g.fillRect(R.x*scale,R.y*scale,R.w*scale,R.h*scale);g.restore();
         const bx=sel.x*scale,by=sel.y*scale,bwid=sel.w*scale,bht=sel.h*scale;
         g.fillStyle='rgba(0,0,0,.45)';g.beginPath();g.rect(0,0,PW,PH);g.rect(bx,by,bwid,bht);g.fill('evenodd');
@@ -12320,20 +12251,7 @@ const MPS_REGISTRAR=(()=>{
         redraw();
       }
       function startPreview(){
-        if(pvToken){pvToken.stop=true;pvToken.abort?.abort();}
-        const token={stop:false,abort:remote?new AbortController():null};pvToken=token;
-        if(remote){
-          const index=selectedSection();
-          if(!index)return;
-          ig.clearRect(0,0,PW,PH);redraw();pvBar.hidden=true;pvStop.hidden=true;
-          pvInfo.textContent='Loading full-field preview…';
-          remote.preview(index,token.abort.signal).then(async blob=>{
-            const bitmap=await createImageBitmap(blob);
-            try{if(!token.stop&&d.open){ig.drawImage(bitmap,0,0,PW,PH);redraw();pvInfo.textContent='Full field · display preview';}}
-            finally{bitmap.close();}
-          }).catch(error=>{if(!token.stop)pvInfo.textContent='Preview unavailable. '+error.message;});
-          return;
-        }
+        if(pvToken)pvToken.stop=true;const token={stop:false};pvToken=token;
         job?.text('Reading preview');const c=+pvSel.value,key=pvKey(c),hit=askLargeOpen.cache.get(key);
         if(hit){vals=hit.vals;have=hit.have;rough=hit.rough;roughSt=hit.roughSt;range=null;paintImage();redraw();if(hit.complete){job?.waiting('Choose an opening mode');pvInfo.textContent='Preview ready (kept until the page is refreshed)';return;}}
         else{vals=new Float32Array(PW*PH);have=new Uint8Array(PW*PH);rough=new Float32Array(PW*PH);roughSt=new Uint8Array(PW*PH);range=null;paintImage();redraw();}
@@ -12353,15 +12271,9 @@ const MPS_REGISTRAR=(()=>{
           .catch(e=>{if(!token.stop)pvInfo.textContent='Preview unavailable: '+e.message;}).finally(()=>{if(d.open&&token===pvToken)job?.waiting('Choose an opening mode');});
       }
       pvSel.onchange=pvDet.onchange=startPreview;
-      function selectedSection(){
-        if(!remote)return null;
-        if(Object.values(indices).some(i=>!i.checkValidity()||!Number.isInteger(i.valueAsNumber)))return null;
-        return {z:indices.z.valueAsNumber-1,t:indices.t.valueAsNumber-1};
-      }
-      for(const i of Object.values(indices))i.onchange=()=>{update();startPreview();};
       // pointer: works for mouse, trackpad click-drag and macOS three-finger drag (it sends ordinary drag events)
       const toPv=e=>{const r=cv.getBoundingClientRect(),u=(e.clientX-r.left)/r.width*PW,v=(e.clientY-r.top)/r.height*PH;return [u,v,(u-(PW/2-pv.cx*pv.z))/pv.z,(v-(PH/2-pv.cy*pv.z))/pv.z];};
-      const toSrc=e=>{const [,,px,py]=toPv(e);return [px*s.W/PW,py*s.H/PH];};
+      const toSrc=e=>{const [,,px,py]=toPv(e);return [px/scale,py/scale];};
       let drag=null;
       cv.onpointerdown=e=>{
         if(e.button>0)return;e.preventDefault();cv.focus();cv.setPointerCapture(e.pointerId);
@@ -12414,37 +12326,29 @@ const MPS_REGISTRAR=(()=>{
       if(pr.tiled)option(units,'tiles','Tiles');option(units,'pixels','Pixels');
       const tilesRow=elem('div');tilesRow.className='mps-tiles';const tilesVal=elem('span');
       tilesRow.append(units,tilesVal);
-      const tileText=R=>{if(!pr.tiled)return remote?'OMERO did not report a tile grid.':'Strip-based image · acquisition tile count unavailable';
+      const tileText=R=>{if(!pr.tiled)return 'Strip-based image · acquisition tile count unavailable';
         const cols=Math.ceil((R.x+R.w)/tbw)-Math.floor(R.x/tbw),rows=Math.ceil((R.y+R.h)/tbh)-Math.floor(R.y/tbh);
-        return (cols*rows)+' of '+(TX*TY)+' image tiles · '+TX+' columns × '+TY+' rows · '+tbw+' × '+tbh+' px per '+(remote?'OMERO storage tile':'storage tile');};
+        return (cols*rows)+' of '+(TX*TY)+' image tiles · '+TX+' columns × '+TY+' rows · '+tbw+' × '+tbh+' px per storage tile';};
       function displayBox(r){
         const tiled=units.value==='tiles',v=tiled?{x:1+Math.floor(r.x/tbw),y:1+Math.floor(r.y/tbh),w:Math.ceil((r.x+r.w)/tbw)-Math.floor(r.x/tbw),h:Math.ceil((r.y+r.h)/tbh)-Math.floor(r.y/tbh)}:r;
         for(const [k,i] of Object.entries(box)){i.value=v[k];i.min=tiled||k==='w'||k==='h'?1:0;i.previousSibling.textContent=(tiled?{x:'First column',y:'First row',w:'Columns',h:'Rows'}[k]:{x:'X (px)',y:'Y (px)',w:'Width (px)',h:'Height (px)'}[k])+' ';}
       }
-      displayBox(remote&&!remote.fullFits
-        ?MPS_BIG.region(s,pr,{region:'custom',units:units.value,...remote.initial}):def);
+      displayBox(def);
       units.onchange=()=>{displayBox(sel||def);update();};
       const zL=elem('label'),zC=elem('input');zC.type='checkbox';zL.style.cssText='display:flex;gap:8px;align-items:flex-start;margin:6px 0';
       zL.append(zC,elem('span','Keep all Z planes (default: MIP only)'));zL.hidden=!(s.Z>1);
       const allL=elem('label'),all=elem('input');all.type='checkbox';allL.style.cssText='display:flex;gap:8px;align-items:center';allL.append(all,elem('span','Use these choices for the other large images in this load'));
       const actions=elem('div');actions.className='mps-restart-actions';
-      const skip=elem('button',remote?'Cancel':'Skip this image');skip.type='button';skip.className='btn sm';
-      const go=elem('button',remote?'Open native pixels':'Open');go.type='button';go.className='btn sm pri';actions.append(skip,go);
+      const skip=elem('button','Skip this image');skip.type='button';skip.className='btn sm';
+      const go=elem('button','Open');go.type='button';go.className='btn sm pri';actions.append(skip,go);
       const choice=()=>({keepZ:zC.checked,mode:rSave.i.checked?'save':rConv.i.checked?'memory':'view',region:reg.value,units:units.value,...(units.value==='tiles'?{x:(box.x.value-1)*tbw,y:(box.y.value-1)*tbh,w:box.w.value*tbw,h:box.h.value*tbh}:{x:+box.x.value,y:+box.y.value,w:+box.w.value,h:+box.h.value}),all:all.checked});
       function update(fromBox){
-        if(remote)go.textContent=reg.value==='all'?'Open full image':'Open selected region';
         cust.style.display=reg.value==='custom'?'flex':'none';
         const c=choice(),R=MPS_BIG.region(s,pr,c),e=MPS_BIG.estimate(s,pr,R,c.mode==='view'?'view':'convert'),pct=Math.max(1,Math.round(100*R.w*R.h/(s.W*s.H)));
         const aligned=R.x%tbw===0&&R.y%tbh===0&&(pr.tiled||R.x===0&&R.w===s.W);
         rView.i.disabled=!viewOK||!aligned;if(rView.i.disabled&&rView.i.checked)rConv.i.checked=true;
         tilesVal.textContent=tileText(R);
         if(!fromBox){if(reg.value==='all')sel=null;else{const q=R;setSel(q.x,q.y,q.w,q.h,false);}redraw();}
-        if(remote){
-          const bytes=remote.bytes(R),enough=bytes<=remote.limit,valid=!!selectedSection();
-          est.textContent=R.w.toLocaleString()+' × '+R.h.toLocaleString()+' px · '+(100*R.w*R.h/(s.W*s.H)).toLocaleString(undefined,{maximumSignificantDigits:4})+'% of field · '+(bytes/1048576).toLocaleString(undefined,{maximumFractionDigits:1})+' MiB native pixels'+(enough?'':' · Select a smaller region');
-          estMore.textContent=enough?'The transfer keeps every channel at the selected Z plane and time point.':'This session can load up to '+Math.floor(remote.limit/1048576)+' MiB at a time. Drag a region or enter its coordinates.';
-          go.disabled=!enough||!valid;return;
-        }
         const span=fmtDur(e.lo)===fmtDur(e.hi)?'about '+fmtDur(e.lo):'about '+fmtDur(e.lo)+' to '+fmtDur(e.hi);
         est.textContent=(c.mode==='view'?'Opens now · overview '+span.replace('about ','~'):(c.mode==='save'?'Save ':'Load ')+span.replace('about ','~'))+' · '+pct+'% of the well';
         estMore.textContent=(c.mode==='view'?'Opens in a few seconds; zoomed-in views read only the tiles on screen. The overview builds in the background in '+span+'.':(c.mode==='save'?'Saving':'Loading')+' takes '+span+'.')+
@@ -12453,18 +12357,17 @@ const MPS_REGISTRAR=(()=>{
       }
       rView.i.onchange=rConv.i.onchange=rSave.i.onchange=reg.onchange=()=>update();
       const seg=elem('div');seg.className='mps-seg';seg.append(rView.l,rConv.l,rSave.l);
-      d.append(...[hdr,
+      d.append(hdr,
         section('PREVIEW',pick),
         section('REGION',regLabel,tilesRow,cust),
-        remote?null:section('OPEN AS',seg,zL,why,modeMore),
-        remote?section('NATIVE LOAD',est,estMore):section('TIME',est,estBox),
-        remote?null:allL,actions,
-        section('WELL DATA',wellData)].filter(Boolean));
+        section('OPEN AS',seg,zL,why,modeMore),
+        section('TIME',est,estBox),
+        allL,actions,
+        section('WELL DATA',wellData));
       let result=null;
       skip.onclick=()=>{result=null;d.close();};
       go.onclick=async()=>{
         const c=choice();
-        if(remote){result={...c,...selectedSection()};d.close();return;}
         if(c.mode==='save'){
           const st=MPS_WS.state();
           try{if(st.has&&!st.granted)await MPS_WS.reconnect();else if(!st.granted)await MPS_WS.choose();}
@@ -12504,10 +12407,8 @@ const MPS_REGISTRAR=(()=>{
       for(const ev of ['pointerdown','pointermove','keydown','wheel'])d.addEventListener(ev,idle,{passive:true});idle();
       d.addEventListener('cancel',e=>{e.preventDefault();minimize();});   // Esc minimizes too
       window.__mpsAsking=true;window.__mpsShowDrawer=()=>{restore();d.scrollIntoView({block:'nearest',behavior:'smooth'});};
-      const cancelRemote=()=>{if(d.open)d.close();};
-      remote?.signal.addEventListener('abort',cancelRemote,{once:true});
-      d.onclose=()=>{if(tucking)return;remote?.signal.removeEventListener('abort',cancelRemote);if(pvToken){pvToken.stop=true;pvToken.abort?.abort();}removeEventListener('keydown',esc,true);window.__mpsAsking=false;window.__mpsShowDrawer=null;const sl=d.parentElement;d.remove();grip.remove();sl?.style?.removeProperty('--side-w');push();resolve(result);};
-      const slot=remote?null:document.querySelector('#imws .mps-plate-side');const docked=!!(slot&&slot.closest('details')?.open&&slot.parentElement?.offsetParent);
+      d.onclose=()=>{if(tucking)return;if(pvToken)pvToken.stop=true;removeEventListener('keydown',esc,true);window.__mpsAsking=false;window.__mpsShowDrawer=null;const sl=d.parentElement;d.remove();grip.remove();sl?.style?.removeProperty('--side-w');push();resolve(result);};
+      const slot=document.querySelector('#imws .mps-plate-side');const docked=!!(slot&&slot.closest('details')?.open&&slot.parentElement?.offsetParent);
       if(docked){d.classList.add('is-docked');slot.append(d);}else document.body.appendChild(d);
       update();
       if(typeof d.show==='function'){d.show();push();startPreview();if(docked)d.scrollIntoView({block:'nearest',behavior:'smooth'});}else{result=choice();d.remove();resolve(result);}
@@ -12520,10 +12421,7 @@ const MPS_REGISTRAR=(()=>{
   pcFiles.append(elem('summary','Open from your PC'),importUI,sessionHint,wsNote);
   const mount=elem('button','Choose mounted folder');mount.type='button';mount.className='btn sm';
   mount.onclick=()=>{pcFiles.open=true;qC('folder').click();};
-  const mountPlate=elem('button','Open mounted plate');mountPlate.type='button';mountPlate.className='btn sm';
-  mountPlate.onclick=()=>plateBtn.click();
-  const mountActions=elem('div');mountActions.className='hz-controls';mountActions.append(mount,mountPlate);
-  hpc.append(elem('summary','Connect to HPC'),elem('p','Mount the cluster storage on your computer, then open a folder or browse a plate by well.'),mountActions);
+  hpc.append(elem('summary','Connect to HPC'),elem('p','Mount the cluster storage on your computer, then choose its image folder.'),mount);
   importSurface.append(importHeading,pcFiles,hpc,importProgress,jobsBox);box.insertBefore(spec,ui);box.insertBefore(importSurface,ui);
   box.insertBefore(qcCard,ui);box.insertBefore(loadedSection,ui);
   function renderLoaded(){
@@ -12758,11 +12656,11 @@ const MPS_REGISTRAR=(()=>{
       const cap=await navigator.storage.estimate().catch(()=>({}));
       const expected=s.W*s.H*s.C*s.T*(Number(s.kind.slice(1))||2);
       if(Number.isFinite(cap.quota)&&Number.isFinite(cap.usage)&&cap.quota-cap.usage<Math.max(16*1024*1024,expected*.12))throw new Error('Not enough browser storage. Clear converted files or free browser storage.');
-      const {label=s.label||fallback,...metadata}=extra,pg=run.pg;setReport('Making maximum projection: '+label+'…');
+      const label=s.label||fallback,pg=run.pg;setReport('Making maximum projection: '+label+'…');
       const folder=await HEIF_CONVERT.convertSeries(s,parent,name,(done,max)=>{
         if(!run.alive())return;pg.max=max;pg.value=done;setReport('Making maximum projection: '+label+' · '+Math.floor(done/max*100)+'%');run.job?.set(done,max,'Converting');
       },()=>run.alive()&&!run.job?.stop);
-      const p=await HEIF_ZARR.open(HEIF_ZARR.fromHandle(folder));await autoLUT(p);usePanel(p,label,s.Z>1?s:null,{sourceName:fallback,localProjection:name,loadNote:loadDetails(s,null,'Converted to OME-Zarr',s.Z>1?'maximum projection of '+s.Z+' Z planes':'single Z plane'),...metadata});saveSession();
+      const p=await HEIF_ZARR.open(HEIF_ZARR.fromHandle(folder));await autoLUT(p);usePanel(p,label,s.Z>1?s:null,{sourceName:fallback,localProjection:name,loadNote:loadDetails(s,null,'Converted to OME-Zarr',s.Z>1?'maximum projection of '+s.Z+' Z planes':'single Z plane'),...extra});saveSession();
     }catch(e){await parent.removeEntry(name,{recursive:true}).catch(()=>{});throw e;}
     finally{if(s.dispose)s.dispose();}
   }
@@ -13010,10 +12908,9 @@ const MPS_REGISTRAR=(()=>{
     const run=startConvert();if(!run)return;const errors=[],old=panels.length;retry=null;
     try{
       const {batches,stores}=await scan(run,errors);
-      if(!run.alive())return;
       if(run.alive()&&!stores.length&&!batches.some(files=>files.some(supported))&&!errors.length)
         errors.push('No supported images found. Open ND2, TIFF, PNG, JPEG, or an OME-Zarr folder.');
-      jobsStart(batches.flatMap(files=>files.filter(supported)),stores,opts.imageJob);
+      jobsStart(batches.flatMap(files=>files.filter(supported)),stores);
       for(const files of batches){
         const side=new Map(files.filter(isSide).map(f=>[f.name.toLowerCase(),f]));
         for(const f of files.filter(supported)){
@@ -13036,9 +12933,7 @@ const MPS_REGISTRAR=(()=>{
             if(series.length>1)current?.label(s.label||f.name);
             current?.text('Preparing image');
             try{
-              const extras=key&&s.Z>1?{sourceRef:{key,index}}:{};
-              if(opts.describeImage)Object.assign(extras,opts.describeImage(f,s,index));
-              await writePanel(s,f.name,run,extras);
+              await writePanel(s,f.name,run,key&&s.Z>1?{sourceRef:{key,index}}:{});
               current?.finish(run.alive()&&!current.stop?'Added':'Stopped');
             }catch(e){
               const message=e.name==='QuotaExceededError'?'Browser storage ran out.':e.message;
@@ -13184,8 +13079,6 @@ const MPS_REGISTRAR=(()=>{
     const form=elem('form'), link=elem('input'), open=elem('button','Connect');
     link.type='url';link.required=true;link.placeholder='Paste an OMERO slide, image or plate link';link.setAttribute('aria-label','OMERO link');
     open.className='btn sm';form.append(link,open);
-    const hint=elem('p','Paste a link from your OMERO server. MPsStudio will check whether your connector is ready.');
-    hint.id='mps-omero-hint';hint.className='cnote mps-omero-hint';link.setAttribute('aria-describedby',hint.id);
     const msg=elem('p'),controls=elem('section');msg.className='cnote';msg.setAttribute('role','status');controls.hidden=true;
     const viewer=elem('a','View slide in PathViewer'),meta=elem('a','Slide information'),download=elem('a','Download native TIFF'),pick=elem('button','Open downloaded TIFF'),load=elem('button','Load region here');
     for(const a of [viewer,meta,download]){a.target='_blank';a.rel='noopener noreferrer';a.referrerPolicy='no-referrer';}
@@ -13195,41 +13088,7 @@ const MPS_REGISTRAR=(()=>{
       const line=elem('label',label),n=elem('input');n.type='number';n.required=true;n.min=min;n.step=1;n.value=val;if(key==='w'||key==='h')n.max=2048;
       n.setAttribute('aria-label',label);line.append(n);nums.append(line);fields[key]=n;
     }
-    const setup=elem('section');setup.className='mps-omero-setup';setup.hidden=true;
-    const pairButton=elem('button','Pair with OMERO connector');pairButton.type='button';pairButton.className='btn sm pri';
-    const instructions=elem('details');instructions.append(elem('summary','Connection options'));
-    const connectorDownload=elem('a','Download OMERO connector');connectorDownload.href='https://sctwissell.github.io/mpsstudio/omero-connector.zip';connectorDownload.download='omero-connector.zip';
-    const startCommand=elem('code'),copyCommand=elem('button','Copy Terminal command');copyCommand.type='button';copyCommand.className='btn sm';
-    const steps=elem('ol'),networkStep=elem('li'),runStep=elem('li'),pairStep=elem('li');steps.className='mps-omero-steps';
-    networkStep.append(elem('strong','Network access. '),elem('span','Connect to your institution’s network or VPN if OMERO requires it.'));
-    const commandBox=elem('pre');commandBox.className='mps-omero-command';commandBox.tabIndex=0;commandBox.setAttribute('aria-label','Terminal command');commandBox.append(startCommand);
-    const commandRow=elem('div');commandRow.className='mps-omero-command-row';commandRow.append(commandBox,copyCommand);
-    const runText=elem('span','Paste the command into Terminal on macOS or Linux. Sign in when prompted and keep Terminal open.');
-    const pairText=elem('span','When Terminal says Connector running, pair here.');
-    runStep.append(elem('strong','Start the connector. '),runText,commandRow);
-    pairStep.append(elem('strong','Pair with MPsStudio. '),pairText,pairButton);steps.append(networkStep,runStep,pairStep);
-    const guideStatus=elem('p');guideStatus.className='cnote mps-omero-guide-status';guideStatus.setAttribute('role','status');
-    copyCommand.onclick=async()=>{
-      try{await navigator.clipboard.writeText(startCommand.textContent);guideStatus.textContent='Command copied. Paste it into Terminal on macOS or Linux.';}
-      catch{const range=document.createRange();range.selectNodeContents(startCommand);const selection=getSelection();selection.removeAllRanges();selection.addRange(range);guideStatus.textContent='Copy the selected command into Terminal.';}
-      startConnectorWatch();
-    };
-    const setupHost=elem('input'),setupPort=elem('input');
-    setupHost.type='text';setupHost.placeholder='Auto-detect';setupHost.autocapitalize='off';setupHost.spellcheck=false;
-    setupPort.type='text';setupPort.inputMode='numeric';setupPort.pattern='[0-9]{1,5}';setupPort.placeholder='Auto-detect';
-    const hostLabel=elem('label','OMERO server hostname (optional)'),portLabel=elem('label','Server port (optional)');
-    hostLabel.append(setupHost);portLabel.append(setupPort);
-    const connectionFields=elem('div');connectionFields.className='mps-omero-fields';connectionFields.append(hostLabel,portLabel);
-    instructions.append(
-      elem('p','OMERO normally detects the server automatically. Use these fields only if your facility supplied separate connection settings.'),
-      connectionFields,connectorDownload
-    );
-    const detected=elem('p');detected.className='cnote mps-omero-detected';
-    setup.append(detected,steps,guideStatus,instructions);
-    const example=elem('details');example.className='mps-omero-example';
-    const exampleLink=elem('code','https://omeroplus.sanger.ac.uk/webclient/?show=plate-PLATE_ID');
-    example.append(elem('summary','See a Sanger example'),elem('p','For internal access, join the Sanger network or VPN first. Replace PLATE_ID with your plate number. Other institutions use their own OMERO address.'),exampleLink);
-    const advanced=elem('details'),cmd=elem('code'),helper=elem('a','Download region exporter');
+    const setup=elem('section');setup.hidden=true;setup.append(elem('b','Pair this computer with OMERO'),elem('p','In an OMERO Python environment with numpy and tifffile, run the following command in the release folder. Use the server address from your imaging facility. Enter the connector’s pairing code below, then press Connect.'));setup.append(elem('code','python omero_workspace.py --host OMERO_SERVER --web-host YOUR_OMERO_WEB_HOST --public-workspace'));pane.append(setup);const advanced=elem('details'),cmd=elem('code'),helper=elem('a','Download region exporter');
     helper.href='https://sctwissell.github.io/mpsstudio/omero_region.py';helper.download='omero_region.py';helper.target='_blank';helper.rel='noopener';
     const help=elem('p','For a calibrated OME-TIFF with every channel, use an OMERO Python environment with omero-py, numpy and tifffile. Replace OMERO_SERVER with your facility’s server address. Sign in at the terminal, then open the resulting TIFF here.');
     advanced.append(elem('summary','Export all channels with calibration'),help,helper,cmd);
@@ -13237,313 +13096,80 @@ const MPS_REGISTRAR=(()=>{
     const sources=elem('div');sources.className='hz-controls';sources.append(viewer,meta);
     const imp=elem('input');imp.type='file';imp.accept='.tif,.tiff';imp.hidden=true;
     pick.onclick=()=>imp.click();
-    const pathOptions=elem('details');pathOptions.className='mps-omero-path';pathOptions.hidden=true;
-    pathOptions.append(elem('summary','PathViewer TIFF options'),controls);
-    controls.append(sources,nums,actions,imp,advanced);pane.append(form,hint,msg,setup,example,pathOptions);pcFiles.before(pane);
-    let source=null,controller=null,remoteController=null,revision=0;
+    controls.append(sources,nums,actions,imp,advanced);pane.append(form,msg,setup,controls);pcFiles.before(pane);
+    let source=null,controller=null,revision=0;
     const guide=methodSection('omero','OMERO · native region');
     guide.append(elem('p','A crop reads one rectangular area of the original channel at the chosen Z and time. Coordinates start at zero at the top left. The form numbers channels, Z and time from one and converts them to the server’s zero-based indices.'));
     const fig=elem('figure'),graph=document.createElementNS('http://www.w3.org/2000/svg','svg');graph.setAttribute('viewBox','0 0 300 120');graph.setAttribute('role','img');graph.setAttribute('aria-label','A smaller rectangle at x, y inside the full image');
     graph.innerHTML='<rect x="6" y="6" width="286" height="105" fill="none" stroke="currentColor"/><rect x="105" y="42" width="79" height="43" fill="#56b4e9" fill-opacity=".25" stroke="currentColor"/><g fill="currentColor" font-size="12"><text x="10" y="23">Full image W × H</text><text x="105" y="37">(x, y)</text><text x="117" y="67">w × h</text></g>';
     graph.style.maxWidth='360px';fig.append(graph,Object.assign(elem('figcaption','Crop(i, j) = source(x + i, y + j, channel, Z, time). Fraction of the source area = w × h / (W × H).'),{className:'math-notation'}));
-    guide.append(fig,elem('p','OMERO shows the whole field as a display preview. Opening the image reads the chosen rectangle at native resolution with all channels, their names and physical pixel sizes. When OMERO reports a storage tile grid, tile selection snaps to that grid. Storage tiles are independently readable blocks and can differ from microscope acquisition tiles.'));
-    function cancelRead(){revision++;controller?.abort();controller=null;remoteController?.abort();remoteController=null;load.disabled=false;}
+    guide.append(fig,elem('p','The TIFF route reads one native channel. The Python exporter can keep all channels, their names and physical pixel sizes. PathViewer’s zoom and rotation affect only the display. For numerical analysis use the native export.'));
+    function cancelRead(){revision++;controller?.abort();controller=null;load.disabled=false;}
     function request(){
       if(!source)throw Error('Connect a PathViewer slide first.');
       const v={};for(const [k,n] of Object.entries(fields)){if(!n.checkValidity()||!Number.isSafeInteger(n.valueAsNumber))throw Error('Check '+n.getAttribute('aria-label')+'.');v[k]=n.valueAsNumber;}
       if(source.size&&(v.x+v.w>source.size.width||v.y+v.h>source.size.height))throw Error('The region extends beyond this slide.');
       const {id,origin}=source, filename='omero-'+id+'-x'+v.x+'-y'+v.y+'-'+v.w+'x'+v.h+'-c'+v.c+'-z'+v.z+'-t'+v.t+'.tif';
-      const u=new URL(source.prefix+'/tile/'+id+'/'+(v.z-1)+'/'+(v.c-1)+'/'+(v.t-1),origin);
+      const u=new URL('/tile/'+id+'/'+(v.z-1)+'/'+(v.c-1)+'/'+(v.t-1),origin);
       u.search=new URLSearchParams({x:v.x,y:v.y,w:v.w,h:v.h,format:'tif',filename});
       return {u,filename,v};
     }
     function updateLink(){try{const {u,v}=request();download.href=u;
       cmd.textContent='python omero_region.py --host OMERO_SERVER --image '+source.id+' --x '+v.x+' --y '+v.y+' --width '+v.w+' --height '+v.h+' --z '+v.z+' --time '+v.t+' --output region.ome.tif';download.removeAttribute('aria-disabled');}catch{cmd.textContent='Check the region settings.';download.removeAttribute('href');download.setAttribute('aria-disabled','true');}}
     nums.addEventListener('input',()=>{cancelRead();updateLink();msg.textContent='';});
-
+    link.addEventListener('input',()=>{cancelRead();source=null;controls.hidden=true;msg.textContent='';});
     const plateMap=elem('div');setup.after(plateMap);let sourceLabel='';
     const choices=elem('select');choices.setAttribute('aria-label','Choose a well and field');choices.hidden=true;plateMap.after(choices);
     const assisted=location.hostname==='127.0.0.1'&&location.pathname==='/';
-    const connectorOrigin='http://127.0.0.1:18732';
-    const pairing=elem('input');pairing.type='password';pairing.autocomplete='off';pairing.placeholder='Pairing code';pairing.setAttribute('aria-label','OMERO pairing code');pairing.setAttribute('form',form.id='mps-omero-link-form');
-    const manualPair=elem('label','Manual pairing code ');manualPair.append(pairing);
-    const manualRow=elem('div');manualRow.className='hz-controls';manualRow.append(manualPair);
-    instructions.append(manualRow,elem('p','If the pairing window is unavailable, paste the code from Terminal and select Connect.'));
-    const shellArg=value=>"'"+value.replaceAll("'","'\"'\"'")+"'";
-    let pairWindow=null,pairHint=0,pairedSite=null,readyUntil=0,watchTimer=0,checking=null,setupRevision=0;
-    pairing.addEventListener('input',()=>{pairedSite=null;});
-    const publicRoot='https://sctwissell.github.io/mpsstudio/';
-    function readOmeroLink(){
-      let url;
-      try{url=new URL(link.value.trim());}catch{return null;}
-      if(url.protocol!=='https:'||url.username||url.password)return null;
-      const prefix=url.pathname.match(/^(.*)\/(?:webclient|pathviewer|webgateway|iviewer)(?:\/|$)/)?.[1]||'';
-      const hash=new URLSearchParams(url.hash.replace(/^#\??/,''));
-      const show=url.searchParams.get('show')||'';
-      const plate=/^plate-(\d+)$/.exec(show)?.[1];
-      const slide=/\/pathviewer\/viewer\/?$/.test(url.pathname)?hash.get('slide'):null;
-      const image=/^image-(\d+)$/.exec(show)?.[1]||
-        /\/webgateway\/img_detail\/(\d+)\/?$/.exec(url.pathname)?.[1]||
-        (/\/iviewer\/?$/.test(url.pathname)?url.searchParams.get('images'):null)||
-        slide;
-      const id=plate||image;
-      if(!/^\d+$/.test(id||'')||!Number.isSafeInteger(+id)||+id<1)return null;
-      return {url,prefix,hash,plate,image,slide,site:url.host+prefix};
-    }
-    const hasPairing=site=>!!pairing.value.trim()&&(!pairedSite||pairedSite===site);
-    function preparePairing(info=readOmeroLink()){
-      const host=setupHost.value.trim(),port=setupPort.value.trim();
-      const usable=!!info&&(!host||/^[a-z0-9.:-]+$/i.test(host))&&(!port||/^\d{1,5}$/.test(port)&&+port>=1&&+port<=65535);
-      copyCommand.disabled=!usable;
-      if(!usable){startCommand.textContent=info?'Enter a hostname and a port from 1 to 65535.':'Paste an HTTPS OMERO link to generate your command.';return;}
-      const {url,prefix}=info;
-      const bootstrap='d=$(mktemp -d) || exit; trap "rm -rf -- \\"$d\\"" EXIT; curl -fsSL '+publicRoot+'omero-connect.sh -o "$d/omero-connect.sh" && bash "$d/omero-connect.sh" "$@"';
-      const args=['--web-host',url.host,...(prefix?['--web-prefix',prefix]:[]),...(host?['--host',host]:[]),...(port?['--port',port]:[])];
-      startCommand.textContent='bash -c '+shellArg(bootstrap)+' -- '+args.map(shellArg).join(' ');
-      detected.textContent='OMERO server · '+info.site;
-    }
-    setupHost.oninput=setupPort.oninput=()=>preparePairing();
-    preparePairing();
-    function checkConnector(){
-      if(Date.now()<readyUntil)return Promise.resolve(true);
-      if(!checking){
-        // The connector responds to an unauthenticated request without releasing any image data.
-        checking=fetch(connectorOrigin+'/omero-region',{
-          method:'POST',headers:{'Content-Type':'application/json'},body:'{}',credentials:'omit',
-          cache:'no-store',redirect:'error',signal:AbortSignal.timeout(2200)
-        }).then(async r=>{
-          const ready=r.status===403&&(await r.text()).trim()==='Enter the current pairing code.';
-          if(ready)readyUntil=Date.now()+10000;
-          return ready;
-        }).catch(()=>false).finally(()=>{checking=null;});
-      }
-      return checking;
-    }
-    function showReady(ready){
-      networkStep.hidden=runStep.hidden=ready;
-      if(ready)guideStatus.textContent='';
-      pairText.textContent=ready?'Connector ready. Approve the connection to open your link.':'When Terminal says Connector running, pair here.';
-    }
-    function startConnectorWatch(wait=120000){
-      clearTimeout(watchTimer);
-      const seq=setupRevision,deadline=Date.now()+wait;
-      const check=async()=>{
-        if(setup.hidden||!pane.open||seq!==setupRevision)return;
-        const ready=await checkConnector();
-        if(setup.hidden||!pane.open||seq!==setupRevision)return;
-        showReady(ready);
-        if(!ready&&Date.now()<deadline)watchTimer=setTimeout(check,3500);
-      };
-      check();
-    }
-    function openPairing(){
-      if(pairWindow&&!pairWindow.closed){pairWindow.focus();return;}
-      clearTimeout(pairHint);
-      pairWindow=window.open(connectorOrigin+'/pair','_blank','popup,width=470,height=350');
-      if(!pairWindow){instructions.open=true;msg.textContent='Allow pop-ups or enter the code from Terminal in Connection options.';return;}
-      msg.textContent='Select Allow MPsStudio in the pairing window.';
-      pairHint=setTimeout(()=>{
-        if(pairWindow&&!pairWindow.closed&&!setup.hidden){
-          msg.textContent='Finish pairing in the OMERO window, or use the code from Terminal in Connection options.';
-        }
-      },18000);
-    }
-    pairButton.onclick=async()=>{
-      const seq=setupRevision;
-      pairButton.disabled=true;msg.textContent='Checking for the OMERO connector…';
-      try{
-        const ready=await checkConnector();if(seq!==setupRevision)return;
-        showReady(ready);
-        if(ready){openPairing();return;}
-        msg.textContent='Connector not ready. Run the command, sign in and leave Terminal open. Allow local network access if your browser asks.';
-        startConnectorWatch();
-      }finally{pairButton.disabled=false;}
-    };
-    addEventListener('message',event=>{
-      if(event.origin!==connectorOrigin||!pairWindow||event.source!==pairWindow||event.data?.type!=='mps-omero-pair')return;
-      const {token,host,prefix='',api}=event.data;
-      if(typeof token!=='string'||!/^[A-Za-z0-9_-]{32}$/.test(token))return;
-      clearTimeout(pairHint);pairWindow=null;
-      const active=readOmeroLink();
-      if(!active||active.site!==host+prefix){showReady(false);msg.textContent='The connector is signed in to a different OMERO site. Stop it in Terminal and run the command for this link.';return;}
-      if(api!==2){showReady(false);msg.textContent='Stop the earlier connector with Ctrl+C in Terminal, then run the command for this link.';return;}
-      pairedSite=active.site;pairing.value=token;guideStatus.textContent='';form.requestSubmit();
-    });
-    async function regionApi(req,{signal,timeout=60000,expect='application/json'}={}){
-      const endpoint=assisted?'/omero-region':connectorOrigin+'/omero-region';
+    const pairing=elem('input');pairing.type='password';pairing.autocomplete='off';pairing.placeholder='Pairing code';pairing.setAttribute('aria-label','OMERO pairing code');
+    if(!assisted)setup.append(pairing);else setup.hidden=true;
+    async function regionApi(req){
+      const endpoint=assisted?'/omero-region':'http://127.0.0.1:18732/omero-region';
       const headers={'Content-Type':'application/json'};
       if(!assisted){
-        setup.hidden=hasPairing(req.host+req.prefix);
-        if(!setup.hidden)throw Error('Start the connector and pair it here.');
+        setup.hidden=!!pairing.value.trim();
+        if(!setup.hidden){pairing.focus();throw Error((req.plate?'Plate '+req.plate:'Image '+req.image)+' needs an OMERO session. Enter the connector pairing code below and press Connect again.');}
         headers.Authorization='Bearer '+pairing.value.trim();
       }
       let r;
-      try{
-        const deadline=AbortSignal.timeout(timeout);
-        r=await fetch(endpoint,{method:'POST',headers,signal:signal?AbortSignal.any([signal,deadline]):deadline,body:JSON.stringify({...req,api:2}),credentials:'omit',redirect:'error'});
-      }catch(error){
-        if(signal?.aborted)throw error;
-        if(error.name==='TimeoutError')throw Error('OMERO took too long to respond. Try again or choose a smaller region.');
-        if(!assisted){readyUntil=0;setup.hidden=false;showReady(false);}
-        throw Error('Cannot reach the local OMERO connector. Start it and allow local network access in your browser.');
-      }
-      if(!r.ok){
-        if(!assisted&&r.status===403){pairing.value='';pairedSite=null;setup.hidden=false;throw Error('Pair with the running OMERO connector again.');}
-        const error=(await r.text()).slice(0,200);
-        if(!assisted&&r.status===400&&!pairedSite&&error.includes('different OMERO')){
-          pairing.value='';setup.hidden=false;showReady(false);
-        }
-        throw Error(error);
-      }
-      if(!r.headers.get('content-type')?.includes(expect)){
-        r.body?.cancel().catch(()=>{});setup.hidden=false;instructions.open=true;
-        throw Error('Stop the earlier connector with Ctrl+C in Terminal, then copy and run this setup command.');
-      }
-      pairedSite=req.host+req.prefix;
+      try{r=await fetch(endpoint,{method:'POST',headers,signal:AbortSignal.timeout(60000),body:JSON.stringify(req),credentials:'omit',redirect:'error'});}
+      catch{setup.hidden=false;throw Error('Cannot reach the local OMERO connector. Start it and allow local network access in your browser.');}
+      if(!r.ok){if(r.status===403)setup.hidden=false;throw Error((await r.text()).slice(0,200));}
       return r;
     }
-    async function prepareImage(req,label,seq,signal){
-      if(window.__mpsAsking||converting)throw Error('Finish the current image selection or load first.');
-      msg.textContent='Reading the full field dimensions…';
-      const metadata=await (await regionApi({...req,action:'describe'},{signal})).json();
-      if(seq!==revision)return;
-      if(window.__mpsAsking||converting)throw Error('Finish the current image selection or load first.');
-      const s={W:metadata.width,H:metadata.height,C:metadata.channels.length,Z:metadata.z,T:metadata.t,kind:metadata.kind,umX:metadata.umX,umY:metadata.umY,names:metadata.channels,label:label||metadata.name||'OMERO image '+req.image};
-      const tile=metadata.tile,pr={tiled:!!tile,bw:tile?.width||s.W,bh:tile?.height||1};
-      const bytesPerPixel=Number(s.kind.slice(1))*s.C;
-      const limit=Math.min(metadata.byteLimit,Math.floor(MPS_MEM.cfg().mem*1048576*.2));
-      const bytes=r=>r.w*r.h*bytesPerPixel;
-      const fullFits=bytes({w:s.W,h:s.H})<=limit;
-      const side=Math.max(1,Math.floor(Math.sqrt(limit/bytesPerPixel)*.65));
-      const w=Math.min(s.W,tile?Math.max(tile.width,Math.floor(side/tile.width)*tile.width):side);
-      const h=Math.min(s.H,tile?Math.max(tile.height,Math.floor(side/tile.height)*tile.height):side);
-      const initial={x:Math.max(0,Math.min(s.W-w,Math.round((req.x??s.W/2)-w/2))),
-        y:Math.max(0,Math.min(s.H-h,Math.round((req.y??s.H/2)-h/2))),w,h};
-      if(tile){initial.x=Math.floor(initial.x/tile.width)*tile.width;initial.y=Math.floor(initial.y/tile.height)*tile.height;}
-      const remote={z:Math.min(req.z,s.Z-1),t:Math.min(req.t,s.T-1),fullFits,limit,bytes,initial,signal,
-        preview:async(index,signal)=>await (await regionApi({...req,...index,action:'preview'},{signal,expect:'image/jpeg'})).blob()};
-      msg.textContent=s.label+' · '+s.W.toLocaleString()+' × '+s.H.toLocaleString()+' px · '+s.C+' channels';
-      const choice=await askLargeOpen({name:s.label,size:bytes({w:s.W,h:s.H})},{layout:'OMERO image'},s,pr,null,null,remote);
-      if(!choice||choice.exit||seq!==revision)return;
-      const R=MPS_BIG.region(s,pr,choice),labelForLoad=s.label+(choice.region==='all'?'':' · region');
-      const ctl=remoteController,job=newImageJob(labelForLoad);
-      const stop=job.el.querySelector('button'),stopJob=stop.onclick;
-      stop.onclick=()=>{stopJob();ctl.abort();};
-      const note=loadDetails(s,R,'Converted to OME-Zarr','OMERO image '+req.image+' · Z '+(choice.z+1)+' of '+s.Z+' · T '+(choice.t+1)+' of '+s.T);
-      const results={};
-      msg.textContent='Loading native pixels from OMERO…';
-      try{
-        await intake(async run=>{
-          job.text('Reading native pixels from OMERO');
-          const r=await regionApi({...req,action:'read',region:R,label:labelForLoad,z:choice.z,t:choice.t},{signal,timeout:240000,expect:'image/tiff'});
-          const total=Number(r.headers.get('Content-Length')),parts=[];
-          const reader=r.body.getReader();
-          let received=0;
-          for(;;){
-            const {value,done}=await reader.read();
-            if(done)break;
-            if(!run.alive()||signal.aborted){await reader.cancel();return {batches:[],stores:[]};}
-            parts.push(value);received+=value.byteLength;
-            if(total)job.set(received,2*total,'Receiving native pixels');
-          }
-          if(!run.alive()||signal.aborted)return {batches:[],stores:[]};
-          results.region=JSON.parse(r.headers.get('X-OMERO-Region')||'null');
-          results.file=new File(parts,'OMERO-'+req.image+'-'+crypto.randomUUID().slice(0,8)+'.ome.tif',{type:'image/tiff'});
-          return {batches:[[results.file]],stores:[]};
-        },{imageJob:job,describeImage:()=>({label:labelForLoad,loadNote:note})});
-        if(seq!==revision||signal.aborted)return;
-        const row=results.file&&panels.findLast(v=>v.sourceName===results.file.name);
-        if(!row)throw Error(qC('report').textContent||'The selected area did not load.');
-        present(row.d,null,HEIF_PROCESS.displayData(row));
-        msg.textContent=row.d.channels.length+' channels opened in Inspector. '+note;
-        const means=results.region?.means;
-        if(means?.length){
-          const report=labelForLoad+' · '+note+' · Mean intensity '+means.map((v,i)=>'C'+(i+1)+' '+(v==null?'unavailable':Number(v.toPrecision(6)))).join(' · ');
-          window.__mpsRecord?.('OMERO','Region measurement',report);
-        }
-      }finally{
-        if(!job.done)job.finish(signal.aborted?'Stopped':'Failed to load OMERO image',!signal.aborted);
-        if(signal.aborted&&seq===revision)msg.textContent='OMERO read stopped.';
-      }
-    }
-    link.addEventListener('input',()=>{
-      cancelRead();source=null;controls.hidden=true;pathOptions.open=false;pathOptions.hidden=true;
-      plateMap.replaceChildren();sourceLabel='';choices.hidden=true;choices.onchange=null;
-      msg.textContent=guideStatus.textContent='';setupRevision++;clearTimeout(watchTimer);
-      const info=readOmeroLink();
-      hint.hidden=!!info;example.hidden=!!info;setup.hidden=!info||assisted||hasPairing(info.site);
-      if(info){preparePairing(info);showReady(false);}
-    });
-    link.addEventListener('paste',()=>setTimeout(()=>{
-      if(readOmeroLink())form.requestSubmit();
-    },0));
+    async function openAll(req,seq){const r=await regionApi(req);if(seq!==revision)return;const file=new File([await r.blob()],'OMERO-'+req.image+'-'+crypto.randomUUID().slice(0,8)+'.ome.tif');await importTIFF(file);if(seq!==revision)return;const row=panels.findLast(v=>v.sourceName===file.name||v.label.includes(file.name.replace('.ome.tif','')));if(!row)throw Error('Could not identify the imported region.');present(row.d,null,HEIF_PROCESS.displayData(row));msg.textContent=row.d.channels.length+' channels opened in Inspector.';const region=JSON.parse(r.headers.get('X-OMERO-Region')||'null');
+      if(region){const report=[sourceLabel,'Image '+req.image,'X '+region.x+' · Y '+region.y+' · '+region.w+' × '+region.h+' px','Z '+(req.z+1)+' · T '+(req.t+1),'Mean intensity '+region.means.map((v,i)=>'C'+(i+1)+' '+(v==null?'unavailable':Number(v.toPrecision(6)))).join(' · ')].filter(Boolean).join(' | ');msg.append(elem('p',report));window.__mpsRecord?.('OMERO','Region measurement',report);}}
+    link.addEventListener('paste',()=>setTimeout(()=>{if(link.value.trim())form.requestSubmit();},0));
+    link.addEventListener('input',()=>{plateMap.replaceChildren();sourceLabel='';choices.hidden=true;choices.onchange=null;});
     form.onsubmit=async e=>{e.preventDefault();cancelRead();const seq=revision;plateMap.replaceChildren();sourceLabel='';choices.hidden=true;try{
-      const info=readOmeroLink();if(!info)throw Error('Paste an HTTPS OMERO plate, image or PathViewer link.');
-      const {url:input,plate,image,slide,hash,prefix,site}=info;
-      preparePairing(info);
-      const index=key=>/^\d+$/.test(hash.get(key)||'')?Number(hash.get(key)):0;
-      const coord=key=>hash.has(key)&&Number.isFinite(Number(hash.get(key)))?Number(hash.get(key)):null;
-      const req={host:input.host,prefix,z:index('z'),t:index('t'),x:coord('x'),y:coord('y')};
-      if(assisted||hasPairing(site)){setup.hidden=true;pathOptions.hidden=true;controls.hidden=true;msg.textContent='Reading OMERO…';
+      const input=new URL(link.value.trim());if(input.protocol!=='https:'||input.username||input.password)throw Error('Use an HTTPS OMERO link.');
+      const show=input.searchParams.get('show')||'',hash=new URLSearchParams(input.hash.replace(/^#\??/,'')),plate=/^plate-(\d+)$/.exec(show),image=/^image-(\d+)$/.exec(show);
+      const req={host:input.hostname,z:Number(hash.get('z')||0),t:Number(hash.get('t')||0),x:hash.has('x')?Number(hash.get('x')):null,y:hash.has('y')?Number(hash.get('y')):null};
+      if(assisted||plate||image||pairing.value.trim()){controls.hidden=true;msg.textContent='Reading OMERO…';
         if(plate){
-          remoteController=new AbortController();
-          const data=await(await regionApi({...req,plate:plate[1]},{signal:remoteController.signal})).json();
-          if(seq!==revision)return;
+          const data=await(await regionApi({...req,plate:plate[1]})).json();if(seq!==revision)return;
           const wells=new Map(data.wells.map(w=>[w.row+','+w.col,w]));
-          const table=elem('table');table.className='mps-plate-grid mps-omero-plate';
-          const heading=elem('thead'),headerRow=elem('tr');headerRow.append(elem('th',''));
-          for(let x=0;x<data.cols;x++){const th=elem('th',String(x+1));th.scope='col';headerRow.append(th);}
-          heading.append(headerRow);table.append(heading);
-          const grid=elem('tbody'),wrap=elem('div');wrap.className='mps-omero-plate-wrap';table.append(grid);wrap.append(table);
-          plateMap.append(elem('b','Plate '+plate[1]),wrap);
-          for(let y=0;y<data.rows;y++){
-            const tr=elem('tr'),rowhead=elem('th',rowName(y));rowhead.scope='row';tr.append(rowhead);grid.append(tr);
-            for(let x=0;x<data.cols;x++){
-              const well=wells.get(y+','+x),td=elem('td'),button=elem('button',well?.label||'—');
-              button.type='button';button.className='btn sm';button.disabled=!well?.count;td.append(button);tr.append(td);
-              if(button.disabled)continue;
-              button.setAttribute('aria-pressed','false');
-              button.onclick=async()=>{
-                if(converting){msg.textContent='Wait for the current image to finish loading.';return;}
-                cancelRead();const n=revision;choices.hidden=true;remoteController=new AbortController();const signal=remoteController.signal;
-                sourceLabel='Plate '+plate[1]+' · '+well.label;
-                for(const cell of grid.querySelectorAll('button:not(:disabled)'))cell.setAttribute('aria-pressed',String(cell===button));
-                msg.textContent='Reading '+well.label+'…';
-                try{
-                  const fields=await(await regionApi({...req,well:well.id},{signal})).json();if(n!==revision)return;
-                  if(!Array.isArray(fields)||fields.some(f=>!f.id||!f.width||!f.height)){
-                    setup.hidden=false;instructions.open=true;throw Error('Stop the earlier connector with Ctrl+C, then copy and run the new setup command.');
-                  }
-                  const title=f=> 'Field '+f.index+' · '+f.width.toLocaleString()+' × '+f.height.toLocaleString()+' px'+(f.name?' · '+f.name:'');
-                  const label=f=>sourceLabel+' · Field '+f.index+(f.name&&!/^Image\d+$/i.test(f.name)?' · '+f.name:'');
-                  choices.replaceChildren(new Option('Select a field in '+well.label,''),...fields.map(f=>new Option(title(f),f.id)));
-                  choices.hidden=fields.length<2;
-                  msg.textContent=fields.length?(fields.length+' field'+(fields.length===1?'':'s')+' in '+well.label+'.'):'No fields are available in this well.';
-                  if(fields.length===1)await prepareImage({...req,image:fields[0].id},label(fields[0]),n,signal);
-                  choices.onchange=async()=>{
-                    const field=fields.find(f=>String(f.id)===choices.value);
-                    if(!field||converting)return;
-                    cancelRead();const picked=revision;remoteController=new AbortController();
-                    try{await prepareImage({...req,image:field.id},label(field),picked,remoteController.signal);}
-                    catch(e){if(picked===revision)msg.textContent=e.message;}
-                  };
-                }catch(e){if(n===revision)msg.textContent=e.message;}
-              };
-            }
+          const grid=elem('div');grid.style.cssText='display:grid;gap:4px;overflow:auto;padding:6px 0';grid.style.gridTemplateColumns='repeat('+data.cols+',minmax(3em,1fr))';
+          plateMap.append(elem('b','Plate '+plate[1]),grid);
+          for(let y=0;y<data.rows;y++)for(let x=0;x<data.cols;x++){
+            const well=wells.get(y+','+x),button=elem('button',well?.label||'—');button.type='button';button.className='btn sm';button.disabled=!well?.count;grid.append(button);
+            if(!button.disabled)button.onclick=async()=>{
+              const n=++revision;choices.hidden=true;sourceLabel='Plate '+plate[1]+' · '+well.label;
+              for(const cell of grid.children)cell.setAttribute('aria-pressed',String(cell===button));
+              msg.textContent='Reading '+well.label+'…';
+              try{const fields=await(await regionApi({...req,well:well.id})).json();if(n!==revision)return;
+                choices.replaceChildren(new Option('Select a field in '+well.label,''),...fields.map(([id,title])=>new Option(title,id)));choices.hidden=false;
+                msg.textContent=fields.length+' fields in '+well.label+'.';
+                choices.onchange=async()=>{if(!choices.value)return;const seq=++revision;try{msg.textContent='Opening all channels…';await openAll({...req,image:choices.value},seq);}catch(e){if(seq===revision)msg.textContent=e.message;}};
+              }catch(e){if(n===revision)msg.textContent=e.message;}
+            };
           }
-          msg.textContent='Select a well to open its full-field preview.';return;
+          msg.textContent='Select a well to see its fields.';return;
         }
-        req.image=image;
-        remoteController=new AbortController();await prepareImage(req,'',seq,remoteController.signal);return;}
-      setup.hidden=false;
-      if(e.submitter===open)pairButton.click();else startConnectorWatch();
-      if(!slide)return;
-      pathOptions.hidden=false;
-      const url=input,p=hash,id=slide;
-      pathOptions.ontoggle=()=>{if(pathOptions.open&&!source)loadPathOptions(url,p,id,prefix);};
-    }catch(err){if(seq!==revision)return;source=null;controls.hidden=true;msg.textContent=err.message;}};
-    function loadPathOptions(url,p,id,prefix){
-      source={id,origin:url.origin,prefix};viewer.href=url.href;meta.href=new URL(prefix+'/webgateway/imgData/'+id+'/',url.origin);
+        req.image=image?.[1]||hash.get('slide');if(!/^\d+$/.test(req.image||''))throw Error('Choose an OMERO plate, image or PathViewer slide.');await openAll(req,seq);return;}
+      const url=new URL(link.value.trim()), p=new URLSearchParams(url.hash.replace(/^#\??/,'')),id=p.get('slide');
+      if(url.protocol!=='https:'||url.username||url.password||!/^\/pathviewer\/viewer\/?$/.test(url.pathname)||!/^\d+$/.test(id||'')||!Number.isSafeInteger(Number(id))||Number(id)<1)throw Error('Paste an HTTPS PathViewer link with a slide number.');
+      source={id,origin:url.origin};viewer.href=url.href;meta.href=new URL('/webgateway/imgData/'+id+'/',url.origin);
       for(const [k,offset] of [['x',256],['y',256],['z',-1],['t',-1]]){const n=Number(p.get(k));fields[k].value=Math.max(k==='x'||k==='y'?0:1,Math.round(Number.isFinite(n)?n:0)-offset);}
       for(const k of ['x','y','c','z','t'])fields[k].removeAttribute('max');fields.w.value=fields.h.value=512;fields.c.value=1;controls.hidden=false;updateLink();
       msg.textContent='Slide '+id+' · Choose a region and one channel. PathViewer opens at the shared position and zoom. Sign in on the OMERO site if prompted.';
@@ -13556,8 +13182,8 @@ const MPS_REGISTRAR=(()=>{
         for(const [k,a] of [['w','width'],['h','height']])if(+fields[k].value>v[a])fields[k].value=v[a];
         for(const [k,dim,extent] of [['x','width','w'],['y','height','h']])fields[k].value=Math.min(+fields[k].value,v[dim]-fields[extent].value);
         updateLink();msg.textContent='Connected · '+v.width+' × '+v.height+' px · '+v.c+' channels. '+(d.channels||[]).map((ch,i)=>(i+1)+' '+(ch.label||'')).join(' · ');
-      }).catch(()=>{if(source===selected&&load.disabled===false&&!msg.textContent.includes('TIFF'))msg.textContent='Open PathViewer for signed-in viewing. If direct reading is unavailable, use the TIFF download or the calibrated exporter.';});
-    }
+      }).catch(()=>{if(source===selected&&load.disabled===false&&!msg.textContent.includes('TIFF'))msg.textContent='Slide link ready. Open PathViewer for signed-in viewing. If direct reading is unavailable, use the TIFF download or the calibrated exporter.';});
+    }catch(err){if(seq!==revision)return;source=null;controls.hidden=true;msg.textContent=err.message;}};
     async function importTIFF(file){const h=new Uint8Array(await file.slice(0,4).arrayBuffer()),magic=Array.from(h).join(',');
       if(!['73,73,42,0','77,77,0,42','73,73,43,0','77,77,0,43'].includes(magic))throw Error('OMERO did not return a TIFF. Check your sign-in and slide information.');
       await convertFiles([file]);}
@@ -15191,7 +14817,7 @@ let t=0;const tick=()=>{if(el.matches(':hover')||document.querySelector(SLIDERS.
           return await readRelease(new URL('latest.json',base));
         }catch(error){
           if(!published)throw error;
-          const live=await readRelease(new URL('https://raw.githubusercontent.com/SCTwissell/mpsstudio/public-release/latest.json'));
+          const live=await readRelease(new URL('https://raw.githubusercontent.com/SCTwissell/mpsstudio/main/latest.json'));
           const response=await fetch(new URL(live.file,base),{
             method:'HEAD',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(4500)
           });
@@ -16467,7 +16093,7 @@ let t=0;const tick=()=>{if(el.matches(':hover')||document.querySelector(SLIDERS.
     const all=[];let openV=null;
     document.addEventListener('pointerdown',e=>{if(openV&&!openV.panel.contains(e.target)&&!stack.contains(e.target))setOpen(openV,false);},true);
     document.addEventListener('keydown',e=>{if(openV&&e.key==='Escape'){const tab=openV.tab;setOpen(openV,false);tab.focus();}});
-    const PAD_CLOSED=40,W=300;
+    const PAD_CLOSED=32,W=300;
     const push=()=>{host.style.transition='padding-left .28s cubic-bezier(.2,.8,.2,1)';host.style.paddingLeft=(PAD_CLOSED+(openV?W+12:0))+'px';
       host.style.minHeight=Math.max(0,stack.scrollHeight+70)+'px';};
     function setOpen(v,on){for(const x of all){const o=x===v&&on;x.panel.inert=!o;x.panel.classList.toggle('is-open',o);x.tab.setAttribute('aria-selected',String(o));}openV=on?v:null;push();}
@@ -16548,7 +16174,7 @@ let t=0;const tick=()=>{if(el.matches(':hover')||document.querySelector(SLIDERS.
       '.mps-vtab[aria-selected="true"]{background:color-mix(in srgb,#5cff9d 14%,var(--hz-section,#1b2326));border-color:#5cff9d;color:#eafff2}',
       '@keyframes mps-vpulse{0%,100%{box-shadow:0 4px 14px rgba(0,0,0,.28),0 0 6px rgba(92,255,157,.10)}50%{box-shadow:0 6px 18px rgba(0,0,0,.32),0 0 14px rgba(92,255,157,.26)}}',
       // panels: frosted, elevated, slide out from the tabs
-      '.mps-vpanel{position:absolute;left:36px;top:8px;bottom:8px;width:'+W+'px;z-index:30;display:flex;flex-direction:column;border-radius:12px;border:1px solid rgba(92,255,157,.28);background:color-mix(in srgb,var(--hz-section,#1b2326) 86%,transparent);backdrop-filter:blur(16px) saturate(1.2);-webkit-backdrop-filter:blur(16px) saturate(1.2);box-shadow:0 18px 44px rgba(0,0,0,.38),0 0 22px rgba(92,255,157,.10);opacity:0;transform:translateX(-14px) scale(.98);pointer-events:none;transition:opacity .22s,transform .26s cubic-bezier(.2,.8,.2,1)}',
+      '.mps-vpanel{position:absolute;left:28px;top:8px;bottom:8px;width:'+W+'px;z-index:30;display:flex;flex-direction:column;border-radius:12px;border:1px solid rgba(92,255,157,.28);background:color-mix(in srgb,var(--hz-section,#1b2326) 86%,transparent);backdrop-filter:blur(16px) saturate(1.2);-webkit-backdrop-filter:blur(16px) saturate(1.2);box-shadow:0 18px 44px rgba(0,0,0,.38),0 0 22px rgba(92,255,157,.10);opacity:0;transform:translateX(-14px) scale(.98);pointer-events:none;transition:opacity .22s,transform .26s cubic-bezier(.2,.8,.2,1)}',
       '.mps-vpanel.is-open{opacity:1;transform:none;pointer-events:auto}',
       '.mps-vhead{display:flex;align-items:center;justify-content:space-between;padding:9px 10px 7px 14px;border-bottom:1px solid rgba(92,255,157,.14)}',
       '.mps-vhead b{font:600 10.5px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.18em;color:#5cff9d}',
@@ -16565,9 +16191,9 @@ let t=0;const tick=()=>{if(el.matches(':hover')||document.querySelector(SLIDERS.
       '.mps-vbody .hlut-match.mps-in-vg>summary{display:none}',
       '#imws[data-workspace="imaging"][data-lut-rail="open"]{grid-template-columns:minmax(0,1fr)!important}',
       // the old side tabs of the panel and the big image are replaced by the stack
-      '.mps-insp-rail{display:none!important}','#imws [data-hz="work"]{padding-left:40px!important;position:relative}',
+      '.mps-insp-rail{display:none!important}','#imws [data-hz="work"]{padding-left:32px!important;position:relative}',
       '.mps-wtab{position:absolute;left:0;top:52px;z-index:31}','.mps-wtab.is-on{background:color-mix(in srgb,#5cff9d 14%,var(--hz-section,#1b2326));border-color:#5cff9d;color:#eafff2}',
-      '.mps-wpanel{left:36px;top:44px;bottom:12px;max-height:calc(100% - 56px)}',
+      '.mps-wpanel{left:28px;top:44px;bottom:12px;max-height:calc(100% - 56px)}',
       // Inspector title row: title · working light · ×
       '.mps-insp-head{display:flex;align-items:center;gap:10px;margin-bottom:6px}','.mps-insp-head .hz-inspect-title{flex:1}',
       '.mps-insp-led{width:9px;height:9px;border-radius:50%;background:#5cff9d;opacity:1;box-shadow:0 0 6px rgba(92,255,157,.7);transition:opacity .3s}',
