@@ -318,7 +318,7 @@ def serve(args, conn, server, address, public_origin, web_prefix, token, app):
                     self.answer(400,'text/plain',str(error).encode()[:500])
 
         server.RequestHandlerClass = Handler
-        print('Connector running. In MPsStudio, select Pair with OMERO connector. Press Ctrl+C here to close.')
+        print('Connector running. Return to MPsStudio and select Pair connector. Press Ctrl+C here to close.')
         if args.public_workspace:
             print('Manual pairing code:', token)
         else:

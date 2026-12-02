@@ -51,6 +51,6 @@ if ! "$conda_bin" run -n mps-omero python -c 'import omero.gateway, numpy, tifff
         python=3.9 zeroc-ice=3.6.5 omero-py numpy tifffile pillow
 fi
 
-curl -fsSL --retry 2 'https://sctwissell.github.io/mpsstudio/omero-connector.zip?release=41' -o "$folder/connector.zip"
+curl -fsSL --retry 2 'https://sctwissell.github.io/mpsstudio/omero-connector.zip?release=44' -o "$folder/connector.zip"
 unzip -oq "$folder/connector.zip" -d "$folder"
 "$conda_bin" run --no-capture-output -n mps-omero python "$folder/omero_workspace.py" "$@" --public-workspace
