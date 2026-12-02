@@ -25,7 +25,7 @@ window.workspaceMode=(()=>{
  media.addEventListener('change',()=>{if(preference==='system')update();});
  return {current,get preference(){return preference;},choose(value){preference=value;try{localStorage.setItem('mps-mode',value);}catch{}update();}};
 })();
-</script><script>window.__MPS_CLOUD_URL="https://script.google.com/macros/s/AKfycbyQi8VxSO70W33zziBZXCb0CA9Wb3PB450TrARNmZopj3gwO47m9fBO-BRKYy6ef03B/exec";</script><script>window.__MPS_BUILD={id:"b7026ec38dcb",built:"2026-12-02",kind:"test",ver:"38"};</script>
+</script><script>window.__MPS_CLOUD_URL="https://script.google.com/macros/s/AKfycbyQi8VxSO70W33zziBZXCb0CA9Wb3PB450TrARNmZopj3gwO47m9fBO-BRKYy6ef03B/exec";</script><script>window.__MPS_BUILD={id:"324c80e7a42e",built:"2026-12-02",kind:"test",ver:"39"};</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
@@ -13607,7 +13607,7 @@ const MPS_REGISTRAR=(()=>{
         if(well){await openWellFields(req,Number(well),'Well '+well);return;}
         if(plate){
           remoteController=new AbortController();
-          const data=await(await regionApi({...req,plate:plate[1]},{signal:remoteController.signal})).json();
+          const data=await(await regionApi({...req,plate:Number(plate)},{signal:remoteController.signal})).json();
           if(seq!==revision)return;
           const wells=new Map(data.wells.map(w=>[w.row+','+w.col,w]));
           const table=elem('table');table.className='mps-plate-grid mps-omero-plate';
