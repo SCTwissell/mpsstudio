@@ -1,15 +1,23 @@
 #!/usr/bin/env python3
-"""Read-only MPsStudio folder connector over the user's existing SSH login."""
+"""MPsStudio SSH terminal and read-only image-folder connector."""
 
 import argparse
 import base64
+import errno
+import fcntl
 import hmac
 import html
 import json
+import os
+import pty
 import re
 import secrets
 import shlex
+import struct
 import subprocess
+import sys
+import tempfile
+import termios
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from threading import Lock
 
@@ -231,6 +239,161 @@ class RemoteFolder:
                 raise ConnectionError("The SSH connection was interrupted. Restart the connector in Terminal.") from error
 
 
+def ssh_options(args):
+    options = ["ssh", "-a", "-x", "-e", "none", "-o", "PermitLocalCommand=no", "-o", "ConnectTimeout=15",
+               "-o", "ServerAliveInterval=15", "-o", "ServerAliveCountMax=2", "-o", "ClearAllForwardings=yes"]
+    if args.port:
+        options.extend(["-p", str(args.port)])
+    return options
+
+
+def reader_command(args, location):
+    payload = base64.b64encode(READER.encode()).decode()
+    command = f'import base64; exec(base64.b64decode("{payload}"))'
+    return [args.host, f"python3 -u -c {shlex.quote(command)} {location}"]
+
+
+def stop_process(process):
+    if process is None or process.poll() is not None:
+        return
+    process.terminate()
+    try:
+        process.wait(timeout=3)
+    except subprocess.TimeoutExpired:
+        process.kill()
+        process.wait()
+
+
+class SSHTerminal:
+    """A PTY for the configured SSH destination and a reader on the same SSH connection."""
+
+    def __init__(self, args, directory):
+        self.args = args
+        self.socket = os.path.join(directory, "ssh")
+        self.process = None
+        self.master = None
+        self.remote = None
+        self.pending = b""
+        self.size = None
+        self.lock = Lock()
+
+    @staticmethod
+    def dimensions(request):
+        cols, rows = request.get("cols", 80), request.get("rows", 22)
+        if type(cols) is not int or type(rows) is not int or not (20 <= cols <= 350 and 6 <= rows <= 120):
+            raise ValueError("Invalid terminal size.")
+        return cols, rows
+
+    def resize(self, fd, size):
+        if self.size != size:
+            cols, rows = size
+            fcntl.ioctl(fd, termios.TIOCSWINSZ, struct.pack("HHHH", rows, cols, 0, 0))
+            self.size = size
+
+    def start(self, request):
+        size = self.dimensions(request)
+        with self.lock:
+            if self.process and self.process.poll() is None:
+                return {"open": True}
+            self.clear()
+            self.master, slave = pty.openpty()
+            try:
+                os.set_blocking(self.master, False)
+                self.resize(slave, size)
+                # The child acquires a controlling terminal for SSH's native login prompts.
+                entry = ("import fcntl, os, sys, termios;"
+                         "fcntl.ioctl(0,termios.TIOCSCTTY,0);"
+                         "os.execvp(sys.argv[1],sys.argv[1:])")
+                ssh = [*ssh_options(self.args), "-tt", "-M", "-S", self.socket,
+                       "-o", "ControlPersist=no", "--", self.args.host]
+                self.process = subprocess.Popen([sys.executable, "-c", entry, *ssh],
+                                                stdin=slave, stdout=slave, stderr=slave, start_new_session=True,
+                                                env={**os.environ, "TERM": "xterm-256color"})
+                return {"open": True}
+            except OSError:
+                self.clear()
+                raise
+            finally:
+                os.close(slave)
+
+    def poll(self, request):
+        size = self.dimensions(request)
+        keys = request.get("keys", "")
+        if not isinstance(keys, str) or len(keys) > 1024:
+            raise ValueError("Too much terminal input.")
+        with self.lock:
+            if self.master is None:
+                return {"open": False, "ready": False, "output": ""}
+            output = bytearray()
+            running = self.process.poll() is None
+            if running:
+                self.resize(self.master, size)
+                self.pending += keys.encode()
+                if len(self.pending) > 16384:
+                    self.pending = b""
+                    raise ValueError("The remote terminal could not accept all input.")
+                if self.pending:
+                    try:
+                        count = os.write(self.master, self.pending)
+                        self.pending = self.pending[count:]
+                    except BlockingIOError:
+                        pass
+            for _ in range(4):
+                try:
+                    block = os.read(self.master, 16384)
+                    if not block:
+                        break
+                    output.extend(block)
+                except BlockingIOError:
+                    break
+                except OSError as error:
+                    if error.errno != errno.EIO:
+                        raise
+                    break
+            running = self.process.poll() is None
+            return {"open": running, "ready": running and os.path.exists(self.socket),
+                    "output": base64.b64encode(output).decode()}
+
+    def reader(self):
+        with self.lock:
+            if not self.process or self.process.poll() is not None or not os.path.exists(self.socket):
+                raise ConnectionError("Finish signing in to SSH first and leave the terminal connected.")
+            if self.remote and self.remote.process.poll() is None:
+                return self.remote
+            options = [*ssh_options(self.args), "-T", "-S", self.socket, "-o", "ControlMaster=no",
+                       "-o", "BatchMode=yes", "-o", "ProxyCommand=false"]
+            process = subprocess.Popen([*options, "--", *reader_command(self.args, "browse")],
+                                       stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+            try:
+                remote = RemoteFolder(process)
+                remote.connect()
+            except (OSError, RuntimeError):
+                stop_process(process)
+                raise ConnectionError("The signed-in SSH connection could not start the Python folder reader.")
+            self.remote = remote
+            return remote
+
+    def clear(self):
+        if self.remote:
+            stop_process(self.remote.process)
+            self.remote = None
+        stop_process(self.process)
+        self.process = None
+        if self.master is not None:
+            os.close(self.master)
+            self.master = None
+        try:
+            os.unlink(self.socket)
+        except FileNotFoundError:
+            pass
+        self.pending = b""
+        self.size = None
+
+    def close(self):
+        with self.lock:
+            self.clear()
+
+
 class FolderHandler(BaseHTTPRequestHandler):
     def setup(self):
         self.request.settimeout(20)
@@ -281,15 +444,21 @@ class FolderHandler(BaseHTTPRequestHandler):
             return
         args = self.server.connection_args
         bootstrap = json.dumps({"type": "mps-hpc-pair", "token": self.server.token,
-                                "host": args.host, "folder": args.folder, "port": args.port}).replace("<", "\\u003c")
+                                "host": args.host, "folder": args.folder, "port": args.port,
+                                "terminal": args.terminal}).replace("<", "\\u003c")
         if args.browse:
             self.show_picker(bootstrap)
             return
-        folder = html.escape(args.folder)
-        content = f"""<!doctype html><meta charset="utf-8"><title>Pair HPC folder</title>
+        if args.terminal:
+            title = "Allow HPC terminal"
+            description = f"Allow MPsStudio to open an SSH terminal on <code>{html.escape(args.host)}</code> and read the folders you choose."
+        else:
+            title = "Pair HPC folder"
+            description = f"Allow MPsStudio to browse and read files in <code>{html.escape(args.folder)}</code> on {html.escape(args.host)}."
+        content = f"""<!doctype html><meta charset="utf-8"><title>{title}</title>
         <style>body{{max-width:32rem;margin:2rem auto;padding:0 1rem;font:16px system-ui;color-scheme:light dark}}
         code{{overflow-wrap:anywhere}}button{{font:inherit;padding:.65rem 1rem;margin-right:.5rem}}</style>
-        <h1>Pair HPC folder</h1><p>Allow MPsStudio to browse and read files in <code>{folder}</code> on {html.escape(args.host)}.</p>
+        <h1>{title}</h1><p>{description}</p>
         <button id="allow" type="button">Allow MPsStudio</button><button id="cancel" type="button">Cancel</button>
         <script>
         const allow=document.getElementById('allow');
@@ -391,7 +560,8 @@ class FolderHandler(BaseHTTPRequestHandler):
 
     def send_result(self, request):
         try:
-            reply, payload = self.server.remote.request(request)
+            remote = self.server.terminal.reader() if self.server.terminal else self.server.remote
+            reply, payload = remote.request(request)
         except ConnectionError as error:
             self.reply(502, {"error": str(error)})
             return
@@ -432,12 +602,31 @@ class FolderHandler(BaseHTTPRequestHandler):
             return
         action = request.get("action")
         if action == "status":
-            self.reply(200, {"connector": "mps-hpc", "ready": self.server.remote.process.poll() is None,
-                             "picker": self.server.connection_args.browse})
+            terminal = self.server.terminal is not None
+            self.reply(200, {"connector": "mps-hpc", "ready": terminal or self.server.remote.process.poll() is None,
+                             "picker": self.server.connection_args.browse, "terminal": terminal})
             return
         supplied = self.headers.get("Authorization", "").encode()
         if not hmac.compare_digest(supplied, f"Bearer {self.server.token}".encode()):
             self.reply(403, {"error": "Pair the HPC connector to read this folder."})
+            return
+        terminal = self.server.terminal
+        if terminal and action in ("terminal_start", "terminal_poll", "terminal_close"):
+            try:
+                if action == "terminal_start":
+                    data = terminal.start(request)
+                elif action == "terminal_poll":
+                    data = terminal.poll(request)
+                else:
+                    terminal.close()
+                    data = {"open": False}
+            except (OSError, ValueError) as error:
+                self.reply(400, {"error": str(error)})
+                return
+            self.reply(200, data)
+            return
+        if terminal and action == "terminal_folder":
+            self.send_result({"action": "approve", "path": request.get("path")})
             return
         if action not in ("root", "list", "stat", "read"):
             self.reply(400, {"error": "Choose a supported folder operation."})
@@ -449,13 +638,14 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--host", required=True, help="SSH login, for example user@login.cluster.edu")
     location = parser.add_mutually_exclusive_group(required=True)
+    location.add_argument("--terminal", action="store_true", help="Pair a browser terminal, then sign in there")
     location.add_argument("--browse", action="store_true", help="Choose a folder after signing in to SSH")
     location.add_argument("--folder", help="HPC folder to share for this session")
     parser.add_argument("--port", type=int, help="SSH port if your facility specifies one")
     args = parser.parse_args()
     if not DESTINATION.fullmatch(args.host):
         parser.error("Enter an SSH login or host.")
-    if not args.browse and not args.folder.strip():
+    if not (args.browse or args.terminal) and not args.folder.strip():
         parser.error("Enter a folder path.")
     if args.port is not None and not 1 <= args.port <= 65535:
         parser.error("The SSH port must be from 1 to 65535.")
@@ -465,25 +655,31 @@ def main():
     except OSError:
         parser.exit(1, "The local HPC connector is already running or its port is in use. Close the earlier connector and retry.\n")
     with server:
-        payload = base64.b64encode(READER.encode()).decode()
-        reader = f'import base64; exec(base64.b64decode("{payload}"))'
+        server.connection_args = args
+        server.token = secrets.token_urlsafe(32)
+        server.picker_key = secrets.token_urlsafe(32)
+        server.terminal = None
+        if args.terminal:
+            with tempfile.TemporaryDirectory(prefix="mps-", dir="/tmp") as directory:
+                server.terminal = SSHTerminal(args, directory)
+                print("HPC connector ready. Return to MPsStudio and choose Launch SSH terminal.", flush=True)
+                try:
+                    server.serve_forever()
+                except KeyboardInterrupt:
+                    pass
+                finally:
+                    server.terminal.close()
+            return
         location = "browse" if args.browse else "fixed " + shlex.quote(args.folder)
-        remote_command = f"python3 -u -c {shlex.quote(reader)} {location}"
-        ssh = ["ssh", "-T", "-a", "-o", "ConnectTimeout=15", "-o", "ServerAliveInterval=15",
-               "-o", "ServerAliveCountMax=2", "-o", "ClearAllForwardings=yes"]
-        if args.port:
-            ssh.extend(["-p", str(args.port)])
         print(f"Signing in to {args.host}. Use your cluster's SSH login when Terminal prompts.", flush=True)
         try:
-            process = subprocess.Popen([*ssh, "--", args.host, remote_command], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+            process = subprocess.Popen([*ssh_options(args), "-T", "--", *reader_command(args, location)],
+                                       stdin=subprocess.PIPE, stdout=subprocess.PIPE)
         except OSError as error:
             parser.exit(1, f"Could not start SSH. {error}\n")
         try:
             server.remote = RemoteFolder(process)
             server.remote.connect()
-            server.connection_args = args
-            server.token = secrets.token_urlsafe(32)
-            server.picker_key = secrets.token_urlsafe(32)
             print("HPC connector running. Return to MPsStudio and select Pair HPC connector. Press Ctrl+C here to close.", flush=True)
             server.serve_forever()
         except KeyboardInterrupt:
@@ -491,13 +687,7 @@ def main():
         except (OSError, RuntimeError) as error:
             parser.exit(1, f"Could not open the HPC folder. {error}\n")
         finally:
-            if process.poll() is None:
-                process.terminate()
-                try:
-                    process.wait(timeout=3)
-                except subprocess.TimeoutExpired:
-                    process.kill()
-                    process.wait()
+            stop_process(process)
 
 
 if __name__ == "__main__":
