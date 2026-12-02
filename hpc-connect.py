@@ -19,7 +19,7 @@ import sys
 import tempfile
 import termios
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from threading import Lock
+from threading import Lock, Thread
 
 ORIGIN = "https://sctwissell.github.io"
 LOCAL_HOST = "127.0.0.1"
@@ -261,7 +261,22 @@ def stop_process(process):
         process.wait(timeout=3)
     except subprocess.TimeoutExpired:
         process.kill()
-        process.wait()
+        try:
+            process.wait(timeout=3)
+        except subprocess.TimeoutExpired:
+            pass
+
+
+def clean_terminal(master, processes, socket):
+    if master is not None:
+        os.close(master)
+    for process in processes:
+        stop_process(process)
+    if socket:
+        try:
+            os.unlink(socket)
+        except FileNotFoundError:
+            pass
 
 
 class SSHTerminal:
@@ -269,7 +284,8 @@ class SSHTerminal:
 
     def __init__(self, args, directory):
         self.args = args
-        self.socket = os.path.join(directory, "ssh")
+        self.directory = directory
+        self.socket = None
         self.process = None
         self.master = None
         self.remote = None
@@ -296,6 +312,7 @@ class SSHTerminal:
             if self.process and self.process.poll() is None:
                 return {"open": True}
             self.clear()
+            self.socket = os.path.join(self.directory, secrets.token_hex(6))
             self.master, slave = pty.openpty()
             try:
                 os.set_blocking(self.master, False)
@@ -374,20 +391,15 @@ class SSHTerminal:
             return remote
 
     def clear(self):
-        if self.remote:
-            stop_process(self.remote.process)
-            self.remote = None
-        stop_process(self.process)
-        self.process = None
-        if self.master is not None:
-            os.close(self.master)
-            self.master = None
-        try:
-            os.unlink(self.socket)
-        except FileNotFoundError:
-            pass
+        master, socket = self.master, self.socket
+        processes = (self.process, self.remote.process if self.remote else None)
+        self.master = self.socket = self.process = self.remote = None
         self.pending = b""
         self.size = None
+        # Closing a multiplexed SSH child can linger on some systems. Detach its state
+        # before reaping it, so a disconnect or another login can respond immediately.
+        if master is not None or socket or any(processes):
+            Thread(target=clean_terminal, args=(master, processes, socket), daemon=True).start()
 
     def close(self):
         with self.lock:
