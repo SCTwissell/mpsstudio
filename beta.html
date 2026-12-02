@@ -25,7 +25,7 @@ window.workspaceMode=(()=>{
  media.addEventListener('change',()=>{if(preference==='system')update();});
  return {current,get preference(){return preference;},choose(value){preference=value;try{localStorage.setItem('mps-mode',value);}catch{}update();}};
 })();
-</script><script>window.__MPS_CLOUD_URL="https://script.google.com/macros/s/AKfycbyQi8VxSO70W33zziBZXCb0CA9Wb3PB450TrARNmZopj3gwO47m9fBO-BRKYy6ef03B/exec";</script><script>window.__MPS_BUILD={id:"65210c45a506",built:"2026-12-02",kind:"test",ver:"37"};</script>
+</script><script>window.__MPS_CLOUD_URL="https://script.google.com/macros/s/AKfycbyQi8VxSO70W33zziBZXCb0CA9Wb3PB450TrARNmZopj3gwO47m9fBO-BRKYy6ef03B/exec";</script><script>window.__MPS_BUILD={id:"b7026ec38dcb",built:"2026-12-02",kind:"test",ver:"38"};</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
@@ -2344,10 +2344,17 @@ html #imws .mps-speedbox .mps-sp-rows{margin:0}
 .mps-omero-steps>li{padding-block:.25rem}
 .mps-omero-steps>li>.btn{margin-inline-start:.6rem}
 .mps-omero-example,.mps-omero-path,.mps-omero-setup>details{font-size:.9em}
-.mps-omero-command-row{display:flex;align-items:center;gap:.55rem;flex-wrap:wrap;margin-top:.4rem}
-.mps-omero-command{margin:0;flex:1 1 18rem;min-width:0;overflow:auto;border:1px solid var(--line);border-radius:7px;background:var(--hz-secondary,var(--soft))}
-.mps-omero .mps-omero-command>code{font-family:ui-monospace,monospace;white-space:pre;overflow-wrap:normal;font-size:.85rem;padding:.55rem .65rem}
-.mps-omero-command-row>.btn{flex:none}
+.mps-code-card{box-sizing:border-box;min-width:0;max-width:68rem;margin:.4rem 0;background:#111b18;color:#d4f6e5;border:1px solid #3c6657;border-radius:9px;overflow:hidden}
+.mps-code-head{display:flex;justify-content:space-between;gap:.5rem;align-items:center;flex-wrap:wrap;padding:.42rem .65rem;border-bottom:1px solid #375347;background:#182923;color:#a8efc9}
+.mps-code-head>span{font-size:.78rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
+#imws .mps-code-head>.btn{background:#13221c;color:#d4f6e5;border-color:#6b9a84}
+.mps-code-body{padding:.55rem .65rem}
+.mps-omero-command{margin:0;color:inherit}
+#imws .mps-omero .mps-omero-command>code{font-family:ui-monospace,monospace!important;white-space:pre-wrap;overflow-wrap:anywhere;font-size:.85rem;padding:.55rem .65rem}
+#imws .mps-code-field{box-sizing:border-box;color:#d4f6e5;background:#111b18;border:1px solid #658774;border-radius:5px;font-family:ui-monospace,monospace!important}
+#imws textarea.mps-code-field{display:block;width:100%;margin:0;padding:.65rem;border:0}
+#imws .mps-omero form input[type=url]{min-width:min(12em,100%)}
+#imws>.imwsb{padding-inline-end:var(--mps-activity-space,16px)!important}
 .mps-omero-plate-wrap{width:100%;overflow:auto;margin:.45rem 0}
 .mps-omero-plate{min-width:28rem}
 .mps-omero-plate button{width:100%;font-variant-numeric:tabular-nums}
@@ -7217,7 +7224,7 @@ const MPS_MEM=(()=>{
     slow:{label:'Raccoon',about:'bare minimum, for old or busy computers',mem:384,workers:1,parallel:1},
     human:{label:'Human',about:'balanced',mem:clamp(ramMB/8,768,2048),workers:clamp(Math.floor(cores/4),1,2),parallel:1},
     cheetah:{label:'Cheetah',about:'fast',mem:clamp(ramMB/4,1536,4096),workers:clamp(Math.floor(cores/2),1,8),parallel:1},
-    angel:{label:'Condor',about:'high throughput',mem:Math.max(2048,ramMB*0.75),workers:clamp(cores-1,1,16),parallel:2},
+    angel:{label:'Concorde',about:'high throughput',mem:Math.max(2048,ramMB*0.75),workers:clamp(cores-1,1,16),parallel:2},
     mets:{label:'Mets way',about:'maximum throughput',mem:Math.max(2048,ramMB),workers:cores,parallel:4}
   };
   for(const k of order){const l=L[k];l.mem=Math.round(l.mem);l.cacheMB=k==='slow'?64:Math.round(Math.min(cacheCap,l.mem*0.25));l.convertMB=l.mem-l.cacheMB;}
@@ -11873,7 +11880,7 @@ const MPS_REGISTRAR=(()=>{
   const loadedList=elem('ul');loadedList.className='hz-loaded-list';loadedSection.append(loadedHeading,loadedList);
   let removeButtons=[];
   const qcCard=elem('details');qcCard.className='hz-workspace-card hz-qc-card';qcCard.hidden=true;qcCard.open=false;
-  const qcHeading=elem('summary','How the viewer works');qcHeading.id='heif_quality_heading';
+  const qcHeading=elem('summary','How it works');qcHeading.id='heif_quality_heading';
   qcCard.setAttribute('aria-labelledby',qcHeading.id);
   const methodIndex=elem('div');methodIndex.className='hz-methods';
   const methods=new Map();
@@ -11909,6 +11916,11 @@ const MPS_REGISTRAR=(()=>{
   methodSection('import','Load images & project Z').append(methodTable('Image loading and maximum projection',[
     ['OME-Zarr pyramid','Stores image tiles locally. Zoomed-out overviews average 2 × 2 XY blocks; close zoom uses native tiles. This is storage and display, not a crop.',['Format spec','https://ngff.openmicroscopy.org/0.4/']],
     ['Z maximum projection','For each XY pixel, keeps the maximum across Z for that channel, position and time point. Bright features at different depths can overlap in the projection.']
+  ]));
+  methodSection('speed','PC and connection checks').append(methodTable('Speed checks and recommendations',[
+    ['Computer','A short compute benchmark and browser-reported memory and cores determine a suggested profile. You can choose any preset.'],
+    ['Internet','A small read from the MPsStudio web host estimates response time and download speed. For OMERO, an unreachable connection, response over 400 ms, or transfer below 3 Mbps caps the suggestion at Human. This estimate describes the route to MPsStudio.'],
+    ['HPC storage','Choose a mounted folder to test read access. The check times up to 1 MB from one image. Unavailable storage or read speed below 10 MB/s caps the HPC suggestion at Human.']
   ]));
   const qcSNR=methodSection('snr','Signal quality · SNR');
   const qcMethod=elem('p','Otsu separates sampled full-resolution pixels into a brighter class and a background class.');
@@ -12513,17 +12525,58 @@ const MPS_REGISTRAR=(()=>{
       if(typeof d.show==='function'){d.show();push();startPreview();if(docked)d.scrollIntoView({block:'nearest',behavior:'smooth'});}else{result=choice();d.remove();resolve(result);}
     });
   }
+  let speedSource='local',hpcSample=null;
+  const speedSourceEvents=new EventTarget();
+  function setSpeedSource(source){
+    speedSource=source;speedSourceEvents.dispatchEvent(new Event('change'));
+  }
   const spec=elem('details');spec.open=true;spec.className='hz-import-surface';
   spec.append(elem('summary','PC Spec Check'),wsRow,pcNote);
   const pcFiles=elem('details'),hpc=elem('details');
   pcFiles.className=hpc.className='mps-omero';
   pcFiles.append(elem('summary','Open from your PC'),importUI,sessionHint,wsNote);
+  pcFiles.addEventListener('click',e=>{
+    if(e.isTrusted&&e.target.closest('button')?.matches('[data-hc="choose"],[data-hc="folder"]'))setSpeedSource('local');
+  });
   const mount=elem('button','Choose mounted folder');mount.type='button';mount.className='btn sm';
-  mount.onclick=()=>{pcFiles.open=true;qC('folder').click();};
+  mount.onclick=()=>{setSpeedSource('hpc');pcFiles.open=true;qC('folder').click();};
   const mountPlate=elem('button','Open mounted plate');mountPlate.type='button';mountPlate.className='btn sm';
-  mountPlate.onclick=()=>plateBtn.click();
-  const mountActions=elem('div');mountActions.className='hz-controls';mountActions.append(mount,mountPlate);
-  hpc.append(elem('summary','Connect to HPC'),elem('p','Mount the cluster storage on your computer, then open a folder or browse a plate by well.'),mountActions);
+  mountPlate.onclick=()=>{setSpeedSource('hpc');plateBtn.click();};
+  const hpcCheck=elem('button','Check HPC connection');hpcCheck.type='button';hpcCheck.className='btn sm';
+  const hpcResult=elem('p');hpcResult.className='cnote';hpcResult.setAttribute('role','status');
+  hpcCheck.onclick=async()=>{
+    if(!window.showDirectoryPicker){hpcResult.textContent='Use Chrome or Edge to check a mounted HPC folder.';return;}
+    hpcCheck.disabled=true;
+    try{
+      const dir=await window.showDirectoryPicker({id:'mps-hpc-check',mode:'read'});
+      hpcSample=null;setSpeedSource('hpc');hpcResult.textContent='Checking mounted storage…';
+      const deadline=AbortSignal.timeout(7000);
+      const inspect=async()=>{
+        let examined=0;
+        const pending=[{folder:dir,depth:0}];
+        while(pending.length&&examined<80&&!deadline.aborted){
+          const {folder,depth}=pending.shift();
+          for await(const handle of folder.values()){
+            if(++examined>80||deadline.aborted)break;
+            if(handle.kind==='directory'&&depth<2){pending.push({folder:handle,depth:depth+1});continue;}
+            if(handle.kind!=='file'||!/\.(nd2|tiff?|btf|tf2|tf8|png|jpe?g)$/i.test(handle.name))continue;
+            const start=performance.now(),f=await handle.getFile();
+            const bytes=(await f.slice(0,1024*1024).arrayBuffer()).byteLength;
+            if(bytes>=65536)return {ok:true,mbps:bytes/(Math.max(15,performance.now()-start)*1000)};
+          }
+        }
+        return {ok:true,mbps:null};
+      };
+      hpcSample=await Promise.race([inspect(),new Promise((_,reject)=>deadline.addEventListener('abort',()=>reject(Error('The folder took too long to respond.')),{once:true}))]);
+      hpcResult.textContent=hpcSample.mbps===null?'Mounted folder reachable. A readable image would let us estimate its read speed.'
+        :'Mounted folder reachable · sample read '+hpcSample.mbps.toFixed(1)+' MB/s.';
+      setSpeedSource('hpc');
+    }catch(error){
+      if(error.name!=='AbortError'){hpcSample={ok:false,mbps:null};hpcResult.textContent='HPC storage check failed. '+error.message;setSpeedSource('hpc');}
+    }finally{hpcCheck.disabled=false;}
+  };
+  const mountActions=elem('div');mountActions.className='hz-controls';mountActions.append(hpcCheck,mount,mountPlate);
+  hpc.append(elem('summary','Connect to HPC'),elem('p','Mount the cluster storage, then choose its folder to check access or open images.'),mountActions,hpcResult);
   importSurface.append(importHeading,pcFiles,hpc,importProgress,jobsBox);box.insertBefore(spec,ui);box.insertBefore(importSurface,ui);
   box.insertBefore(qcCard,ui);box.insertBefore(loadedSection,ui);
   function renderLoaded(){
@@ -13181,10 +13234,14 @@ const MPS_REGISTRAR=(()=>{
   {
     const pane=elem('details');pane.className='mps-omero';
     pane.append(elem('summary','Open from OMERO'));
-    const form=elem('form'), link=elem('input'), open=elem('button','Connect');
-    link.type='url';link.required=true;link.placeholder='Paste an OMERO slide, image or plate link';link.setAttribute('aria-label','OMERO link');
-    open.className='btn sm';form.append(link,open);
-    const hint=elem('p','Paste a link from your OMERO server. MPsStudio will check whether your connector is ready.');
+    const form=elem('form'),link=elem('input'),retryRead=elem('button','Retry opening link'),accessLink=elem('a','Check access in OMERO');
+    retryRead.type='submit';retryRead.className='btn sm';
+    accessLink.target='_blank';accessLink.rel='noopener noreferrer';accessLink.className='btn sm';
+    const retryActions=elem('div');retryActions.className='hz-controls';retryActions.hidden=true;accessLink.hidden=true;
+    retryActions.append(retryRead,accessLink);
+    link.type='url';link.required=true;link.placeholder='Paste an OMERO well, plate, image or slide link';link.setAttribute('aria-label','OMERO link');
+    form.id='mps-omero-link-form';form.append(link);retryRead.setAttribute('form',form.id);
+    const hint=elem('p','Copy the well link or the plate link from OMERO and paste it here.');
     hint.id='mps-omero-hint';hint.className='cnote mps-omero-hint';link.setAttribute('aria-describedby',hint.id);
     const msg=elem('p'),controls=elem('section');msg.className='cnote';msg.setAttribute('role','status');controls.hidden=true;
     const viewer=elem('a','View slide in PathViewer'),meta=elem('a','Slide information'),download=elem('a','Download native TIFF'),pick=elem('button','Open downloaded TIFF'),load=elem('button','Load region here');
@@ -13203,15 +13260,17 @@ const MPS_REGISTRAR=(()=>{
     const steps=elem('ol'),networkStep=elem('li'),runStep=elem('li'),pairStep=elem('li');steps.className='mps-omero-steps';
     networkStep.append(elem('strong','Network access. '),elem('span','Connect to your institution’s network or VPN if OMERO requires it.'));
     const commandBox=elem('pre');commandBox.className='mps-omero-command';commandBox.tabIndex=0;commandBox.setAttribute('aria-label','Terminal command');commandBox.append(startCommand);
-    const commandRow=elem('div');commandRow.className='mps-omero-command-row';commandRow.append(commandBox,copyCommand);
-    const runText=elem('span','Paste the command into Terminal on macOS or Linux. Sign in when prompted and keep Terminal open.');
+    const commandCard=elem('div');commandCard.className='mps-code-card';
+    const commandHeader=elem('div');commandHeader.className='mps-code-head';commandHeader.append(elem('span','Terminal'),copyCommand);
+    commandCard.append(commandHeader,commandBox);
+    const runText=elem('span','Paste the command into Terminal on macOS or Linux. Sign in to OMERO in Terminal with your username and password, then leave Terminal open.');
     const pairText=elem('span','When Terminal says Connector running, pair here.');
-    runStep.append(elem('strong','Start the connector. '),runText,commandRow);
+    runStep.append(elem('strong','Start the connector. '),runText,commandCard);
     pairStep.append(elem('strong','Pair with MPsStudio. '),pairText,pairButton);steps.append(networkStep,runStep,pairStep);
     const guideStatus=elem('p');guideStatus.className='cnote mps-omero-guide-status';guideStatus.setAttribute('role','status');
     copyCommand.onclick=async()=>{
-      try{await navigator.clipboard.writeText(startCommand.textContent);guideStatus.textContent='Command copied. Paste it into Terminal on macOS or Linux.';}
-      catch{const range=document.createRange();range.selectNodeContents(startCommand);const selection=getSelection();selection.removeAllRanges();selection.addRange(range);guideStatus.textContent='Copy the selected command into Terminal.';}
+      if(await copyOmeroCode(startCommand))guideStatus.textContent='Command copied. Paste it into Terminal on macOS or Linux.';
+      else guideStatus.textContent='Copy the selected command into Terminal.';
       startConnectorWatch();
     };
     const setupHost=elem('input'),setupPort=elem('input');
@@ -13221,28 +13280,50 @@ const MPS_REGISTRAR=(()=>{
     hostLabel.append(setupHost);portLabel.append(setupPort);
     const connectionFields=elem('div');connectionFields.className='mps-omero-fields';connectionFields.append(hostLabel,portLabel);
     instructions.append(
-      elem('p','OMERO normally detects the server automatically. Use these fields only if your facility supplied separate connection settings.'),
+      elem('p','Use the server hostname and port if auto-detection fails and your facility gave you separate OMERO connection settings.'),
       connectionFields,connectorDownload
     );
     const detected=elem('p');detected.className='cnote mps-omero-detected';
     setup.append(detected,steps,guideStatus,instructions);
     const example=elem('details');example.className='mps-omero-example';
     const exampleLink=elem('code','https://omeroplus.sanger.ac.uk/webclient/?show=plate-PLATE_ID');
-    example.append(elem('summary','See a Sanger example'),elem('p','For internal access, join the Sanger network or VPN first. Replace PLATE_ID with your plate number. Other institutions use their own OMERO address.'),exampleLink);
+    example.append(elem('summary','See an example'),elem('p','Copy the well link or the plate link from OMERO. The example below uses a Sanger plate. Replace PLATE_ID with your plate number.'),exampleLink);
     const advanced=elem('details'),cmd=elem('code'),helper=elem('a','Download region exporter');
     helper.href='https://sctwissell.github.io/mpsstudio/omero_region.py';helper.download='omero_region.py';helper.target='_blank';helper.rel='noopener';
     const help=elem('p','For a calibrated OME-TIFF with every channel, use an OMERO Python environment with omero-py, numpy and tifffile. Replace OMERO_SERVER with your facility’s server address. Sign in at the terminal, then open the resulting TIFF here.');
-    advanced.append(elem('summary','Export all channels with calibration'),help,helper,cmd);
+    const exportCard=elem('div');exportCard.className='mps-code-card';
+    const exportHead=elem('div');exportHead.className='mps-code-head';
+    const copyExport=elem('button','Copy Terminal command');copyExport.type='button';copyExport.className='btn sm';
+    const exportPre=elem('pre');exportPre.className='mps-omero-command';exportPre.append(cmd);
+    copyExport.onclick=async()=>{msg.textContent=await copyOmeroCode(cmd)?'Command copied.':'Copy the selected command.';};
+    exportHead.append(elem('span','Terminal'),copyExport);exportCard.append(exportHead,exportPre);
+    advanced.append(elem('summary','Export all channels with calibration'),help,helper,exportCard);
+    async function copyOmeroCode(code){
+      try{await navigator.clipboard.writeText(code.textContent);return true;}
+      catch{const range=document.createRange();range.selectNodeContents(code);const selection=getSelection();selection.removeAllRanges();selection.addRange(range);return false;}
+    }
     const actions=elem('div');actions.className='hz-controls';actions.append(load,download,pick);
     const sources=elem('div');sources.className='hz-controls';sources.append(viewer,meta);
     const imp=elem('input');imp.type='file';imp.accept='.tif,.tiff';imp.hidden=true;
     pick.onclick=()=>imp.click();
     const pathOptions=elem('details');pathOptions.className='mps-omero-path';pathOptions.hidden=true;
     pathOptions.append(elem('summary','PathViewer TIFF options'),controls);
-    controls.append(sources,nums,actions,imp,advanced);pane.append(form,hint,msg,setup,example,pathOptions);pcFiles.before(pane);
+    const howOmero=elem('button','How OMERO works');howOmero.type='button';howOmero.className='hz-method-link';
+    howOmero.onclick=()=>{
+      const activity=qcCard.closest('.mps-activity');
+      if(activity&&!activity.classList.contains('is-open'))activity.querySelector('.mps-activity-tab').click();
+      openMethod('omero');
+    };
+    controls.append(sources,nums,actions,imp,advanced);pane.append(form,hint,msg,setup,retryActions,example,pathOptions,howOmero);pcFiles.before(pane);
     let source=null,controller=null,remoteController=null,revision=0;
-    const guide=methodSection('omero','OMERO · native region');
-    guide.append(elem('p','A crop reads one rectangular area of the original channel at the chosen Z and time. Coordinates start at zero at the top left. The form numbers channels, Z and time from one and converts them to the server’s zero-based indices.'));
+    const guide=methodSection('omero','OMERO connection');
+    guide.append(methodTable('OMERO connection and data',[
+      ['Sign in and pair','Run the command and enter your OMERO username and password in Terminal. The local connector signs in to your institution’s OMERO server. MPsStudio talks to it on this computer using a pairing code for that connector session.'],
+      ['Browse a plate or well','MPsStudio reads the layout and field metadata. The whole-field preview is an OMERO-rendered image used to choose where to look.'],
+      ['Open a region','The connector reads native pixels for every channel at the selected Z plane and time point. A read can cover the full field when it fits the load budget. On stitched images, use storage tiles when the server reports a grid, or select in pixels.'],
+      ['Original images and browser copies','The connector uses read-only image and metadata requests. The originals stay in OMERO, with your institution’s access controls. MPsStudio keeps a browser-local working copy. The connector removes its temporary transfer file after sending it.']
+    ]));
+    guide.append(elem('p','Region coordinates start at zero at the top left. The panel numbers Z and time points from one.'));
     const fig=elem('figure'),graph=document.createElementNS('http://www.w3.org/2000/svg','svg');graph.setAttribute('viewBox','0 0 300 120');graph.setAttribute('role','img');graph.setAttribute('aria-label','A smaller rectangle at x, y inside the full image');
     graph.innerHTML='<rect x="6" y="6" width="286" height="105" fill="none" stroke="currentColor"/><rect x="105" y="42" width="79" height="43" fill="#56b4e9" fill-opacity=".25" stroke="currentColor"/><g fill="currentColor" font-size="12"><text x="10" y="23">Full image W × H</text><text x="105" y="37">(x, y)</text><text x="117" y="67">w × h</text></g>';
     graph.style.maxWidth='360px';fig.append(graph,Object.assign(elem('figcaption','Crop(i, j) = source(x + i, y + j, channel, Z, time). Fraction of the source area = w × h / (W × H).'),{className:'math-notation'}));
@@ -13261,14 +13342,19 @@ const MPS_REGISTRAR=(()=>{
       cmd.textContent='python omero_region.py --host OMERO_SERVER --image '+source.id+' --x '+v.x+' --y '+v.y+' --width '+v.w+' --height '+v.h+' --z '+v.z+' --time '+v.t+' --output region.ome.tif';download.removeAttribute('aria-disabled');}catch{cmd.textContent='Check the region settings.';download.removeAttribute('href');download.setAttribute('aria-disabled','true');}}
     nums.addEventListener('input',()=>{cancelRead();updateLink();msg.textContent='';});
 
-    const plateMap=elem('div');setup.after(plateMap);let sourceLabel='';
+    const plateMap=elem('div');setup.after(plateMap);
     const choices=elem('select');choices.setAttribute('aria-label','Choose a well and field');choices.hidden=true;plateMap.after(choices);
     const assisted=location.hostname==='127.0.0.1'&&location.pathname==='/';
     const connectorOrigin='http://127.0.0.1:18732';
-    const pairing=elem('input');pairing.type='password';pairing.autocomplete='off';pairing.placeholder='Pairing code';pairing.setAttribute('aria-label','OMERO pairing code');pairing.setAttribute('form',form.id='mps-omero-link-form');
+    const pairing=elem('input');pairing.type='password';pairing.autocomplete='off';pairing.placeholder='Pairing code';pairing.setAttribute('aria-label','OMERO pairing code');pairing.setAttribute('form',form.id);pairing.className='mps-code-field';
     const manualPair=elem('label','Manual pairing code ');manualPair.append(pairing);
-    const manualRow=elem('div');manualRow.className='hz-controls';manualRow.append(manualPair);
-    instructions.append(manualRow,elem('p','If the pairing window is unavailable, paste the code from Terminal and select Connect.'));
+    const useCode=elem('button','Use pairing code');useCode.type='submit';useCode.className='btn sm';useCode.setAttribute('form',form.id);
+    const manualRow=elem('div');manualRow.className='mps-code-card';
+    const codeHead=elem('div');codeHead.className='mps-code-head';codeHead.append(elem('span','Manual pairing'),useCode);
+    const codeBody=elem('div');codeBody.className='mps-code-body';codeBody.append(manualPair);
+    manualRow.append(codeHead,codeBody);
+    useCode.disabled=true;pairing.addEventListener('input',()=>{useCode.disabled=!pairing.value.trim();});
+    instructions.append(manualRow,elem('p','If the pairing window is unavailable, paste the temporary pairing code printed in Terminal.'));
     const shellArg=value=>"'"+value.replaceAll("'","'\"'\"'")+"'";
     let pairWindow=null,pairHint=0,pairedSite=null,readyUntil=0,watchTimer=0,checking=null,setupRevision=0;
     pairing.addEventListener('input',()=>{pairedSite=null;});
@@ -13279,16 +13365,17 @@ const MPS_REGISTRAR=(()=>{
       if(url.protocol!=='https:'||url.username||url.password)return null;
       const prefix=url.pathname.match(/^(.*)\/(?:webclient|pathviewer|webgateway|iviewer)(?:\/|$)/)?.[1]||'';
       const hash=new URLSearchParams(url.hash.replace(/^#\??/,''));
-      const show=url.searchParams.get('show')||'';
-      const plate=/^plate-(\d+)$/.exec(show)?.[1];
+      const show=(url.searchParams.get('show')||'').split('|');
+      const objectID=kind=>show.map(item=>new RegExp('^'+kind+'-(\\d+)$').exec(item)?.[1]).find(Boolean);
+      const plate=objectID('plate'),well=objectID('well');
       const slide=/\/pathviewer\/viewer\/?$/.test(url.pathname)?hash.get('slide'):null;
-      const image=/^image-(\d+)$/.exec(show)?.[1]||
+      const image=objectID('image')||
         /\/webgateway\/img_detail\/(\d+)\/?$/.exec(url.pathname)?.[1]||
         (/\/iviewer\/?$/.test(url.pathname)?url.searchParams.get('images'):null)||
         slide;
-      const id=plate||image;
+      const id=well||plate||image;
       if(!/^\d+$/.test(id||'')||!Number.isSafeInteger(+id)||+id<1)return null;
-      return {url,prefix,hash,plate,image,slide,site:url.host+prefix};
+      return {url,prefix,hash,plate,well,image,slide,site:url.host+prefix};
     }
     const hasPairing=site=>!!pairing.value.trim()&&(!pairedSite||pairedSite===site);
     function preparePairing(info=readOmeroLink()){
@@ -13369,7 +13456,7 @@ const MPS_REGISTRAR=(()=>{
       if(api!==2){showReady(false);msg.textContent='Stop the earlier connector with Ctrl+C in Terminal, then run the command for this link.';return;}
       pairedSite=active.site;pairing.value=token;guideStatus.textContent='';form.requestSubmit();
     });
-    async function regionApi(req,{signal,timeout=60000,expect='application/json'}={}){
+    async function regionApi(req,{signal,timeout=60000,expect='application/json',retry=true}={}){
       const endpoint=assisted?'/omero-region':connectorOrigin+'/omero-region';
       const headers={'Content-Type':'application/json'};
       if(!assisted){
@@ -13390,6 +13477,11 @@ const MPS_REGISTRAR=(()=>{
       if(!r.ok){
         if(!assisted&&r.status===403){pairing.value='';pairedSite=null;setup.hidden=false;throw Error('Pair with the running OMERO connector again.');}
         const error=(await r.text()).slice(0,200);
+        if(retry&&r.status===400&&(req.plate||req.well||req.action==='describe')&&/^(Plate|Well|Image) unavailable to this account\.?$/i.test(error)){
+          await new Promise(resolve=>setTimeout(resolve,800));
+          if(signal?.aborted)throw signal.reason;
+          return regionApi(req,{signal,timeout,expect,retry:false});
+        }
         if(!assisted&&r.status===400&&!pairedSite&&error.includes('different OMERO')){
           pairing.value='';setup.hidden=false;showReady(false);
         }
@@ -13466,10 +13558,34 @@ const MPS_REGISTRAR=(()=>{
         if(signal.aborted&&seq===revision)msg.textContent='OMERO read stopped.';
       }
     }
+    async function openWellFields(req,well,wellLabel){
+      const seq=revision;choices.hidden=true;remoteController=new AbortController();const signal=remoteController.signal;
+      msg.textContent='Reading '+wellLabel+'…';
+      try{
+        const fields=await(await regionApi({...req,well},{signal})).json();if(seq!==revision)return;
+        if(!Array.isArray(fields)||fields.some(f=>!f.id||!f.width||!f.height)){
+          setup.hidden=false;instructions.open=true;throw Error('Stop the earlier connector with Ctrl+C, then run the setup command.');
+        }
+        const title=f=>'Field '+f.index+' · '+f.width.toLocaleString()+' × '+f.height.toLocaleString()+' px'+(f.name?' · '+f.name:'');
+        const label=f=>wellLabel+' · Field '+f.index+(f.name&&!/^Image\d+$/i.test(f.name)?' · '+f.name:'');
+        choices.replaceChildren(new Option('Select a field in '+wellLabel,''),...fields.map(f=>new Option(title(f),f.id)));
+        choices.hidden=fields.length<2;
+        msg.textContent=fields.length?(fields.length+' field'+(fields.length===1?'':'s')+' in '+wellLabel+'.'):'No fields are available in this well.';
+        if(fields.length===1)await prepareImage({...req,image:fields[0].id},label(fields[0]),seq,signal);
+        choices.onchange=async()=>{
+          const field=fields.find(f=>String(f.id)===choices.value);
+          if(!field||converting)return;
+          cancelRead();const picked=revision;remoteController=new AbortController();
+          try{await prepareImage({...req,image:field.id},label(field),picked,remoteController.signal);}
+          catch(error){if(picked===revision)msg.textContent=error.message;}
+          finally{if(picked===revision)choices.value='';}
+        };
+      }catch(error){if(seq===revision)msg.textContent=error.message;}
+    }
     link.addEventListener('input',()=>{
       cancelRead();source=null;controls.hidden=true;pathOptions.open=false;pathOptions.hidden=true;
-      plateMap.replaceChildren();sourceLabel='';choices.hidden=true;choices.onchange=null;
-      msg.textContent=guideStatus.textContent='';setupRevision++;clearTimeout(watchTimer);
+      plateMap.replaceChildren();choices.hidden=true;choices.onchange=null;
+      msg.textContent=guideStatus.textContent='';retryActions.hidden=true;setupRevision++;clearTimeout(watchTimer);
       const info=readOmeroLink();
       hint.hidden=!!info;example.hidden=!!info;setup.hidden=!info||assisted||hasPairing(info.site);
       if(info){preparePairing(info);showReady(false);}
@@ -13477,14 +13593,18 @@ const MPS_REGISTRAR=(()=>{
     link.addEventListener('paste',()=>setTimeout(()=>{
       if(readOmeroLink())form.requestSubmit();
     },0));
-    form.onsubmit=async e=>{e.preventDefault();cancelRead();const seq=revision;plateMap.replaceChildren();sourceLabel='';choices.hidden=true;try{
-      const info=readOmeroLink();if(!info)throw Error('Paste an HTTPS OMERO plate, image or PathViewer link.');
-      const {url:input,plate,image,slide,hash,prefix,site}=info;
-      preparePairing(info);
+    link.addEventListener('keydown',e=>{
+      if(e.key==='Enter'&&!e.isComposing){e.preventDefault();form.requestSubmit();}
+    });
+    form.onsubmit=async e=>{e.preventDefault();cancelRead();const seq=revision;plateMap.replaceChildren();choices.hidden=true;choices.onchange=null;retryActions.hidden=true;accessLink.hidden=true;try{
+      const info=readOmeroLink();if(!info)throw Error('Paste an HTTPS OMERO well, plate, image or slide link.');
+      const {url:input,plate,well,image,slide,hash,prefix,site}=info;
+      setSpeedSource('omero');preparePairing(info);
       const index=key=>/^\d+$/.test(hash.get(key)||'')?Number(hash.get(key)):0;
       const coord=key=>hash.has(key)&&Number.isFinite(Number(hash.get(key)))?Number(hash.get(key)):null;
       const req={host:input.host,prefix,z:index('z'),t:index('t'),x:coord('x'),y:coord('y')};
       if(assisted||hasPairing(site)){setup.hidden=true;pathOptions.hidden=true;controls.hidden=true;msg.textContent='Reading OMERO…';
+        if(well){await openWellFields(req,Number(well),'Well '+well);return;}
         if(plate){
           remoteController=new AbortController();
           const data=await(await regionApi({...req,plate:plate[1]},{signal:remoteController.signal})).json();
@@ -13505,43 +13625,32 @@ const MPS_REGISTRAR=(()=>{
               button.setAttribute('aria-pressed','false');
               button.onclick=async()=>{
                 if(converting){msg.textContent='Wait for the current image to finish loading.';return;}
-                cancelRead();const n=revision;choices.hidden=true;remoteController=new AbortController();const signal=remoteController.signal;
-                sourceLabel='Plate '+plate[1]+' · '+well.label;
+                cancelRead();
                 for(const cell of grid.querySelectorAll('button:not(:disabled)'))cell.setAttribute('aria-pressed',String(cell===button));
-                msg.textContent='Reading '+well.label+'…';
-                try{
-                  const fields=await(await regionApi({...req,well:well.id},{signal})).json();if(n!==revision)return;
-                  if(!Array.isArray(fields)||fields.some(f=>!f.id||!f.width||!f.height)){
-                    setup.hidden=false;instructions.open=true;throw Error('Stop the earlier connector with Ctrl+C, then copy and run the new setup command.');
-                  }
-                  const title=f=> 'Field '+f.index+' · '+f.width.toLocaleString()+' × '+f.height.toLocaleString()+' px'+(f.name?' · '+f.name:'');
-                  const label=f=>sourceLabel+' · Field '+f.index+(f.name&&!/^Image\d+$/i.test(f.name)?' · '+f.name:'');
-                  choices.replaceChildren(new Option('Select a field in '+well.label,''),...fields.map(f=>new Option(title(f),f.id)));
-                  choices.hidden=fields.length<2;
-                  msg.textContent=fields.length?(fields.length+' field'+(fields.length===1?'':'s')+' in '+well.label+'.'):'No fields are available in this well.';
-                  if(fields.length===1)await prepareImage({...req,image:fields[0].id},label(fields[0]),n,signal);
-                  choices.onchange=async()=>{
-                    const field=fields.find(f=>String(f.id)===choices.value);
-                    if(!field||converting)return;
-                    cancelRead();const picked=revision;remoteController=new AbortController();
-                    try{await prepareImage({...req,image:field.id},label(field),picked,remoteController.signal);}
-                    catch(e){if(picked===revision)msg.textContent=e.message;}
-                  };
-                }catch(e){if(n===revision)msg.textContent=e.message;}
+                await openWellFields(req,well.id,'Plate '+plate+' · '+well.label);
               };
             }
           }
           msg.textContent='Select a well to open its full-field preview.';return;
         }
-        req.image=image;
+        req.image=Number(image);
         remoteController=new AbortController();await prepareImage(req,'',seq,remoteController.signal);return;}
-      setup.hidden=false;
-      if(e.submitter===open)pairButton.click();else startConnectorWatch();
+      setup.hidden=false;startConnectorWatch();
       if(!slide)return;
       pathOptions.hidden=false;
       const url=input,p=hash,id=slide;
       pathOptions.ontoggle=()=>{if(pathOptions.open&&!source)loadPathOptions(url,p,id,prefix);};
-    }catch(err){if(seq!==revision)return;source=null;controls.hidden=true;msg.textContent=err.message;}};
+    }catch(err){
+      if(seq!==revision)return;
+      source=null;controls.hidden=true;
+      const current=readOmeroLink();
+      retryActions.hidden=!current||!hasPairing(current.site);
+      if(current&&/^(Plate|Well|Image) unavailable to this account\.?$/i.test(err.message)){
+        msg.textContent='The connector signed in, but OMERO did not return this '+(current.well?'well':current.plate?'plate':'image')+'. Check the link using the same OMERO account.';
+        const safe=new URL(current.url);safe.searchParams.delete('bsession');
+        accessLink.href=safe.href;accessLink.hidden=false;
+      }else msg.textContent=err.message;
+    }};
     function loadPathOptions(url,p,id,prefix){
       source={id,origin:url.origin,prefix};viewer.href=url.href;meta.href=new URL(prefix+'/webgateway/imgData/'+id+'/',url.origin);
       for(const [k,offset] of [['x',256],['y',256],['z',-1],['t',-1]]){const n=Number(p.get(k));fields[k].value=Math.max(k==='x'||k==='y'?0:1,Math.round(Number.isFinite(n)?n:0)-offset);}
@@ -13865,10 +13974,13 @@ let t=0;const tick=()=>{if(el.matches(':hover')||document.querySelector(SLIDERS.
   const r1=elem('div');r1.className='mps-farm-row';r1.append(lab('Plate folder on the farm (read only)',fIn),lab('Output folder on the farm (new, outside the raw data)',fOut));
   const r2=elem('div');r2.className='mps-farm-row';r2.append(lab('Queue',fQ),lab('Cores',fN),lab('Memory (GB)',fM));
   const farmErr=elem('p','');farmErr.className='mps-farm-err';
-  const script=elem('textarea');script.readOnly=true;script.setAttribute('aria-label','Farm job script');
+  const script=elem('textarea');script.readOnly=true;script.className='mps-code-field';script.setAttribute('aria-label','Farm job script');
   const copyBtn=elem('button','Copy script');copyBtn.type='button';copyBtn.className='btn sm';
   const packNote=elem('p','Overview packs: one small folder per image (the 1/8-scale level and smaller ones, a maximum-intensity projection for Z stacks, plus a summary of every 512 × 512 tile), lossless, about 1–2% of the original. Run the script on a farm login node with  bash make_overviews.sh ; it starts one small job per image. Then press “Overview packs…” in the plate map and choose the output folder: every well opens instantly, and full resolution still comes from the raw file where you zoom. Needs Python with numpy and tifffile (pip install --user numpy tifffile).');packNote.className='cnote';
-  farm.append(farmHead,fMode,farmIntro,packNote,r1,r2,farmErr,script,copyBtn);
+  const farmCode=elem('div');farmCode.className='mps-code-card';
+  const farmCodeHead=elem('div');farmCodeHead.className='mps-code-head';farmCodeHead.append(elem('span','HPC Terminal'),copyBtn);
+  farmCode.append(farmCodeHead,script);
+  farm.append(farmHead,fMode,farmIntro,packNote,r1,r2,farmErr,farmCode);
   const groupsBar=elem('div');groupsBar.className='mps-groups';groupsBar.hidden=true;
   // the plate grid and, beside it, the open-image menu (when a well is opened)
   const plateRow=elem('div');plateRow.className='mps-plate-row';const plateSide=elem('div');plateSide.className='mps-plate-side';
@@ -15660,7 +15772,7 @@ let t=0;const tick=()=>{if(el.matches(':hover')||document.querySelector(SLIDERS.
   // ================= v20: ACTIVITY slider — progress lines and the processing record; slides in from the right and hides by itself =================
   try{
     const st=elem('style');st.textContent=[
-      '.mps-activity{position:fixed;right:0;top:64px;bottom:16px;width:min(440px,92vw);z-index:2147481000;display:flex;flex-direction:column;box-sizing:border-box;padding:14px 16px;border-radius:16px 0 0 16px;background:color-mix(in srgb,var(--bg,#fff) 94%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:-18px 0 40px rgba(0,0,0,.16);border:1px solid #2f9e5f33;border-right:0;transform:translateX(100%);transition:transform .3s cubic-bezier(.2,.8,.2,1)}',
+      '.mps-activity{position:fixed;right:0;top:64px;bottom:16px;width:min(440px,calc(100vw - 11rem));z-index:2147481000;display:flex;flex-direction:column;box-sizing:border-box;padding:14px 16px;border-radius:16px 0 0 16px;background:color-mix(in srgb,var(--bg,#fff) 94%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:-18px 0 40px rgba(0,0,0,.16);border:1px solid #2f9e5f33;border-right:0;transform:translateX(100%);transition:transform .3s cubic-bezier(.2,.8,.2,1)}',
       '.mps-activity.is-open{transform:none}',
       '.mps-activity-tab{position:absolute;right:100%;top:50%;transform:translateY(-50%) rotate(180deg);writing-mode:vertical-rl;padding:14px 7px;border:1px solid #2f9e5f55;border-left:0;border-radius:0 12px 12px 0;background:#0f1412;color:#5cff9d;font:700 11px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.16em;cursor:pointer;display:flex;align-items:center;gap:8px}',
       '.mps-activity-tab i{width:7px;height:7px;border-radius:50%;border:1px solid rgba(92,255,157,.5);background:transparent}',
@@ -15690,7 +15802,10 @@ let t=0;const tick=()=>{if(el.matches(':hover')||document.querySelector(SLIDERS.
 
     const workspace=document.getElementById('imws'), pageBody=workspace.querySelector('.imwsb');
     function fitActivity(){
-      if(pageBody&&!workspace.hidden)pageBody.style.paddingRight=(panel.classList.contains('is-open')?panel.offsetWidth+12:Math.max(30,tab.offsetWidth)+12)+'px';
+      if(!pageBody||workspace.hidden)return;
+      const tabWidth=Math.max(30,Math.ceil(tab.getBoundingClientRect().width));
+      const drawerWidth=panel.classList.contains('is-open')?panel.offsetWidth:0;
+      pageBody.style.setProperty('--mps-activity-space',tabWidth+drawerWidth+12+'px');
     }
     function paintActivity(){
       const open=panel.classList.contains('is-open'), busy=activeWork.size;
@@ -15711,7 +15826,8 @@ let t=0;const tick=()=>{if(el.matches(':hover')||document.querySelector(SLIDERS.
     close.onclick=()=>{setOpen(false);tab.focus();};
     panel.addEventListener('keydown',e=>{if(e.key==='Escape'&&panel.classList.contains('is-open')){e.preventDefault();e.stopPropagation();close.click();}});
     new MutationObserver(()=>{if(workspace.hidden)setOpen(false);else fitActivity();}).observe(workspace,{attributes:true,attributeFilter:['hidden']});
-    new ResizeObserver(fitActivity).observe(panel);
+    const activityResize=new ResizeObserver(fitActivity);
+    activityResize.observe(panel);activityResize.observe(tab);
     workEvents.addEventListener('change',paintActivity);setOpen(false);MPS_REC.box.open=true;
   }catch(e){console.error('MPsStudio block failed:',e);}
 
@@ -16674,31 +16790,62 @@ let t=0;const tick=()=>{if(el.matches(':hover')||document.querySelector(SLIDERS.
     const maxK=I.cores>=8&&(I.dm>=8||I.heapMB>=4000)?'angel':I.cores>=4&&(I.dm>=4||!I.dm)?'cheetah':I.cores>=2?'human':'slow';
     const recK=MPS_MEM.suggested;
     const sweetOf=(fast)=>{const r=O.indexOf(recK),m=Math.max(r,O.indexOf(maxK));let s=Math.round((r+m)/2);if(s===r&&m>r)s=r+1;if(fast===false)s=r;return O[Math.min(m,s)];};
+    let lastFast=null,internet=null;
+    const profileFor=(fast,source)=>{
+      const use=sweetOf(fast);let cap=null;
+      if(source==='omero'&&internet&&(!internet.ok||internet.latency>400||internet.mbps<3))cap='human';
+      if(source==='hpc'&&hpcSample&&(!hpcSample.ok||hpcSample.mbps!==null&&hpcSample.mbps<10))cap='human';
+      return cap&&O.indexOf(use)>O.indexOf(cap)?cap:use;
+    };
+    async function measureInternet(){
+      const build=window.__MPS_BUILD,limit=262144;
+      if(!build?.id||!build?.ver)return {ok:false};
+      const url=new URL('MPsStudio-v'+build.ver+'-'+build.id+'.html','https://sctwissell.github.io/mpsstudio/');
+      url.searchParams.set('speed-check',Date.now().toString(36));
+      const start=performance.now();
+      try{
+        const response=await fetch(url,{cache:'no-store',headers:{Range:'bytes=0-'+(limit-1)},signal:AbortSignal.timeout(4500)});
+        if(!response.ok||!response.body)return {ok:false};
+        const latency=Math.round(performance.now()-start),reader=response.body.getReader();
+        let bytes=0;
+        try{
+          while(bytes<limit){const {value,done}=await reader.read();if(done)break;bytes+=value.byteLength;}
+        }finally{reader.cancel().catch(()=>{});}
+        return {ok:bytes>0,latency,mbps:Math.min(bytes,limit)*8/(Math.max(1,performance.now()-start)*1000)};
+      }catch{return {ok:false};}
+    }
     const box=elem('div');box.className='mps-speedbox';box.setAttribute('role','group');box.setAttribute('aria-label','Speed check');
     const head=elem('div');head.className='mps-sp-head';const ttl=elem('b','SPEED CHECK');const run=elem('button','Run quick test');run.type='button';head.append(ttl,run);
     const pc=elem('div');pc.className='mps-sp-pc';
     const rows=elem('div');rows.className='mps-sp-rows';
     const note=elem('div');note.className='mps-sp-note';
-    box.append(head,pc,rows,note);memLabel.replaceWith(box);pcNote.hidden=true;
-    let lastFast=null;
+    const linkSpeed=elem('div');linkSpeed.className='mps-sp-note';linkSpeed.setAttribute('role','status');
+    box.append(head,pc,rows,note,linkSpeed);memLabel.replaceWith(box);pcNote.hidden=true;
     function paintSpeed(fast){
       pc.textContent=I.cores+' threads'+(I.dm?' · '+I.dm+(I.dm>=8?'+':'')+' GB reported':'');
+      const sourceLabel={local:'this computer',hpc:'HPC storage',omero:'OMERO'}[speedSource];
+      const suggested=profileFor(fast,speedSource);
       rows.replaceChildren(...O.map(k=>{
         const b=elem('button',lv(k).label);b.type='button';b.className='mps-sp-row';b.dataset.level=k;
-        b.disabled=fast===null;b.classList.toggle('is-sweet',fast!==null&&k===sweetOf(fast));b.setAttribute('aria-pressed',String(k===MPS_MEM.get()));b.title=MPS_MEM.describe(k)+' · '+lv(k).about;
+        b.disabled=fast===null;b.classList.toggle('is-sweet',fast!==null&&k===suggested);b.setAttribute('aria-pressed',String(k===MPS_MEM.get()));b.title=MPS_MEM.describe(k)+' · '+lv(k).about;
         b.onclick=()=>{memPick.value=k;memPick.dispatchEvent(new Event('change'));};return b;
       }));
-      note.textContent=fast===null?'Run the quick test to choose a profile.':MPS_MEM.cfg().label+' · '+MPS_MEM.describe(MPS_MEM.get())+' · Sweet spot: '+lv(sweetOf(fast)).label;
+      note.textContent=fast===null?'Run the quick test for a recommendation.':MPS_MEM.cfg().label+' · '+MPS_MEM.describe(MPS_MEM.get())+' · Suggested for '+sourceLabel+' · '+lv(suggested).label;
+      const network=internet?(internet.ok?'Internet to MPsStudio · '+internet.latency+' ms · '+internet.mbps.toFixed(1)+' Mbps':'Internet to MPsStudio unavailable'):'';
+      const storage=hpcSample?(hpcSample.ok?(hpcSample.mbps===null?'HPC storage reachable':'HPC storage · '+hpcSample.mbps.toFixed(1)+' MB/s'):'HPC storage unavailable'):'';
+      linkSpeed.textContent=[network,storage].filter(Boolean).join('  |  ');
     }
     paintSpeed(null);memPick.addEventListener('change',()=>paintSpeed(lastFast));
+    speedSourceEvents.addEventListener('change',()=>paintSpeed(lastFast));
     run.onclick=async()=>{
       const task=makeJob('Computer speed check','SPEED');task.el.querySelector('button').hidden=true;task.text('Testing');task.mirror(miniUnder(run));run.disabled=true;working(run,true);let dots=0;const tick=setInterval(()=>{note.textContent='> testing'+'.'.repeat(1+dots++%3);},180);
+      const linkTest=measureInternet();
       await new Promise(r=>setTimeout(r,60));
       // about a quarter of a second of number crunching, the kind of work image conversion does
       const a=new Float32Array(1<<20);for(let i=0;i<a.length;i++)a[i]=i%251;let passes=0,t0=performance.now(),acc=0;
       while(performance.now()-t0<260){for(let i=0;i<a.length;i++){acc+=a[i]*1.0001;}passes++;}
       const mops=Math.round(passes*a.length/(performance.now()-t0)/1000);
-      clearInterval(tick);lastFast=mops>=250;paintSpeed(lastFast);run.disabled=false;run.textContent='Run again';working(run,false);task.finish('Speed test complete');void acc;
+      internet=await linkTest;clearInterval(tick);lastFast=mops>=250;paintSpeed(lastFast);run.disabled=false;run.textContent='Run again';working(run,false);task.finish('Speed test complete');void acc;
     };
     const st=elem('style');st.textContent=[
       '.mps-speedbox{display:grid;gap:4px;min-width:260px;max-width:420px;padding:8px 10px;border-radius:8px;background:#0b100e;border:1px solid rgba(92,255,157,.28);box-shadow:inset 0 0 18px rgba(92,255,157,.05),0 0 12px rgba(92,255,157,.06);font:11px/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#9fdcbc}',
