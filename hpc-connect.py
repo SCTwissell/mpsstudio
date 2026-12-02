@@ -24,6 +24,7 @@ READY_LINE = "MPS_HPC_READY "
 READER = r"""
 import json
 import os
+import secrets
 import stat
 import sys
 from pathlib import Path
@@ -54,18 +55,21 @@ def describe(fd, name):
         return {"name": name, "kind": "file", "size": st.st_size, "modified": int(st.st_mtime * 1000)}
     return None
 
+browse = sys.argv[1] == "browse"
+approved = {}
+
 try:
-    root = Path(sys.argv[1]).expanduser().resolve(strict=True)
-    root_fd = os.open(root, DIR)
-    summary = describe(root_fd, root.name or "/")
-    handshake = {"ok": True, "folder": summary}
+    root = (Path.cwd() if browse else Path(sys.argv[2]).expanduser()).resolve(strict=True)
+    if not browse:
+        root_fd = os.open(root, DIR)
+    handshake = {"ok": True}
 except (OSError, ValueError) as error:
     handshake = {"ok": False, "error": str(error)}
 print("MPS_HPC_READY " + json.dumps(handshake), flush=True)
 if not handshake["ok"]:
     sys.exit(1)
 
-def open_entry(relative):
+def open_entry(root_fd, relative):
     if relative.is_absolute() or ".." in relative.parts:
         raise ValueError("Choose a path within the connected folder.")
     fd = os.open(".", DIR, dir_fd=root_fd)
@@ -102,11 +106,61 @@ def list_entries(fd):
                 raise ValueError("This folder contains more than 4,000 items. Connect to a smaller folder.")
     return entries
 
+def pick_directory(request):
+    path = Path(request.get("path") or root)
+    if not path.is_absolute():
+        raise ValueError("Choose a folder from the picker.")
+    path = path.resolve(strict=True)
+    action = request["action"]
+    if action == "navigate":
+        folders = []
+        truncated = False
+        with os.scandir(path) as directory:
+            for item in directory:
+                if item.name.startswith("."):
+                    continue
+                try:
+                    if not item.is_dir():
+                        continue
+                except OSError:
+                    continue
+                if len(folders) == 4000:
+                    truncated = True
+                    break
+                folders.append(item.name)
+        return {"path": str(path), "parent": str(path.parent) if path.parent != path else None,
+                "folders": sorted(folders, key=str.casefold), "truncated": truncated}, b""
+    fd = os.open(path, DIR)
+    identity = os.fstat(fd)
+    for scope, (folder, existing_fd) in approved.items():
+        if folder == path and os.path.samestat(identity, os.fstat(existing_fd)):
+            os.close(fd)
+            return {"scope": scope}, b""
+    if len(approved) >= 64:
+        os.close(fd)
+        raise ValueError("Close and restart the connector to choose more folders.")
+    scope = secrets.token_urlsafe(24)
+    approved[scope] = (path, fd)
+    return {"scope": scope}, b""
+
 def handle(request):
+    action = request["action"]
+    if action in ("navigate", "approve"):
+        if not browse:
+            raise ValueError("This connector is already limited to a folder.")
+        return pick_directory(request)
+    if browse:
+        selected = approved.get(request.get("scope"))
+        if not selected:
+            raise ValueError("Choose a folder in the picker first.")
+        directory, selected_fd = selected
+    else:
+        directory, selected_fd = root, root_fd
+    if action == "root":
+        return {"folder": describe(selected_fd, directory.name or "/"), "path": str(directory)}, b""
     relative = Path(request.get("path", ""))
-    fd = open_entry(relative)
+    fd = open_entry(selected_fd, relative)
     try:
-        action = request["action"]
         if action == "list":
             return {"entries": list_entries(fd)}, b""
         if action == "stat":
@@ -143,7 +197,6 @@ class RemoteFolder:
     def __init__(self, process):
         self.process = process
         self.lock = Lock()
-        self.folder = None
 
     def connect(self):
         for line in self.process.stdout:
@@ -151,7 +204,6 @@ class RemoteFolder:
                 message = json.loads(line[len(READY_LINE):])
                 if not message["ok"]:
                     raise RuntimeError(message["error"])
-                self.folder = message["folder"]
                 return
         raise RuntimeError("SSH could not open the folder. Check your login and path. The cluster needs Python 3.")
 
@@ -193,7 +245,13 @@ class FolderHandler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
-        if self.headers.get("Origin") == ORIGIN:
+        if content_type.startswith("text/html"):
+            self.send_header("X-Frame-Options", "DENY")
+            self.send_header("Referrer-Policy", "no-referrer")
+            self.send_header("Content-Security-Policy",
+                             "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; "
+                             "connect-src 'self'; frame-ancestors 'none'; base-uri 'none'")
+        if self.path == "/hpc" and self.headers.get("Origin") == ORIGIN:
             self.send_header("Access-Control-Allow-Origin", ORIGIN)
             self.send_header("Vary", "Origin")
             self.send_header("Access-Control-Allow-Methods", "POST, OPTIONS")
@@ -224,6 +282,9 @@ class FolderHandler(BaseHTTPRequestHandler):
         args = self.server.connection_args
         bootstrap = json.dumps({"type": "mps-hpc-pair", "token": self.server.token,
                                 "host": args.host, "folder": args.folder, "port": args.port}).replace("<", "\\u003c")
+        if args.browse:
+            self.show_picker(bootstrap)
+            return
         folder = html.escape(args.folder)
         content = f"""<!doctype html><meta charset="utf-8"><title>Pair HPC folder</title>
         <style>body{{max-width:32rem;margin:2rem auto;padding:0 1rem;font:16px system-ui;color-scheme:light dark}}
@@ -238,30 +299,97 @@ class FolderHandler(BaseHTTPRequestHandler):
         </script>"""
         self.answer(200, "text/html; charset=utf-8", content.encode())
 
-    def do_POST(self):
-        if not self.local_host() or self.path != "/hpc" or self.headers.get("Origin") != ORIGIN:
-            self.reply(403, {"error": "This request is outside MPsStudio."})
-            return
-        try:
-            count = int(self.headers.get("Content-Length", "0"))
-            if not 1 <= count <= 8192 or self.headers.get_content_type() != "application/json":
-                raise ValueError
-            request = json.loads(self.rfile.read(count))
-            if not isinstance(request, dict):
-                raise ValueError
-        except (ValueError, TypeError):
-            self.reply(400, {"error": "Invalid folder request."})
-            return
-        if request.get("action") == "status":
-            self.reply(200, {"connector": "mps-hpc", "ready": self.server.remote.process.poll() is None})
-            return
-        supplied = self.headers.get("Authorization", "").encode()
-        if not hmac.compare_digest(supplied, f"Bearer {self.server.token}".encode()):
-            self.reply(403, {"error": "Pair the HPC connector to read this folder."})
-            return
-        if request.get("action") == "root":
-            self.reply(200, {"folder": self.server.remote.folder})
-            return
+    def show_picker(self, bootstrap):
+        args = self.server.connection_args
+        key = json.dumps(self.server.picker_key)
+        content = f"""<!doctype html><html lang="en"><meta charset="utf-8">
+        <meta name="viewport" content="width=device-width,initial-scale=1"><title>Choose an HPC folder</title>
+        <style>
+        :root{{color-scheme:light dark}}
+        body{{box-sizing:border-box;max-width:42rem;margin:auto;padding:1.25rem;font:16px/1.4 system-ui}}
+        h1{{margin:0 0 .3rem;font-size:1.4rem}}p{{margin:.5rem 0}}
+        code{{overflow-wrap:anywhere;font-size:.9rem}}
+        .row{{display:flex;gap:.5rem;flex-wrap:wrap}}
+        button{{font:inherit;color:inherit;min-height:40px;padding:.4rem .75rem;border:1px solid GrayText;border-radius:7px;background:Canvas;cursor:pointer}}
+        button:hover{{border-color:Highlight}}button:focus-visible{{outline:2px solid Highlight;outline-offset:2px}}
+        button:disabled{{opacity:.5;cursor:default}}
+        #folders{{list-style:none;padding:0;margin:.75rem 0;max-height:44vh;overflow:auto;border:1px solid GrayText;border-radius:8px}}
+        #folders:empty{{display:none}}#folders li+li{{border-top:1px solid GrayText}}
+        #folders button{{display:block;text-align:start;width:100%;border:none;border-radius:0;overflow-wrap:anywhere}}
+        #folders button::before{{content:"";display:inline-block;width:.4em;height:.4em;margin-right:.8em;vertical-align:.14em;border:solid GrayText;border-width:1px 1px 0 0;transform:rotate(45deg)}}
+        #choose{{background:Highlight;color:HighlightText;border-color:Highlight}}
+        </style>
+        <h1>Choose an HPC folder</h1>
+        <p>Browse folders on <strong>{html.escape(args.host)}</strong>. Choose the folder MPsStudio may read.</p>
+        <p>Current folder <code id="current"></code></p>
+        <div class="row"><button type="button" id="up" disabled>Up one folder</button>
+        <button type="button" id="home">Login folder</button><button type="button" id="system">Server root</button></div>
+        <ul id="folders" aria-label="Subfolders"></ul>
+        <p id="status" role="status"></p>
+        <div class="row"><button type="button" id="choose" disabled>Use this folder</button>
+        <button type="button" id="cancel">Cancel</button></div>
+        <script>
+        const openerWindow=window.opener;
+        const get=id=>document.getElementById(id);
+        const current=get('current'),folders=get('folders'),status=get('status');
+        const up=get('up'),home=get('home'),system=get('system'),choose=get('choose');
+        const origin={json.dumps(ORIGIN)},key={key};
+        let listing=null,busy=false;
+        async function api(action,path){{
+          const result=await fetch('/pick',{{method:'POST',headers:{{'Content-Type':'application/json','X-HPC-Picker':key}},
+            body:JSON.stringify({{action,path}}),cache:'no-store',signal:AbortSignal.timeout(20000)}});
+          const data=await result.json();
+          if(!result.ok)throw Error(data.error||'Could not read the folder.');
+          return data;
+        }}
+        function controls(){{
+          home.disabled=system.disabled=busy||!openerWindow;
+          up.disabled=busy||!listing?.parent;choose.disabled=busy||!listing;
+          for(const item of folders.querySelectorAll('button'))item.disabled=busy;
+        }}
+        async function visit(path,focus=false){{
+          if(busy||!openerWindow)return;
+          busy=true;controls();status.textContent='Reading folders…';
+          try{{
+            const data=await api('navigate',path);
+            listing=data;current.textContent=data.path;folders.replaceChildren();
+            for(const name of data.folders){{
+              const item=document.createElement('li'),button=document.createElement('button');
+              button.type='button';button.textContent=name;
+              button.onclick=()=>visit((data.path==='/'?'/':data.path+'/')+name,true);item.append(button);folders.append(item);
+            }}
+            folders.scrollTop=0;
+            status.textContent=data.truncated?'Showing the first 4,000 subfolders.':data.folders.length?'':'This folder has no subfolders.';
+            if(focus)requestAnimationFrame(()=>(folders.querySelector('button')||choose).focus());
+          }}catch(error){{status.textContent=error.message;}}
+          finally{{busy=false;controls();}}
+        }}
+        up.onclick=()=>visit(listing.parent,true);home.onclick=()=>visit('',true);system.onclick=()=>visit('/',true);
+        choose.onclick=async()=>{{
+          if(!listing||busy||!openerWindow)return;
+          busy=true;controls();
+          try{{
+            const data=await api('approve',listing.path);
+            openerWindow.postMessage({{...{bootstrap},scope:data.scope}},origin);window.close();
+          }}catch(error){{status.textContent=error.message;}}
+          finally{{busy=false;controls();}}
+        }};
+        get('cancel').onclick=()=>window.close();
+        if(openerWindow)visit('');
+        else{{controls();status.textContent='Open this picker from Connect to HPC in MPsStudio.';}}
+        </script></html>"""
+        self.answer(200, "text/html; charset=utf-8", content.encode())
+
+    def read_request(self):
+        count = int(self.headers.get("Content-Length", "0"))
+        if not 1 <= count <= 8192 or self.headers.get_content_type() != "application/json":
+            raise ValueError
+        request = json.loads(self.rfile.read(count))
+        if not isinstance(request, dict):
+            raise ValueError
+        return request
+
+    def send_result(self, request):
         try:
             reply, payload = self.server.remote.request(request)
         except ConnectionError as error:
@@ -274,15 +402,61 @@ class FolderHandler(BaseHTTPRequestHandler):
         else:
             self.reply(200, reply)
 
+    def do_POST(self):
+        if not self.local_host():
+            self.reply(403, {"error": "This request is outside MPsStudio."})
+            return
+        if self.path == "/pick":
+            key = self.headers.get("X-HPC-Picker", "").encode()
+            if (self.headers.get("Origin") != f"http://{LOCAL_HOST}:{PORT}" or
+                not self.server.connection_args.browse or
+                not hmac.compare_digest(key, self.server.picker_key.encode())):
+                self.reply(403, {"error": "Open the folder picker from MPsStudio."})
+                return
+            try:
+                request = self.read_request()
+                if request.get("action") not in ("navigate", "approve"):
+                    raise ValueError
+            except (ValueError, TypeError, OSError):
+                self.reply(400, {"error": "Invalid folder picker request."})
+                return
+            self.send_result(request)
+            return
+        if self.path != "/hpc" or self.headers.get("Origin") != ORIGIN:
+            self.reply(403, {"error": "This request is outside MPsStudio."})
+            return
+        try:
+            request = self.read_request()
+        except (ValueError, TypeError, OSError):
+            self.reply(400, {"error": "Invalid folder request."})
+            return
+        action = request.get("action")
+        if action == "status":
+            self.reply(200, {"connector": "mps-hpc", "ready": self.server.remote.process.poll() is None,
+                             "picker": self.server.connection_args.browse})
+            return
+        supplied = self.headers.get("Authorization", "").encode()
+        if not hmac.compare_digest(supplied, f"Bearer {self.server.token}".encode()):
+            self.reply(403, {"error": "Pair the HPC connector to read this folder."})
+            return
+        if action not in ("root", "list", "stat", "read"):
+            self.reply(400, {"error": "Choose a supported folder operation."})
+            return
+        self.send_result(request)
+
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--host", required=True, help="SSH login, for example user@login.cluster.edu")
-    parser.add_argument("--folder", required=True, help="HPC folder to share for this session")
+    location = parser.add_mutually_exclusive_group(required=True)
+    location.add_argument("--browse", action="store_true", help="Choose a folder after signing in to SSH")
+    location.add_argument("--folder", help="HPC folder to share for this session")
     parser.add_argument("--port", type=int, help="SSH port if your facility specifies one")
     args = parser.parse_args()
-    if not DESTINATION.fullmatch(args.host) or not args.folder.strip():
-        parser.error("Enter an SSH host and a folder path.")
+    if not DESTINATION.fullmatch(args.host):
+        parser.error("Enter an SSH login or host.")
+    if not args.browse and not args.folder.strip():
+        parser.error("Enter a folder path.")
     if args.port is not None and not 1 <= args.port <= 65535:
         parser.error("The SSH port must be from 1 to 65535.")
 
@@ -293,7 +467,8 @@ def main():
     with server:
         payload = base64.b64encode(READER.encode()).decode()
         reader = f'import base64; exec(base64.b64decode("{payload}"))'
-        remote_command = f"python3 -u -c {shlex.quote(reader)} {shlex.quote(args.folder)}"
+        location = "browse" if args.browse else "fixed " + shlex.quote(args.folder)
+        remote_command = f"python3 -u -c {shlex.quote(reader)} {location}"
         ssh = ["ssh", "-T", "-a", "-o", "ConnectTimeout=15", "-o", "ServerAliveInterval=15",
                "-o", "ServerAliveCountMax=2", "-o", "ClearAllForwardings=yes"]
         if args.port:
@@ -308,6 +483,7 @@ def main():
             server.remote.connect()
             server.connection_args = args
             server.token = secrets.token_urlsafe(32)
+            server.picker_key = secrets.token_urlsafe(32)
             print("HPC connector running. Return to MPsStudio and select Pair HPC connector. Press Ctrl+C here to close.", flush=True)
             server.serve_forever()
         except KeyboardInterrupt:
