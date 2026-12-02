@@ -8,6 +8,26 @@ import getpass
 from pathlib import Path
 import os
 import tempfile
+from contextlib import contextmanager
+
+MAX_REGION_BYTES = 96 * 1024 * 1024
+PIXEL_TYPES = {
+    'int8': 'i1', 'uint8': 'u1', 'int16': 'i2', 'uint16': 'u2',
+    'int32': 'i4', 'uint32': 'u4', 'float': 'f4', 'double': 'f8',
+}
+
+
+@contextmanager
+def native_pixels(image):
+    pixels = image.getPrimaryPixels()
+    store = pixels._prepareRawPixelsStore()
+    try:
+        levels = store.getResolutionLevels()
+        if levels > 1:
+            store.setResolutionLevel(levels - 1)
+        yield pixels, store, levels
+    finally:
+        store.close()
 
 
 def export_region(image, args):
@@ -15,8 +35,8 @@ def export_region(image, args):
     import tifffile
 
     w, h = args.width, args.height
-    if min(args.x, args.y) < 0 or not (1 <= w <= 2048 and 1 <= h <= 2048):
-        raise ValueError("Choose positive dimensions up to 2048 px and a nonnegative origin.")
+    if min(args.x, args.y) < 0 or min(w, h) < 1:
+        raise ValueError("Choose positive dimensions and a nonnegative origin.")
     if args.x + w > image.getSizeX() or args.y + h > image.getSizeY():
         raise ValueError("The requested region extends beyond this image.")
     if not (1 <= args.z <= image.getSizeZ() and 1 <= args.time <= image.getSizeT()):
@@ -24,24 +44,9 @@ def export_region(image, args):
     channels = list(range(image.getSizeC())) if args.channel is None else [args.channel - 1]
     if not channels or any(c < 0 or c >= image.getSizeC() for c in channels):
         raise ValueError("The requested channel is outside this image.")
-    pixels = image.getPrimaryPixels()
-    region = (args.x, args.y, w, h)
     names = [ch.getLabel() or 'Channel '+str(i+1) for i, ch in enumerate(image.getChannels())]
-    requests = [(args.z-1, c, args.time-1, region) for c in channels]
-    tiles = iter(pixels.getTiles(requests))
-    first = np.asarray(next(tiles))
-    def planes():
-        from itertools import chain
-        for c, tile in zip(channels, chain([first], tiles)):
-            plane = np.asarray(tile)
-            if plane.shape != (h, w) or plane.dtype != first.dtype:
-                raise ValueError("Unexpected tile dimensions or pixel type from OMERO.")
-            print(f"Reading channel {c+1} of {image.getSizeC()}", flush=True)
-            if hasattr(args, "means"):
-                mean=float(plane.mean(dtype=np.float64))
-                args.means.append(mean if np.isfinite(mean) else None)
-            yield plane
     meta = {'axes':'CYX','Channel':{'Name':[names[c] for c in channels]},
+            'Name':getattr(args, 'label', None) or image.getName() or f'OMERO image {image.getId()}',
             'Description':f'OMERO image {image.getId()}, x={args.x}, y={args.y}, z={args.z}, t={args.time}; native pixels.'}
     for axis, value in [('X',image.getPixelSizeX()),('Y',image.getPixelSizeY())]:
         if value is not None and value > 0:
@@ -54,8 +59,32 @@ def export_region(image, args):
     with tempfile.NamedTemporaryFile(dir=output.parent,suffix='.ome.tif',delete=False) as f:
         tmp = Path(f.name)
     try:
-        tifffile.imwrite(tmp,planes(),shape=(len(channels),h,w),dtype=first.dtype,
-                         photometric='minisblack',ome=True,metadata=meta)
+        with native_pixels(image) as (pixels, store, _):
+            kind = PIXEL_TYPES.get(pixels.getPixelsType().value)
+            if not kind:
+                raise ValueError('This OMERO pixel type is not supported.')
+            dtype = np.dtype(kind)
+            if w * h * len(channels) * dtype.itemsize > MAX_REGION_BYTES:
+                raise ValueError('This selection exceeds the native read limit. Choose a smaller region.')
+
+            def planes():
+                chunk = 1024
+                for c in channels:
+                    print(f'Reading channel {c+1} of {image.getSizeC()}', flush=True)
+                    plane = np.empty((h, w), dtype=dtype)
+                    for y in range(0, h, chunk):
+                        for x in range(0, w, chunk):
+                            cw, ch = min(chunk, w-x), min(chunk, h-y)
+                            block = store.getTile(args.z-1, c, args.time-1, args.x+x, args.y+y, cw, ch)
+                            samples = np.frombuffer(block, dtype=dtype.newbyteorder('>'))
+                            plane[y:y+ch, x:x+cw] = samples.reshape(ch, cw)
+                    if hasattr(args, 'means'):
+                        mean = float(plane.mean(dtype=np.float64))
+                        args.means.append(mean if np.isfinite(mean) else None)
+                    yield plane
+
+            tifffile.imwrite(tmp, planes(), shape=(len(channels), h, w), dtype=dtype,
+                             photometric='minisblack', ome=True, metadata=meta)
         os.link(tmp,output)
     finally:
         tmp.unlink(missing_ok=True)

@@ -6,6 +6,7 @@ import getpass
 from html import escape
 import json
 import secrets
+import shutil
 import tempfile
 import webbrowser
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -13,7 +14,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from urllib.parse import urlsplit
 from urllib.request import urlopen
-from omero_region import export_region
+from omero_region import MAX_REGION_BYTES, PIXEL_TYPES, export_region, native_pixels
 
 
 def discover_servers(web_host, web_prefix):
@@ -23,8 +24,9 @@ def discover_servers(web_host, web_prefix):
     return [(server['host'], int(server['port'])) for server in servers if server.get('host')]
 
 
-def pairing_page(public_origin, web_host, token, nonce):
-    message = json.dumps({'type': 'mps-omero-pair', 'host': web_host, 'token': token}).replace('<', '\\u003c')
+def pairing_page(public_origin, web_host, web_prefix, token, nonce):
+    message = json.dumps({'type': 'mps-omero-pair', 'host': web_host, 'prefix': web_prefix,
+                          'token': token, 'api': 2}).replace('<', '\\u003c')
     return f"""<!doctype html><html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pair OMERO with MPsStudio</title>
@@ -46,6 +48,25 @@ pair.onclick = () => {{
 </script></html>""".encode()
 
 
+def image_details(image):
+    with native_pixels(image) as (pixels, store, levels):
+        kind = PIXEL_TYPES.get(pixels.getPixelsType().value)
+        if kind is None:
+            raise ValueError('This OMERO pixel type is not supported.')
+        tw, th = store.getTileSize() if levels > 1 else (0, 0)
+    width, height = image.getSizeX(), image.getSizeY()
+    grid = {'width': tw, 'height': th} if tw > 0 and th > 0 and (tw < width or th < height) else None
+    return {'id': image.getId(), 'name': image.getName(), 'width': width, 'height': height,
+            'channels': [ch.getLabel() or f'Channel {i+1}' for i, ch in enumerate(image.getChannels())],
+            'z': image.getSizeZ(), 't': image.getSizeT(), 'kind': kind, 'tile': grid,
+            'umX': image.getPixelSizeX(), 'umY': image.getPixelSizeY(),
+            'byteLimit': MAX_REGION_BYTES}
+
+
+class ConnectorServer(HTTPServer):
+    allow_reuse_address = True
+
+
 def main():
     from omero.gateway import BlitzGateway
     parser = argparse.ArgumentParser(description=__doc__)
@@ -53,6 +74,7 @@ def main():
     parser.add_argument('--web-host', required=True)
     parser.add_argument('--web-prefix', default='', help='Optional path before /webclient/ on the OMERO site')
     parser.add_argument('--port', type=int, help='Override the OMERO client port')
+    parser.add_argument('--user', help='OMERO username; the password is entered in Terminal')
     parser.add_argument('--public-workspace', action='store_true', help='Pair the public MPsStudio tab with this local session')
     args = parser.parse_args()
     web = urlsplit('https://'+args.web_host)
@@ -63,6 +85,10 @@ def main():
     if prefix.scheme or prefix.netloc or prefix.query or prefix.fragment or (prefix.path and not prefix.path.startswith('/')):
         parser.error('--web-prefix must be a path starting with /')
     web_prefix = prefix.path.rstrip('/')
+    if args.port is not None and not 1 <= args.port <= 65535:
+        parser.error('Use an OMERO client port from 1 to 65535.')
+    if args.host and not all(c.isalnum() or c in '.-:' for c in args.host):
+        parser.error('Use the OMERO client hostname supplied by your facility, without a protocol or path.')
     if args.host:
         client_host, client_port = args.host, args.port or 4064
     else:
@@ -71,7 +97,7 @@ def main():
         except (OSError, ValueError, KeyError, TypeError):
             servers = []
         if not servers:
-            parser.error('The web server did not list a client address. Ask your OMERO administrator and supply it with --host.')
+            parser.error('The web server did not list a client address. Enter the OMERO server hostname from your imaging facility in Connector setup and copy the command again.')
         if len(servers) > 1:
             for index, (host, port) in enumerate(servers, 1):
                 print(f'{index}. {host}:{port}')
@@ -89,13 +115,30 @@ def main():
     token = secrets.token_urlsafe(24)
     folder = Path(__file__).resolve().parent
     app = None if args.public_workspace else (folder / json.loads((folder/'latest.json').read_text())['file']).read_bytes()
+    try:
+        server = ConnectorServer(('127.0.0.1', 18732 if args.public_workspace else 0), BaseHTTPRequestHandler)
+    except OSError as error:
+        parser.exit(1, f'Cannot open the local connector ({error.strerror}). If an earlier connector is running, stop it with Ctrl+C in its Terminal window and retry.\n')
+    address = '127.0.0.1:'+str(server.server_port)
     print(f'Signing in to OMERO at {client_host}:{client_port}', flush=True)
-    with BlitzGateway(input('OMERO username: '), getpass.getpass('OMERO password: '),
-                      host=client_host, port=client_port, secure=True) as conn:
+    conn = BlitzGateway(args.user or input('OMERO username: ').strip(), getpass.getpass('OMERO password: '),
+                        host=client_host, port=client_port, secure=True)
+    with server:
+        if not conn.connect():
+            conn.close()
+            parser.exit(1, 'Could not sign in. Check your OMERO account and server address. Connect to your facility’s network or VPN if it is required.\n')
+        try:
+            serve(args, conn, server, address, public_origin, web_prefix, token, app)
+        finally:
+            conn.close()
+
+
+def serve(args, conn, server, address, public_origin, web_prefix, token, app):
+    try:
         conn.SERVICE_OPTS.setOmeroGroup('-1')
 
         class Handler(BaseHTTPRequestHandler):
-            def answer(self, status, mime, body, source=None, nonce=None):
+            def answer(self, status, mime, body, source=None, nonce=None, size=None):
                 self.send_response(status)
                 if args.public_workspace and self.headers.get('Origin') == public_origin:
                     self.send_header('Access-Control-Allow-Origin', public_origin)
@@ -110,16 +153,22 @@ def main():
                     self.send_header('X-OMERO-Region',json.dumps(source))
                     self.send_header('Access-Control-Expose-Headers','X-OMERO-Region')
                 self.send_header('Cache-Control', 'no-store')
-                self.send_header('Content-Length', str(len(body)))
+                self.send_header('Content-Length', str(len(body) if size is None else size))
                 self.end_headers()
-                self.wfile.write(body)
+                if size is None:
+                    self.wfile.write(body)
+                else:
+                    shutil.copyfileobj(body, self.wfile, length=1024*1024)
+
+            def send_json(self, data):
+                return self.answer(200, 'application/json', json.dumps(data, allow_nan=False).encode())
 
             def do_GET(self):
                 if self.headers.get('Host') == address:
                     if args.public_workspace and self.path == '/pair':
                         nonce = secrets.token_urlsafe(16)
                         return self.answer(200, 'text/html; charset=utf-8',
-                                           pairing_page(public_origin, args.web_host, token, nonce), nonce=nonce)
+                                           pairing_page(public_origin, args.web_host, web_prefix, token, nonce), nonce=nonce)
                     if self.path == '/' and app is not None:
                         return self.answer(200, 'text/html; charset=utf-8', app)
                 self.send_error(404)
@@ -146,6 +195,9 @@ def main():
                     req = json.loads(self.rfile.read(length))
                     if req['host'] != args.web_host:
                         raise ValueError('This link belongs to a different OMERO server.')
+                    current = req.get('api') == 2
+                    if current and req.get('prefix', '') != web_prefix:
+                        raise ValueError('This link belongs to a different OMERO site. Copy the setup command for this link.')
                     if 'plate' in req:
                         plate = conn.getObject('Plate', int(req['plate']))
                         if plate is None:
@@ -155,7 +207,7 @@ def main():
                         def extent(value, axis):
                             return max(value.val if value else 0, max((w[axis]+1 for w in wells), default=0))
                         data = {'rows':extent(plate._obj.getRows(),'row'),'cols':extent(plate._obj.getColumns(),'col'),'wells':wells}
-                        return self.answer(200,'application/json',json.dumps(data).encode())
+                        return self.send_json(data)
                     if 'well' in req:
                         well = conn.getObject('Well',int(req['well']))
                         if well is None:
@@ -164,31 +216,59 @@ def main():
                         for index in range(well.countWellSample()):
                             image=well.getImage(index)
                             if image:
-                                fields.append([image.getId(),f'Field {index+1} · {image.getName()}'])
-                        return self.answer(200,'application/json',json.dumps(fields).encode())
+                                title = f'Field {index+1} · {image.getName()}'
+                                if current:
+                                    fields.append({'id': image.getId(), 'index': index+1, 'name': image.getName(),
+                                                   'width': image.getSizeX(), 'height': image.getSizeY()})
+                                else:
+                                    fields.append([image.getId(), title])
+                        return self.send_json(fields)
                     image = conn.getObject('Image',int(req['image']))
                     if image is None:
                         raise ValueError('Image unavailable to this account.')
-                    w,h = min(512,image.getSizeX()),min(512,image.getSizeY())
-                    def origin(axis, size, extent):
-                        center = req.get(axis)
-                        return max(0,min(size-extent,round(center if center is not None else size/2)-extent//2))
+                    if current and req.get('action') == 'describe':
+                        return self.send_json(image_details(image))
+                    z, t = int(req.get('z', 0)), int(req.get('t', 0))
+                    if not (0 <= z < image.getSizeZ() and 0 <= t < image.getSizeT()):
+                        raise ValueError('Choose a Z plane and time point available in this image.')
+                    if current and req.get('action') == 'preview':
+                        jpg = image.getThumbnail(size=1024, z=z if image.getSizeZ()>1 else None,
+                                                 t=t if image.getSizeT()>1 else None, direct=False)
+                        if not jpg:
+                            raise ValueError('OMERO could not render a full-field preview.')
+                        return self.answer(200, 'image/jpeg', jpg)
+                    if current:
+                        if req.get('action') != 'read':
+                            raise ValueError('Choose an image operation.')
+                        x, y, w, h = (int(req['region'][key]) for key in ('x','y','w','h'))
+                    else:
+                        w, h = min(512, image.getSizeX()), min(512, image.getSizeY())
+                        def origin(axis, size, extent):
+                            center = req.get(axis)
+                            return max(0, min(size-extent, round(center if center is not None else size/2)-extent//2))
+                        x, y = origin('x', image.getSizeX(), w), origin('y', image.getSizeY(), h)
                     with tempfile.TemporaryDirectory() as tmp:
-                        region = SimpleNamespace(x=origin('x',image.getSizeX(),w),y=origin('y',image.getSizeY(),h),width=w,height=h,z=int(req['z'])+1,time=int(req['t'])+1,channel=None,output=tmp+'/region.ome.tif')
-                        region.means=[]
-                        body = export_region(image,region).read_bytes()
-                    self.answer(200,'image/tiff',body,{'x':region.x,'y':region.y,'w':w,'h':h,'means':region.means})
+                        region = SimpleNamespace(x=x, y=y, width=w, height=h, z=z+1, time=t+1,
+                                                 channel=None, output=tmp+'/region.ome.tif', means=[],
+                                                 label=str(req.get('label', ''))[:160])
+                        output = export_region(image, region)
+                        with output.open('rb') as body:
+                            return self.answer(200, 'image/tiff', body, {'x': x, 'y': y, 'w': w, 'h': h,
+                                              'means': region.means}, size=output.stat().st_size)
+                except (BrokenPipeError, ConnectionResetError):
+                    return
                 except Exception as error:
                     self.answer(400,'text/plain',str(error).encode()[:500])
 
-        with HTTPServer(('127.0.0.1',18732 if args.public_workspace else 0),Handler) as server:
-            address = '127.0.0.1:'+str(server.server_port)
-            print('Connector running. Press Ctrl+C to close.')
-            if args.public_workspace:
-                print('Enter this pairing code in MPsStudio:',token)
-            else:
-                webbrowser.open('http://'+address+'/')
-            server.serve_forever()
+        server.RequestHandlerClass = Handler
+        print('Connector running. In MPsStudio, select Pair with OMERO connector. Press Ctrl+C here to close.')
+        if args.public_workspace:
+            print('Manual pairing code:', token)
+        else:
+            webbrowser.open('http://'+address+'/')
+        server.serve_forever()
+    except KeyboardInterrupt:
+        print('\nConnector closed.')
 
 
 if __name__=='__main__':
