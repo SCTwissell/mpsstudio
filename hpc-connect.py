@@ -616,7 +616,19 @@ class FolderHandler(BaseHTTPRequestHandler):
         if action == "status":
             terminal = self.server.terminal is not None
             self.reply(200, {"connector": "mps-hpc", "ready": terminal or self.server.remote.process.poll() is None,
-                             "picker": self.server.connection_args.browse, "terminal": terminal})
+                             "picker": self.server.connection_args.browse, "terminal": terminal,
+                             "manualPairing": terminal})
+            return
+        if action == "pair_terminal" and self.server.terminal is not None:
+            args = self.server.connection_args
+            if request.get("host") != args.host or request.get("port") != args.port:
+                self.reply(400, {"error": "The running connector uses a different SSH login. Start the connector for the login shown here."})
+                return
+            code = request.get("code")
+            if not isinstance(code, str) or not re.fullmatch(r"[A-Za-z0-9_-]{32}", code) or not hmac.compare_digest(code, self.server.manual_code):
+                self.reply(403, {"error": "That pairing code did not match. Copy the current HPC pairing code from Terminal."})
+                return
+            self.reply(200, {"token": self.server.token})
             return
         supplied = self.headers.get("Authorization", "").encode()
         if not hmac.compare_digest(supplied, f"Bearer {self.server.token}".encode()):
@@ -674,7 +686,9 @@ def main():
         if args.terminal:
             with tempfile.TemporaryDirectory(prefix="mps-", dir="/tmp") as directory:
                 server.terminal = SSHTerminal(args, directory)
+                server.manual_code = secrets.token_urlsafe(24)
                 print("HPC connector ready. Return to MPsStudio and choose Launch SSH terminal.", flush=True)
+                print(f"HPC pairing code: {server.manual_code}", flush=True)
                 try:
                     server.serve_forever()
                 except KeyboardInterrupt:

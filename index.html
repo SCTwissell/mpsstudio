@@ -1,14 +1,14 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>MPsStudio</title>
-<style>html{color-scheme:dark}body{background:#111615;color:#cad7d1;font:15px/1.5 system-ui;margin:12vh 8vw}a,button{color:#a6d7bf}button{font:inherit;background:transparent;border:1px solid #526159;border-radius:6px;padding:4px 12px;cursor:pointer}a{margin-left:.7em}[hidden]{display:none!important}</style></head>
-<body><main><p role="status" id="status">Opening the latest version of MPsStudio…</p><button type="button" id="retry" hidden>Refresh</button>
-<a id="fallback" href="MPsStudio-v50-9a247444a26f.html" hidden>Open last known version (v50)</a>
+<style>html{color-scheme:dark}body{background:#111615;color:#cad7d1;font:15px/1.5 system-ui;margin:12vh 8vw}a,button{color:#a6d7bf}button{font:inherit;background:transparent;border:1px solid #526159;border-radius:6px;padding:4px 12px;cursor:pointer}a{margin-left:.7em}progress{display:block;width:min(95%,12rem);height:7px;margin:.75rem 0;accent-color:#ff9f43}[hidden]{display:none!important}</style></head>
+<body><main><p role="status" id="status">Opening the latest version of MPsStudio…</p><progress id="opening" aria-label="Opening MPsStudio"></progress><button type="button" id="retry" hidden>Refresh</button>
+<a id="fallback" href="MPsStudio-v51-b6e8b98d7dbc.html" hidden>Open last known version (v51)</a>
 <noscript>Enable JavaScript to open MPsStudio.</noscript></main>
-<script>window.__MPS_BUILD={id:"9a247444a26f",built:"2026-12-02",kind:"live",ver:"50"};
+<script>window.__MPS_BUILD={id:"b6e8b98d7dbc",built:"2026-12-02",kind:"live",ver:"51"};
 (async()=>{
   const base=new URL('./',location.href);
-  const status=document.getElementById('status'),retry=document.getElementById('retry'),fallback=document.getElementById('fallback');
+  const status=document.getElementById('status'),opening=document.getElementById('opening'),retry=document.getElementById('retry'),fallback=document.getElementById('fallback');
   const publicSite=base.href==='https://sctwissell.github.io/mpsstudio/';
   const fileFor=(version,build)=>'MPsStudio-v'+version+'-'+build+'.html';
   const knownVersion=Number(window.__MPS_BUILD.ver);
@@ -54,9 +54,9 @@
   }
   fallback.href=releaseURL(knownFile).href;
   async function openLatest(){
-    retry.disabled=true;status.textContent='Checking for the latest published version…';
+    retry.disabled=true;opening.hidden=false;status.textContent='Checking for the latest published version…';
     try{location.replace(releaseURL(await latestPublic()).href);}
-    catch{status.textContent='Couldn’t check for updates. Try again or open the last known version.';retry.hidden=false;fallback.hidden=false;}
+    catch{status.textContent='Couldn’t check for updates. Try again or open the last known version.';retry.hidden=false;fallback.hidden=false;opening.hidden=true;}
     finally{retry.disabled=false;}
   }
   retry.onclick=openLatest;await openLatest();
