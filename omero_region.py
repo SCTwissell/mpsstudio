@@ -83,8 +83,18 @@ def export_region(image, args):
                         args.means.append(mean if np.isfinite(mean) else None)
                     yield plane
 
-            tifffile.imwrite(tmp, planes(), shape=(len(channels), h, w), dtype=dtype,
-                             photometric='minisblack', ome=True, metadata=meta)
+            if w == 1:
+                # The inferred TIFF layout drops a singleton X axis. Write one page per channel.
+                c = len(channels)
+                ome = tifffile.OmeXml()
+                ome.addimage(dtype, (c, h, w), (c, 1, 1, h, w, 1), **meta)
+                with tifffile.TiffWriter(tmp, ome=False) as writer:
+                    for i, plane in enumerate(planes()):
+                        description = ome.tostring().encode('utf-8') if i == 0 else None
+                        writer.write(plane, photometric='minisblack', metadata=None, description=description)
+            else:
+                tifffile.imwrite(tmp, planes(), shape=(len(channels), h, w), dtype=dtype,
+                                 photometric='minisblack', ome=True, metadata=meta)
         os.link(tmp,output)
     finally:
         tmp.unlink(missing_ok=True)
