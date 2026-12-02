@@ -1,6 +1,17 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="light" data-heif-workspace="start">
-<head><script>window.__MPS_CLOUD_URL="https://script.google.com/macros/s/AKfycbyQi8VxSO70W33zziBZXCb0CA9Wb3PB450TrARNmZopj3gwO47m9fBO-BRKYy6ef03B/exec";</script><script>window.__MPS_BUILD={id:"3415081b7f99",built:"2026-12-02",kind:"test",ver:"30"};</script>
+<head><script>
+window.workspaceMode=(()=>{
+ const media=matchMedia('(prefers-color-scheme: dark)');
+ let preference='system';
+ try{const saved=localStorage.getItem('mps-mode');if(['light','dark'].includes(saved))preference=saved;}catch{}
+ const current=()=>preference==='system'?(media.matches?'dark':'light'):preference;
+ document.documentElement.dataset.theme=current();
+ const update=()=>{document.documentElement.dataset.theme=current();window.dispatchEvent(new Event('workspace-mode'));};
+ media.addEventListener('change',()=>{if(preference==='system')update();});
+ return {current,get preference(){return preference;},choose(value){preference=value;try{localStorage.setItem('mps-mode',value);}catch{}update();}};
+})();
+</script><script>window.__MPS_CLOUD_URL="https://script.google.com/macros/s/AKfycbyQi8VxSO70W33zziBZXCb0CA9Wb3PB450TrARNmZopj3gwO47m9fBO-BRKYy6ef03B/exec";</script><script>window.__MPS_BUILD={id:"2e2d1563dda8",built:"2026-12-02",kind:"test",ver:"31"};</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
@@ -2340,7 +2351,7 @@ function setWorkspaceFont(name){
 }
 let initialFont;try{initialFont=localStorage.getItem('mps-workspace-font');}catch{}
 setWorkspaceFont(initialFont);
-</script></head>
+</script><style>body .mps-cbpop,body .mps-colors{box-sizing:border-box;width:min(365px,calc(100vw - 16px));overflow:auto;border-radius:12px;background:#fafcfb;color:#182724;border:1px solid #aab9b4;padding:14px;box-shadow:0 6px 24px #18272424}html[data-theme=dark] body :is(.mps-cbpop,.mps-colors){background:#1d2826;color:#edf5f1;border-color:#50615a}body .mps-cbrow small{opacity:.87}body .appearance-mode{display:flex;align-items:center;justify-content:space-between;gap:12px}body .appearance-mode select{width:auto}.mps-colors select{color:inherit;background:inherit}#heif_start .mps-pver{display:flex!important;align-items:center;justify-content:center;gap:5px;margin:0 auto 16px}#heif_start .mps-pver[hidden]{display:none!important}#heif_start .mps-pv-st.is-ok{position:static;padding:0}#heif_start .mps-version-refresh{box-shadow:none;animation:none;width:26px;height:26px}</style></head>
 <body>
 <header>
   <div class="hrow">
@@ -5816,9 +5827,10 @@ document.addEventListener('click',e=>{ const ac=e.target.closest('[data-acc]'); 
   const sn=e.target.closest('[data-snshow]'); if(sn){ const k=+sn.dataset.snshow; if(!S.snopen) S.snopen={}; S.snopen[k]=1; snRefresh(); const ta=$('textarea[data-snote="'+k+'"]'); if(ta) ta.focus({preventScroll:true}); save(); } });
 $('#cstart').onclick=()=>{ const m=parseFloat($('#cmin').value); if(!(m>0)) return toast('Enter minutes'); startTimer(m,'Custom '+fmt(m)+' min',null); $('#cmin').value=''; };
 function cycDone(){ S.cycles.push({n:S.cycles.length+1,ts:Date.now()}); refresh(); save(); toast('Cycle logged'); }
-let MPS_DARK_FIRST=true;function applyTheme(){ if(MPS_DARK_FIRST){MPS_DARK_FIRST=false;S.theme='dark';} const t=S.theme==='dark'?'dark':'light';   /* every page open starts in night mode */ S.theme=t; document.documentElement.setAttribute('data-theme',t); $('#theme').textContent=t==='dark'?'Night mode':'Day mode'; const b=$('#b_theme'); if(b){ const l=t==='dark'?'Switch to day mode':'Switch to night mode'; b.setAttribute('aria-label',l); b.title=l; b.classList.toggle('dk',t==='dark'); const s=$('#b_theme_l'); if(s) s.textContent=t==='dark'?' Day mode':' Night mode'; } }
-$('#theme').onclick=()=>{ S.theme=S.theme==='dark'?'light':'dark'; applyTheme(); save(); };
-$('#b_theme').onclick=()=>{ S.theme=S.theme==='dark'?'light':'dark'; applyTheme(); save(); };
+function applyTheme(){ const t=window.workspaceMode.current(); S.theme=t; document.documentElement.setAttribute('data-theme',t); $('#theme').textContent=t==='dark'?'Night mode':'Day mode'; const b=$('#b_theme'); if(b){ const l=t==='dark'?'Switch to day mode':'Switch to night mode'; b.setAttribute('aria-label',l); b.title=l; b.classList.toggle('dk',t==='dark'); const s=$('#b_theme_l'); if(s) s.textContent=t==='dark'?' Day mode':' Night mode'; } }
+window.addEventListener('workspace-mode',applyTheme);
+$('#theme').onclick=()=>{ window.workspaceMode.choose(S.theme==='dark'?'light':'dark'); };
+$('#b_theme').onclick=()=>{ window.workspaceMode.choose(S.theme==='dark'?'light':'dark'); };
 let wl=null;
 $('#wake').onclick=async()=>{
   try{
@@ -6205,7 +6217,7 @@ function updateWm(){
   window.addEventListener('scroll',wmPlace,{passive:true}); window.addEventListener('resize',wmPlace);
 })();
 try{ localStorage.removeItem('branchamp_sop_viewer_v1'); }catch(e){}
-load(); S.theme='light'; build(); applyTheme(); updateWm(); wmPlace(); applyPush();
+load(); build(); applyTheme(); updateWm(); wmPlace(); applyPush();
 if(S.sec<-1) S.sec=-1;
 if(!S.run.id&&!Object.keys(S.sdone).length&&S.sec<=0) S.sec=-1;
 showSec(S.sec,false); renderTimers(); initFiles();
@@ -15365,12 +15377,13 @@ let t=0;const tick=()=>{if(el.matches(':hover')||document.querySelector(SLIDERS.
     ].join('');document.head.append(css);
     const pal=elem('button');pal.type='button';pal.className='mps-hbtn';pal.title='Workspace colors';pal.setAttribute('aria-label','Workspace colors');
     pal.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.6-.8 1.6-1.6 0-1-.9-1.4-.9-2.4 0-1 .8-1.6 1.8-1.6H17a4 4 0 0 0 4-4C21 6.6 17 3 12 3z"/><circle cx="7.5" cy="11" r="1.2" fill="#2fd67a"/><circle cx="10.5" cy="7" r="1.2" fill="#a3c1ad"/><circle cx="15" cy="7.5" r="1.2" fill="#e6c35c"/></svg>';
-    const eye=elem('button');eye.type='button';eye.className='mps-hbtn mps-eye';eye.title='Color-blind mode: for all of MPsStudio, or for the image data only';eye.setAttribute('aria-label','Color-blind mode');
+    const eye=elem('button');eye.type='button';eye.className='mps-hbtn mps-eye';eye.title='Color-blind settings';eye.setAttribute('aria-label','Color-blind mode');
     eye.innerHTML='<svg viewBox="0 0 24 24"><defs><linearGradient id="mpsRb" x1="0" x2="1"><stop offset="0" stop-color="#ff4d4d"/><stop offset=".2" stop-color="#ffb84d"/><stop offset=".4" stop-color="#f0e442"/><stop offset=".6" stop-color="#4dd67a"/><stop offset=".8" stop-color="#4db8ff"/><stop offset="1" stop-color="#b84dff"/></linearGradient></defs><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z" fill="none" stroke="url(#mpsRb)" stroke-width="2"/><circle cx="12" cy="12" r="3.4" fill="url(#mpsRb)"/></svg>';
     // under the light/dark switch in the top bar
     const th=document.getElementById('b_theme');
     const home=document.getElementById('heif_start'),homeTools=elem('div');homeTools.className='mps-home-colors';for(const [button,label] of [[pal,'Workspace colors'],[eye,'Color-blind mode']]){
-      const proxy=elem('button',label);proxy.type='button';proxy.className='btn sm';proxy.onclick=()=>{button.click();const popup=document.querySelector(button===pal?'.mps-colors':'.mps-cbpop');if(popup){const r=proxy.getBoundingClientRect();Object.assign(popup.style,{position:'fixed',top:Math.min(r.bottom+5,innerHeight-210)+'px',right:Math.max(8,innerWidth-r.right)+'px',maxHeight:'min(65vh, '+Math.max(160,innerHeight-r.bottom-12)+'px)'});}};homeTools.append(proxy);}home?.append(homeTools);
+      const proxy=elem('button',label);proxy.type='button';proxy.className='btn sm';proxy.onclick=()=>{button.click();const popup=document.querySelector(button===pal?'.mps-colors':'.mps-cbpop');if(popup){const r=proxy.getBoundingClientRect(),above=r.top>innerHeight-r.bottom;
+        Object.assign(popup.style,{position:'fixed',top:above?'auto':(r.bottom+6)+'px',bottom:above?(innerHeight-r.top+6)+'px':'auto',right:Math.max(8,Math.min(innerWidth-popup.offsetWidth-8,innerWidth-r.right))+'px',maxHeight:Math.max(80,(above?r.top:innerHeight-r.bottom)-16)+'px'});}};homeTools.append(proxy);}home?.append(homeTools);
     if(th){th.after(pal,eye);pal.classList.add('hbtn');eye.classList.add('hbtn');}   // same row and style as the light/dark button
     else{const close=document.getElementById('imws_close');(close||head)?.before?.(pal,eye);}
     // the eye opens two choices: color-blind colors for all of MPsStudio (menus, accents, warnings, lights, in light and night mode)
@@ -15438,6 +15451,9 @@ let t=0;const tick=()=>{if(el.matches(':hover')||document.querySelector(SLIDERS.
         input.oninput=()=>save(input.value);return input;
       }
       pop.append(title);
+      const mode=elem('select');for(const [id,label] of [['system','Use computer setting'],['light','Day mode'],['dark','Night mode']])mode.append(new Option(label,id));
+      mode.value=window.workspaceMode.preference;mode.onchange=()=>window.workspaceMode.choose(mode.value);
+      const modeRow=elem('label','Appearance mode');modeRow.className='appearance-mode';modeRow.append(mode);pop.append(modeRow);
       const fonts=elem('select');for(const name of workspaceFonts)fonts.append(new Option(name,name));
       fonts.value=document.documentElement.style.getPropertyValue('--workspace-font').replaceAll('"','');
       fonts.onchange=()=>{setWorkspaceFont(fonts.value);try{localStorage.setItem('mps-workspace-font',fonts.value);}catch{}};
@@ -16386,8 +16402,6 @@ let t=0;const tick=()=>{if(el.matches(':hover')||document.querySelector(SLIDERS.
       const list=document.querySelector('.mps-activity .mps-record-list'),panel=document.querySelector('.mps-activity');
       if(list&&panel&&panel.classList.contains('is-open')){const bar=list.nextElementSibling,room=panel.getBoundingClientRect().bottom-list.getBoundingClientRect().top-(bar?bar.offsetHeight:0)-48;if(room>120){list.style.height=room+'px';list.style.maxHeight=room+'px';}}
     },800);
-    // night mode is the default every time the page opens
-    try{if(document.documentElement.dataset.theme!=='dark'){const b=document.getElementById('b_theme');if(b)b.click();else document.documentElement.dataset.theme='dark';}}catch{}
   }catch(e){console.error('MPsStudio block failed:',e);}
 
   // ---- the old section bar above the cards is hidden by a general rule but still took space: remove it ----
