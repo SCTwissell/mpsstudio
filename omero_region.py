@@ -37,6 +37,9 @@ def export_region(image, args):
             if plane.shape != (h, w) or plane.dtype != first.dtype:
                 raise ValueError("Unexpected tile dimensions or pixel type from OMERO.")
             print(f"Reading channel {c+1} of {image.getSizeC()}", flush=True)
+            if hasattr(args, "means"):
+                mean=float(plane.mean(dtype=np.float64))
+                args.means.append(mean if np.isfinite(mean) else None)
             yield plane
     meta = {'axes':'CYX','Channel':{'Name':[names[c] for c in channels]},
             'Description':f'OMERO image {image.getId()}, x={args.x}, y={args.y}, z={args.z}, t={args.time}; native pixels.'}

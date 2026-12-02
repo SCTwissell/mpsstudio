@@ -11,7 +11,7 @@ window.workspaceMode=(()=>{
  media.addEventListener('change',()=>{if(preference==='system')update();});
  return {current,get preference(){return preference;},choose(value){preference=value;try{localStorage.setItem('mps-mode',value);}catch{}update();}};
 })();
-</script><script>window.__MPS_CLOUD_URL="https://script.google.com/macros/s/AKfycbyQi8VxSO70W33zziBZXCb0CA9Wb3PB450TrARNmZopj3gwO47m9fBO-BRKYy6ef03B/exec";</script><script>window.__MPS_BUILD={id:"2e2d1563dda8",built:"2026-12-02",kind:"test",ver:"31"};</script>
+</script><script>window.__MPS_CLOUD_URL="https://script.google.com/macros/s/AKfycbyQi8VxSO70W33zziBZXCb0CA9Wb3PB450TrARNmZopj3gwO47m9fBO-BRKYy6ef03B/exec";</script><script>window.__MPS_BUILD={id:"8ed467b1850a",built:"2026-12-02",kind:"test",ver:"32"};</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
@@ -13074,7 +13074,7 @@ const MPS_REGISTRAR=(()=>{
       const line=elem('label',label),n=elem('input');n.type='number';n.required=true;n.min=min;n.step=1;n.value=val;if(key==='w'||key==='h')n.max=2048;
       n.setAttribute('aria-label',label);line.append(n);nums.append(line);fields[key]=n;
     }
-    const setup=elem('details');setup.append(elem('summary','Connect a signed-in OMERO workspace'),elem('p','In an OMERO Python environment with numpy and tifffile, run the following command in the release folder. Use the server address from your imaging facility. Paste the link in the workspace that opens.'));setup.append(elem('code','python omero_workspace.py --host OMERO_SERVER --web-host YOUR_OMERO_WEB_HOST'));pane.append(setup);const advanced=elem('details'),cmd=elem('code'),helper=elem('a','Download region exporter');
+    const setup=elem('section');setup.hidden=true;setup.append(elem('b','Pair this computer with OMERO'),elem('p','In an OMERO Python environment with numpy and tifffile, run the following command in the release folder. Use the server address from your imaging facility. Enter the connector’s pairing code below, then press Connect.'));setup.append(elem('code','python omero_workspace.py --host OMERO_SERVER --web-host YOUR_OMERO_WEB_HOST --public-workspace'));pane.append(setup);const advanced=elem('details'),cmd=elem('code'),helper=elem('a','Download region exporter');
     helper.href='https://sctwissell.github.io/mpsstudio/omero_region.py';helper.download='omero_region.py';helper.target='_blank';helper.rel='noopener';
     const help=elem('p','For a calibrated OME-TIFF with every channel, use an OMERO Python environment with omero-py, numpy and tifffile. Replace OMERO_SERVER with your facility’s server address. Sign in at the terminal, then open the resulting TIFF here.');
     advanced.append(elem('summary','Export all channels with calibration'),help,helper,cmd);
@@ -13082,7 +13082,7 @@ const MPS_REGISTRAR=(()=>{
     const sources=elem('div');sources.className='hz-controls';sources.append(viewer,meta);
     const imp=elem('input');imp.type='file';imp.accept='.tif,.tiff';imp.hidden=true;
     pick.onclick=()=>imp.click();
-    controls.append(sources,nums,actions,imp,advanced);pane.append(form,controls,msg);pcFiles.before(pane);
+    controls.append(sources,nums,actions,imp,advanced);pane.append(form,msg,setup,controls);pcFiles.before(pane);
     let source=null,controller=null,revision=0;
     const guide=methodSection('omero','OMERO · native region');
     guide.append(elem('p','A crop reads one rectangular area of the original channel at the chosen Z and time. Coordinates start at zero at the top left. The form numbers channels, Z and time from one and converts them to the server’s zero-based indices.'));
@@ -13104,25 +13104,55 @@ const MPS_REGISTRAR=(()=>{
       cmd.textContent='python omero_region.py --host OMERO_SERVER --image '+source.id+' --x '+v.x+' --y '+v.y+' --width '+v.w+' --height '+v.h+' --z '+v.z+' --time '+v.t+' --output region.ome.tif';download.removeAttribute('aria-disabled');}catch{cmd.textContent='Check the region settings.';download.removeAttribute('href');download.setAttribute('aria-disabled','true');}}
     nums.addEventListener('input',()=>{cancelRead();updateLink();msg.textContent='';});
     link.addEventListener('input',()=>{cancelRead();source=null;controls.hidden=true;msg.textContent='';});
-    const choices=elem('select');choices.setAttribute('aria-label','Choose a well and field');choices.hidden=true;form.after(choices);
+    const plateMap=elem('div');setup.after(plateMap);let sourceLabel='';
+    const choices=elem('select');choices.setAttribute('aria-label','Choose a well and field');choices.hidden=true;plateMap.after(choices);
     const assisted=location.hostname==='127.0.0.1'&&location.pathname==='/';
-    async function regionApi(req){const r=await fetch('/omero-region',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(req)});if(!r.ok)throw Error((await r.text()).slice(0,200));return r;}
-    async function openAll(req,seq){const r=await regionApi(req);if(seq!==revision)return;const file=new File([await r.blob()],'OMERO-'+req.image+'-'+crypto.randomUUID().slice(0,8)+'.ome.tif');await importTIFF(file);if(seq!==revision)return;const row=panels.findLast(v=>v.sourceName===file.name||v.label.includes(file.name.replace('.ome.tif','')));if(!row)throw Error('Could not identify the imported region.');present(row.d,null,HEIF_PROCESS.displayData(row));msg.textContent=row.d.channels.length+' channels opened in Inspector.';}
+    const pairing=elem('input');pairing.type='password';pairing.autocomplete='off';pairing.placeholder='Pairing code';pairing.setAttribute('aria-label','OMERO pairing code');
+    if(!assisted)setup.append(pairing);else setup.hidden=true;
+    async function regionApi(req){
+      const endpoint=assisted?'/omero-region':'http://127.0.0.1:18732/omero-region';
+      const headers={'Content-Type':'application/json'};
+      if(!assisted){
+        setup.hidden=!!pairing.value.trim();
+        if(!setup.hidden){pairing.focus();throw Error((req.plate?'Plate '+req.plate:'Image '+req.image)+' needs an OMERO session. Enter the connector pairing code below and press Connect again.');}
+        headers.Authorization='Bearer '+pairing.value.trim();
+      }
+      let r;
+      try{r=await fetch(endpoint,{method:'POST',headers,signal:AbortSignal.timeout(60000),body:JSON.stringify(req),credentials:'omit',redirect:'error'});}
+      catch{setup.hidden=false;throw Error('Cannot reach the local OMERO connector. Start it and allow local network access in your browser.');}
+      if(!r.ok){if(r.status===403)setup.hidden=false;throw Error((await r.text()).slice(0,200));}
+      return r;
+    }
+    async function openAll(req,seq){const r=await regionApi(req);if(seq!==revision)return;const file=new File([await r.blob()],'OMERO-'+req.image+'-'+crypto.randomUUID().slice(0,8)+'.ome.tif');await importTIFF(file);if(seq!==revision)return;const row=panels.findLast(v=>v.sourceName===file.name||v.label.includes(file.name.replace('.ome.tif','')));if(!row)throw Error('Could not identify the imported region.');present(row.d,null,HEIF_PROCESS.displayData(row));msg.textContent=row.d.channels.length+' channels opened in Inspector.';const region=JSON.parse(r.headers.get('X-OMERO-Region')||'null');
+      if(region){const report=[sourceLabel,'Image '+req.image,'X '+region.x+' · Y '+region.y+' · '+region.w+' × '+region.h+' px','Z '+(req.z+1)+' · T '+(req.t+1),'Mean intensity '+region.means.map((v,i)=>'C'+(i+1)+' '+(v==null?'unavailable':Number(v.toPrecision(6)))).join(' · ')].filter(Boolean).join(' | ');msg.append(elem('p',report));window.__mpsRecord?.('OMERO','Region measurement',report);}}
     link.addEventListener('paste',()=>setTimeout(()=>{if(link.value.trim())form.requestSubmit();},0));
-    link.addEventListener('input',()=>{choices.hidden=true;choices.onchange=null;});
-    form.onsubmit=async e=>{e.preventDefault();cancelRead();const seq=revision;choices.hidden=true;try{
+    link.addEventListener('input',()=>{plateMap.replaceChildren();sourceLabel='';choices.hidden=true;choices.onchange=null;});
+    form.onsubmit=async e=>{e.preventDefault();cancelRead();const seq=revision;plateMap.replaceChildren();sourceLabel='';choices.hidden=true;try{
       const input=new URL(link.value.trim());if(input.protocol!=='https:'||input.username||input.password)throw Error('Use an HTTPS OMERO link.');
       const show=input.searchParams.get('show')||'',hash=new URLSearchParams(input.hash.replace(/^#\??/,'')),plate=/^plate-(\d+)$/.exec(show),image=/^image-(\d+)$/.exec(show);
       const req={host:input.hostname,z:Number(hash.get('z')||0),t:Number(hash.get('t')||0),x:hash.has('x')?Number(hash.get('x')):null,y:hash.has('y')?Number(hash.get('y')):null};
-      if(assisted){controls.hidden=true;msg.textContent='Reading OMERO…';
-        if(plate){const fields=await(await regionApi({...req,plate:plate[1]})).json();if(seq!==revision)return;choices.replaceChildren(new Option('Select a well and field',''),...fields.map(([id,title])=>new Option(title,id)));choices.hidden=false;msg.textContent=fields.length?'Select a field to open its channels.':'This plate contains no image fields.';
-          choices.onchange=async()=>{if(!choices.value)return;const n=++revision;try{msg.textContent='Opening all channels…';await openAll({...req,image:choices.value},n);}catch(e){if(revision===n)msg.textContent=e.message;}};return;}
+      if(assisted||plate||image||pairing.value.trim()){controls.hidden=true;msg.textContent='Reading OMERO…';
+        if(plate){
+          const data=await(await regionApi({...req,plate:plate[1]})).json();if(seq!==revision)return;
+          const wells=new Map(data.wells.map(w=>[w.row+','+w.col,w]));
+          const grid=elem('div');grid.style.cssText='display:grid;gap:4px;overflow:auto;padding:6px 0';grid.style.gridTemplateColumns='repeat('+data.cols+',minmax(3em,1fr))';
+          plateMap.append(elem('b','Plate '+plate[1]),grid);
+          for(let y=0;y<data.rows;y++)for(let x=0;x<data.cols;x++){
+            const well=wells.get(y+','+x),button=elem('button',well?.label||'—');button.type='button';button.className='btn sm';button.disabled=!well?.count;grid.append(button);
+            if(!button.disabled)button.onclick=async()=>{
+              const n=++revision;choices.hidden=true;sourceLabel='Plate '+plate[1]+' · '+well.label;
+              for(const cell of grid.children)cell.setAttribute('aria-pressed',String(cell===button));
+              msg.textContent='Reading '+well.label+'…';
+              try{const fields=await(await regionApi({...req,well:well.id})).json();if(n!==revision)return;
+                choices.replaceChildren(new Option('Select a field in '+well.label,''),...fields.map(([id,title])=>new Option(title,id)));choices.hidden=false;
+                msg.textContent=fields.length+' fields in '+well.label+'.';
+                choices.onchange=async()=>{if(!choices.value)return;const seq=++revision;try{msg.textContent='Opening all channels…';await openAll({...req,image:choices.value},seq);}catch(e){if(seq===revision)msg.textContent=e.message;}};
+              }catch(e){if(n===revision)msg.textContent=e.message;}
+            };
+          }
+          msg.textContent='Select a well to see its fields.';return;
+        }
         req.image=image?.[1]||hash.get('slide');if(!/^\d+$/.test(req.image||''))throw Error('Choose an OMERO plate, image or PathViewer slide.');await openAll(req,seq);return;}
-      if(plate||image){controls.hidden=true;
-        const kind=plate?'plate':'image',direct=elem('a','Open '+kind+' '+(plate||image)[1]+' in OMERO ↗');
-        direct.href=input.href;direct.target='_blank';direct.rel='noopener noreferrer';direct.className='btn sm';
-        msg.replaceChildren(direct,elem('p','To load channels in Inspector, open the signed-in workspace and paste this link there.'));setup.open=true;return;}
-
       const url=new URL(link.value.trim()), p=new URLSearchParams(url.hash.replace(/^#\??/,'')),id=p.get('slide');
       if(url.protocol!=='https:'||url.username||url.password||!/^\/pathviewer\/viewer\/?$/.test(url.pathname)||!/^\d+$/.test(id||'')||!Number.isSafeInteger(Number(id))||Number(id)<1)throw Error('Paste an HTTPS PathViewer link with a slide number.');
       source={id,origin:url.origin};viewer.href=url.href;meta.href=new URL('/webgateway/imgData/'+id+'/',url.origin);
@@ -13139,7 +13169,7 @@ const MPS_REGISTRAR=(()=>{
         for(const [k,dim,extent] of [['x','width','w'],['y','height','h']])fields[k].value=Math.min(+fields[k].value,v[dim]-fields[extent].value);
         updateLink();msg.textContent='Connected · '+v.width+' × '+v.height+' px · '+v.c+' channels. '+(d.channels||[]).map((ch,i)=>(i+1)+' '+(ch.label||'')).join(' · ');
       }).catch(()=>{if(source===selected&&load.disabled===false&&!msg.textContent.includes('TIFF'))msg.textContent='Slide link ready. Open PathViewer for signed-in viewing. If direct reading is unavailable, use the TIFF download or the calibrated exporter.';});
-    }catch(err){source=null;controls.hidden=true;msg.textContent=err.message;}};
+    }catch(err){if(seq!==revision)return;source=null;controls.hidden=true;msg.textContent=err.message;}};
     async function importTIFF(file){const h=new Uint8Array(await file.slice(0,4).arrayBuffer()),magic=Array.from(h).join(',');
       if(!['73,73,42,0','77,77,0,42','73,73,43,0','77,77,0,43'].includes(magic))throw Error('OMERO did not return a TIFF. Check your sign-in and slide information.');
       await convertFiles([file]);}
