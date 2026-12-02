@@ -25,7 +25,7 @@ window.workspaceMode=(()=>{
  media.addEventListener('change',()=>{if(preference==='system')update();});
  return {current,get preference(){return preference;},choose(value){preference=value;try{localStorage.setItem('mps-mode',value);}catch{}update();}};
 })();
-</script><script>window.__MPS_CLOUD_URL="https://script.google.com/macros/s/AKfycbyQi8VxSO70W33zziBZXCb0CA9Wb3PB450TrARNmZopj3gwO47m9fBO-BRKYy6ef03B/exec";</script><script>window.__MPS_BUILD={id:"fe38577ea0f2",built:"2026-12-02",kind:"test",ver:"34"};</script>
+</script><script>window.__MPS_CLOUD_URL="https://script.google.com/macros/s/AKfycbyQi8VxSO70W33zziBZXCb0CA9Wb3PB450TrARNmZopj3gwO47m9fBO-BRKYy6ef03B/exec";</script><script>window.__MPS_BUILD={id:"1334a50e7d93",built:"2026-12-02",kind:"test",ver:"35"};</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
@@ -2344,7 +2344,7 @@ html.mps-cb-ui{--mps-busy:#e69f00}.mps-cmt-led[data-resolved=true]{animation:non
 .mps-omero code{display:block;padding:.7em;overflow-wrap:anywhere;user-select:all}.mps-omero details{margin:.65em 0}
 html[style*="--mps-main-accent"]{--pri:var(--mps-main-accent);--hl:var(--mps-main-accent)}html[style*="--mps-main-accent"] #heif_start{--ed-accent:var(--mps-main-accent);--ed-rule:color-mix(in srgb,var(--mps-main-accent) 42%,var(--ed-page));--ed-hover:color-mix(in srgb,var(--mps-main-accent) 12%,var(--ed-page))}
 html body #imws .mps-activity-tab.is-busy i,html body #imws .mps-insp-led.is-busy{background:var(--mps-busy,#ff9c38);box-shadow:0 0 9px var(--mps-busy,#ff9c38)}html body #imws .mps-activity.is-open .mps-activity-tab:not(.is-busy) i,html body #imws .mps-insp-led:not(.is-busy){background:var(--mps-active,#54ffa1);box-shadow:0 0 7px var(--mps-active,#54ffa1)}
-</style><style>html body #imws progress,html body #imws .mps-mono{--lit-c:var(--progress-neon,#ff851a)!important;--circuit-lit:var(--progress-neon,#ff851a)!important;--mps-busy:var(--progress-neon,#ff851a)!important}html body #imws progress{filter:drop-shadow(0 0 3px var(--progress-neon,#ff851a))}html body #imws .mps-job-row.is-done{opacity:1}html[data-theme=light] body #imws progress{background-color:#24313b!important;border-radius:3px!important}html body #imws .mps-mono-digits{color:var(--progress-neon,#ff851a)!important;background:#24313b;border-radius:3px;padding:2px}</style><style>#heif_start:has(.mps-pver:not([hidden])) h1{margin-bottom:4px}#heif_start .mps-pver{display:grid;justify-items:center;text-align:center;gap:2px;margin:0 auto 16px;opacity:.7}#heif_start .mps-pver:focus-within,#heif_start .mps-pver:hover{opacity:.95}#heif_start .mps-pver .mps-version-refresh{border-color:color-mix(in srgb,currentColor 35%,transparent);background:transparent}#heif_start .mps-pv-st:empty{display:none}@media(prefers-reduced-motion:no-preference){#heif_start .mps-version-refresh:not(:disabled){animation:versionBreathe 3.6s ease-in-out infinite}@keyframes versionBreathe{0%,100%{box-shadow:0 0 1px transparent}50%{box-shadow:0 0 5px color-mix(in srgb,currentColor 32%,transparent)}}}</style><style>#heif_start .heif-studio-mark{margin:0 0 6px;font:600 11px/1.3 system-ui,sans-serif;letter-spacing:.055em;color:var(--ed-muted)}
+</style><style>html body #imws progress,html body #imws .mps-mono{--lit-c:var(--progress-neon,#ff851a)!important;--circuit-lit:var(--progress-neon,#ff851a)!important;--mps-busy:var(--progress-neon,#ff851a)!important}html body #imws progress{filter:drop-shadow(0 0 3px var(--progress-neon,#ff851a))}html body #imws .mps-job-row.is-done{opacity:1}html body #imws .mps-mono-digits{color:var(--progress-neon,#ff851a)!important;padding:2px}</style><style>#heif_start:has(.mps-pver:not([hidden])) h1{margin-bottom:4px}#heif_start .mps-pver{display:grid;justify-items:center;text-align:center;gap:2px;margin:0 auto 16px;opacity:.7}#heif_start .mps-pver:focus-within,#heif_start .mps-pver:hover{opacity:.95}#heif_start .mps-pver .mps-version-refresh{border-color:color-mix(in srgb,currentColor 35%,transparent);background:transparent}#heif_start .mps-pv-st:empty{display:none}@media(prefers-reduced-motion:no-preference){#heif_start .mps-version-refresh:not(:disabled){animation:versionBreathe 3.6s ease-in-out infinite}@keyframes versionBreathe{0%,100%{box-shadow:0 0 1px transparent}50%{box-shadow:0 0 5px color-mix(in srgb,currentColor 32%,transparent)}}}</style><style>#heif_start .heif-studio-mark{margin:0 0 6px;font:600 11px/1.3 system-ui,sans-serif;letter-spacing:.055em;color:var(--ed-muted)}
 #heif_start #heif_start_title{font:500 clamp(28px,4vw,40px)/1.12 system-ui,sans-serif;letter-spacing:-.045em;margin:0 0 7px}
 #heif_start .mps-pver{grid-template-columns:auto;row-gap:3px;margin:0 auto 18px;font-size:11px;letter-spacing:.025em;opacity:.88}
 #heif_start .mps-pv-me,#heif_start .mps-pv-st{grid-area:1/1}
@@ -2365,7 +2365,26 @@ function setWorkspaceFont(name){
 }
 let initialFont;try{initialFont=localStorage.getItem('mps-workspace-font');}catch{}
 setWorkspaceFont(initialFont);
-</script><style>body .mps-cbpop,body .mps-colors{box-sizing:border-box;width:min(365px,calc(100vw - 16px));overflow:auto;border-radius:12px;background:#fafcfb;color:#182724;border:1px solid #aab9b4;padding:14px;box-shadow:0 6px 24px #18272424}html[data-theme=dark] body :is(.mps-cbpop,.mps-colors){background:#1d2826;color:#edf5f1;border-color:#50615a}body .mps-cbrow small{opacity:.87}body .appearance-mode{display:flex;align-items:center;justify-content:space-between;gap:12px}body .appearance-mode select{width:auto}.mps-colors select{color:inherit;background:inherit}#heif_start .mps-pver{display:flex!important;align-items:center;justify-content:center;gap:5px;margin:0 auto 16px}#heif_start .mps-pver[hidden]{display:none!important}#heif_start .mps-pv-st.is-ok{position:static;padding:0}#heif_start .mps-version-refresh{box-shadow:none;animation:none;width:26px;height:26px}</style></head>
+</script><style>body .mps-cbpop,body .mps-colors{box-sizing:border-box;width:min(365px,calc(100vw - 16px));overflow:auto;border-radius:12px;background:#fafcfb;color:#182724;border:1px solid #aab9b4;padding:14px;box-shadow:0 6px 24px #18272424}html[data-theme=dark] body :is(.mps-cbpop,.mps-colors){background:#1d2826;color:#edf5f1;border-color:#50615a}body .mps-cbrow small{opacity:.87}body .appearance-mode{display:flex;align-items:center;justify-content:space-between;gap:12px}body .appearance-mode select{width:auto}.mps-colors select{color:inherit;background:inherit}#heif_start .mps-pver{display:flex!important;align-items:center;justify-content:center;gap:5px;margin:0 auto 16px}#heif_start .mps-pver[hidden]{display:none!important}#heif_start .mps-pv-st.is-ok{position:static;padding:0}#heif_start .mps-version-refresh{box-shadow:none;animation:none;width:26px;height:26px}</style><style id="mps-progress-surfaces">
+@layer progressSurfaces {
+  progress {
+    --trk-c:transparent!important;
+    --circuit-gap:transparent!important;
+    --circuit-track:transparent!important;
+    appearance:none!important;
+    background-color:transparent!important;
+    border:0!important;
+  }
+  progress:not(:indeterminate){background-image:none!important}
+  progress::-webkit-progress-bar{background-color:transparent!important}
+  progress:not(:indeterminate)::-webkit-progress-bar{background-image:none!important}
+  progress::-webkit-progress-value{background:repeating-linear-gradient(90deg,var(--progress-neon,#ff851a) 0 6px,transparent 6px 9px)!important}
+  progress:not(:indeterminate)::-moz-progress-bar{background:repeating-linear-gradient(90deg,var(--progress-neon,#ff851a) 0 6px,transparent 6px 9px)!important}
+  .mps-mono,.mps-mono-digits,.mps-loading-readout,.mps-loading-circuit{background:transparent!important}
+  .mps-mono-digits,.mps-loading-readout{color:color-mix(in srgb,var(--text) 78%,var(--progress-neon,#ff851a))!important}
+}
+</style>
+</head>
 <body>
 <header>
   <div class="hrow">
@@ -13088,7 +13107,20 @@ const MPS_REGISTRAR=(()=>{
       const line=elem('label',label),n=elem('input');n.type='number';n.required=true;n.min=min;n.step=1;n.value=val;if(key==='w'||key==='h')n.max=2048;
       n.setAttribute('aria-label',label);line.append(n);nums.append(line);fields[key]=n;
     }
-    const setup=elem('section');setup.hidden=true;setup.append(elem('b','Pair this computer with OMERO'),elem('p','In an OMERO Python environment with numpy and tifffile, run the following command in the release folder. Use the server address from your imaging facility. Enter the connector’s pairing code below, then press Connect.'));setup.append(elem('code','python omero_workspace.py --host OMERO_SERVER --web-host YOUR_OMERO_WEB_HOST --public-workspace'));pane.append(setup);const advanced=elem('details'),cmd=elem('code'),helper=elem('a','Download region exporter');
+    const setup=elem('section');setup.hidden=true;
+    const pairButton=elem('button','Pair with OMERO connector');pairButton.type='button';pairButton.className='btn sm pri';
+    const instructions=elem('details');instructions.append(elem('summary','Connector setup'));
+    const connectorDownload=elem('a','Download OMERO connector');connectorDownload.href='https://sctwissell.github.io/mpsstudio/omero-connector.zip';connectorDownload.download='omero-connector.zip';
+    const startCommand=elem('code'),copyCommand=elem('button','Copy command');copyCommand.type='button';copyCommand.className='btn sm';
+    const commandRow=elem('div');commandRow.className='hz-controls';commandRow.append(startCommand,copyCommand);
+    copyCommand.onclick=async()=>{
+      try{await navigator.clipboard.writeText(startCommand.textContent);msg.textContent='Connector command copied.';}
+      catch{const range=document.createRange();range.selectNodeContents(startCommand);const selection=getSelection();selection.removeAllRanges();selection.addRange(range);msg.textContent='Copy the selected command.';}
+    };
+    instructions.append(connectorDownload,elem('p','Unzip the connector and run this command in that folder using Python with omero-py, numpy and tifffile. Sign in at the Terminal prompt, leave it open, and then select Pair with OMERO connector.'),commandRow);
+    instructions.append(elem('p','If your imaging facility supplies a separate OMERO client address, append --host followed by that address.'));
+    setup.append(pairButton,instructions);
+    const advanced=elem('details'),cmd=elem('code'),helper=elem('a','Download region exporter');
     helper.href='https://sctwissell.github.io/mpsstudio/omero_region.py';helper.download='omero_region.py';helper.target='_blank';helper.rel='noopener';
     const help=elem('p','For a calibrated OME-TIFF with every channel, use an OMERO Python environment with omero-py, numpy and tifffile. Replace OMERO_SERVER with your facility’s server address. Sign in at the terminal, then open the resulting TIFF here.');
     advanced.append(elem('summary','Export all channels with calibration'),help,helper,cmd);
@@ -13121,20 +13153,46 @@ const MPS_REGISTRAR=(()=>{
     const plateMap=elem('div');setup.after(plateMap);let sourceLabel='';
     const choices=elem('select');choices.setAttribute('aria-label','Choose a well and field');choices.hidden=true;plateMap.after(choices);
     const assisted=location.hostname==='127.0.0.1'&&location.pathname==='/';
-    const pairing=elem('input');pairing.type='password';pairing.autocomplete='off';pairing.placeholder='Pairing code';pairing.setAttribute('aria-label','OMERO pairing code');
-    if(!assisted)setup.append(pairing);else setup.hidden=true;
+    const connectorOrigin='http://127.0.0.1:18732';
+    const pairing=elem('input');pairing.type='password';pairing.autocomplete='off';pairing.placeholder='Pairing code';pairing.setAttribute('aria-label','OMERO pairing code');pairing.setAttribute('form',form.id='mps-omero-link-form');
+    const manualPair=elem('label','Manual pairing code ');manualPair.append(pairing);
+    instructions.append(manualPair,elem('p','Use the code printed by the connector if the pairing window is unavailable.'));
+    const shellArg=value=>"'"+value.replaceAll("'","'\"'\"'")+"'";
+    let pairWindow=null,pairHint=0,pairedHost=null;
+    pairing.addEventListener('input',()=>{pairedHost=null;});
+    function preparePairing(url){
+      const prefix=url.pathname.match(/^(.*)\/(?:webclient|pathviewer)(?:\/|$)/)?.[1];
+      startCommand.textContent='python omero_workspace.py --web-host '+shellArg(url.host)+(prefix?' --web-prefix '+shellArg(prefix):'')+' --public-workspace';
+    }
+    pairButton.onclick=()=>{
+      if(pairWindow&&!pairWindow.closed)pairWindow.close();
+      clearTimeout(pairHint);
+      pairWindow=window.open(connectorOrigin+'/pair','_blank','popup,width=470,height=350');
+      if(!pairWindow){instructions.open=true;msg.textContent='Allow pop-ups for MPsStudio or use manual pairing in Connector setup.';return;}
+      msg.textContent='Select Allow MPsStudio in the OMERO pairing window.';
+      pairHint=setTimeout(()=>{if(!setup.hidden){instructions.open=true;msg.textContent='If no pairing window appeared, start the connector using the steps below.';}},18000);
+    };
+    addEventListener('message',event=>{
+      if(event.origin!==connectorOrigin||!pairWindow||event.source!==pairWindow||event.data?.type!=='mps-omero-pair')return;
+      const {token,host}=event.data;
+      if(typeof token!=='string'||!/^[A-Za-z0-9_-]{32}$/.test(token))return;
+      clearTimeout(pairHint);pairWindow=null;
+      const active=URL.canParse(link.value.trim())?new URL(link.value.trim()):null;
+      if(!active||host!==active.host){msg.textContent='This connector is signed in to a different OMERO server. Start it for the address in your link.';instructions.open=true;return;}
+      pairedHost=host;pairing.value=token;form.requestSubmit();
+    });
     async function regionApi(req){
-      const endpoint=assisted?'/omero-region':'http://127.0.0.1:18732/omero-region';
+      const endpoint=assisted?'/omero-region':connectorOrigin+'/omero-region';
       const headers={'Content-Type':'application/json'};
       if(!assisted){
-        setup.hidden=!!pairing.value.trim();
-        if(!setup.hidden){pairing.focus();throw Error((req.plate?'Plate '+req.plate:'Image '+req.image)+' needs an OMERO session. Enter the connector pairing code below and press Connect again.');}
+        setup.hidden=!!pairing.value.trim()&&(!pairedHost||pairedHost===req.host);
+        if(!setup.hidden)throw Error('Pair with an OMERO session to open this '+(req.plate?'plate':'image')+'.');
         headers.Authorization='Bearer '+pairing.value.trim();
       }
       let r;
       try{r=await fetch(endpoint,{method:'POST',headers,signal:AbortSignal.timeout(60000),body:JSON.stringify(req),credentials:'omit',redirect:'error'});}
-      catch{setup.hidden=false;throw Error('Cannot reach the local OMERO connector. Start it and allow local network access in your browser.');}
-      if(!r.ok){if(r.status===403)setup.hidden=false;throw Error((await r.text()).slice(0,200));}
+      catch{if(!assisted){setup.hidden=false;instructions.open=true;}throw Error('Cannot reach the local OMERO connector. Start it and allow local network access in your browser.');}
+      if(!r.ok){if(!assisted&&r.status===403){pairing.value='';pairedHost=null;setup.hidden=false;throw Error('Pair with the running OMERO connector again.');}throw Error((await r.text()).slice(0,200));}
       return r;
     }
     async function openAll(req,seq){const r=await regionApi(req);if(seq!==revision)return;const file=new File([await r.blob()],'OMERO-'+req.image+'-'+crypto.randomUUID().slice(0,8)+'.ome.tif');await importTIFF(file);if(seq!==revision)return;const row=panels.findLast(v=>v.sourceName===file.name||v.label.includes(file.name.replace('.ome.tif','')));if(!row)throw Error('Could not identify the imported region.');present(row.d,null,HEIF_PROCESS.displayData(row));msg.textContent=row.d.channels.length+' channels opened in Inspector.';const region=JSON.parse(r.headers.get('X-OMERO-Region')||'null');
@@ -13144,7 +13202,8 @@ const MPS_REGISTRAR=(()=>{
     form.onsubmit=async e=>{e.preventDefault();cancelRead();const seq=revision;plateMap.replaceChildren();sourceLabel='';choices.hidden=true;try{
       const input=new URL(link.value.trim());if(input.protocol!=='https:'||input.username||input.password)throw Error('Use an HTTPS OMERO link.');
       const show=input.searchParams.get('show')||'',hash=new URLSearchParams(input.hash.replace(/^#\??/,'')),plate=/^plate-(\d+)$/.exec(show),image=/^image-(\d+)$/.exec(show);
-      const req={host:input.hostname,z:Number(hash.get('z')||0),t:Number(hash.get('t')||0),x:hash.has('x')?Number(hash.get('x')):null,y:hash.has('y')?Number(hash.get('y')):null};
+      preparePairing(input);
+      const req={host:input.host,z:Number(hash.get('z')||0),t:Number(hash.get('t')||0),x:hash.has('x')?Number(hash.get('x')):null,y:hash.has('y')?Number(hash.get('y')):null};
       if(assisted||plate||image||pairing.value.trim()){controls.hidden=true;msg.textContent='Reading OMERO…';
         if(plate){
           const data=await(await regionApi({...req,plate:plate[1]})).json();if(seq!==revision)return;
