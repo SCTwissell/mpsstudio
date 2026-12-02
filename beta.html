@@ -25,7 +25,7 @@ window.workspaceMode=(()=>{
  media.addEventListener('change',()=>{if(preference==='system')update();});
  return {current,get preference(){return preference;},choose(value){preference=value;try{localStorage.setItem('mps-mode',value);}catch{}update();}};
 })();
-</script><script>window.__MPS_CLOUD_URL="https://script.google.com/macros/s/AKfycbyQi8VxSO70W33zziBZXCb0CA9Wb3PB450TrARNmZopj3gwO47m9fBO-BRKYy6ef03B/exec";</script><script>window.__MPS_BUILD={id:"8b91e3b95f0d",built:"2026-12-02",kind:"test",ver:"33"};</script>
+</script><script>window.__MPS_CLOUD_URL="https://script.google.com/macros/s/AKfycbyQi8VxSO70W33zziBZXCb0CA9Wb3PB450TrARNmZopj3gwO47m9fBO-BRKYy6ef03B/exec";</script><script>window.__MPS_BUILD={id:"fe38577ea0f2",built:"2026-12-02",kind:"test",ver:"34"};</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
@@ -14802,18 +14802,28 @@ let t=0;const tick=()=>{if(el.matches(':hover')||document.querySelector(SLIDERS.
       const B=window.__MPS_BUILD||{};
       const SITE=location.protocol==='file:'?'https://sctwissell.github.io/mpsstudio/':new URL('./',location.href).href;
       async function latestPublic(base){
-        const url=new URL('latest.json',base);
-        url.searchParams.set('check',Date.now().toString(36));
-        const controller=new AbortController();
-        const timeout=setTimeout(()=>controller.abort(),8000);
-        try{
-          const response=await fetch(url,{cache:'no-store',signal:controller.signal});
+        const pages = 'https://sctwissell.github.io/mpsstudio/';
+        const published = new URL(base).href === pages;
+        async function readRelease(url){
+          url.searchParams.set('check',Date.now().toString(36));
+          const response=await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(4500)});
           if(!response.ok)throw Error('Release list unavailable');
           const j=await response.json();
           if(!Number.isSafeInteger(j.version)||j.version<1||!/^[a-f0-9]{8,64}$/.test(j.build)||
               j.file!=='MPsStudio-v'+j.version+'-'+j.build+'.html'||!/^\d{4}-\d{2}-\d{2}$/.test(j.date))throw Error('Invalid release list');
           return {id:j.build,ver:String(j.version),built:j.date,file:j.file};
-        }finally{clearTimeout(timeout);}
+        }
+        try{
+          return await readRelease(new URL('latest.json',base));
+        }catch(error){
+          if(!published)throw error;
+          const live=await readRelease(new URL('https://raw.githubusercontent.com/SCTwissell/mpsstudio/main/latest.json'));
+          const response=await fetch(new URL(live.file,base),{
+            method:'HEAD',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(4500)
+          });
+          if(!response.ok)throw Error('Release file unavailable on the public site');
+          return live;
+        }
       }
       function releaseURL(base,file,refresh=false){
         const target=new URL(file,base),params=new URLSearchParams(location.search);
@@ -14860,7 +14870,7 @@ let t=0;const tick=()=>{if(el.matches(':hover')||document.querySelector(SLIDERS.
       }
       async function check(manual=false,autoOpen=false){
         if(checking||!home())return;
-        checking=true;refresh.disabled=true;status.textContent='Checking…';link.hidden=true;
+        checking=true;refresh.disabled=true;status.textContent='Checking…';link.textContent='Open latest version';link.hidden=true;
         try{
           const live=await latestPublic(SITE);
           if(!home())return;
@@ -14873,7 +14883,16 @@ let t=0;const tick=()=>{if(el.matches(':hover')||document.querySelector(SLIDERS.
           status.textContent=same?'✓':'Published · '+nice(live);if(same){const description=elem('span','Latest version');description.className='mps-sr';status.append(description);status.title='Latest version';}else status.removeAttribute('title');
           link.hidden=same;
           if(manual&&!same&&B.kind!=='live')link.textContent='Open public version →';
-        }catch{if(home())status.textContent='Couldn’t check for updates. Use the update icon to retry.';}
+        }catch{
+          if(home()){
+            status.textContent='Update check unavailable.';
+            status.removeAttribute('title');
+            const publicSite='https://sctwissell.github.io/mpsstudio/';
+            link.href=releaseURL(publicSite,'./',true).href;
+            link.textContent='Open public site →';
+            link.hidden=false;
+          }
+        }
         finally{checking=false;refresh.disabled=false;}
       }
       refresh.onclick=()=>{if(!vbox.hidden)developerDetails();check(true);};
