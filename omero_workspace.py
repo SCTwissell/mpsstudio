@@ -4,6 +4,7 @@ Example: python omero_workspace.py --web-host images.example.org --public-worksp
 import argparse
 import getpass
 from html import escape
+from io import BytesIO
 import json
 import secrets
 import shutil
@@ -65,6 +66,53 @@ def image_details(image):
 
 class ConnectorServer(HTTPServer):
     allow_reuse_address = True
+
+
+def channel_preview(image, channel, z, t):
+    """Render one channel across the whole field without changing OMERO settings."""
+    import numpy as np
+    from PIL import Image
+
+    if not 0 <= channel < image.getSizeC():
+        raise ValueError('Choose a channel available in this image.')
+    with native_pixels(image) as (pixels, store, levels):
+        dtype = np.dtype(PIXEL_TYPES[pixels.getPixelsType().value]).newbyteorder('>')
+        width, height = image.getSizeX(), image.getSizeY()
+        if levels > 1:
+            sizes = sorted(((r.sizeX, r.sizeY) for r in store.getResolutionDescriptions()),
+                           key=lambda size: size[0] * size[1])
+            level = next((i for i, size in enumerate(sizes) if max(size) >= 1024), len(sizes) - 1)
+            store.setResolutionLevel(level)
+            width, height = sizes[level]
+        scale = min(1, 1024 / max(width, height))
+        w, h = max(1, round(width * scale)), max(1, round(height * scale))
+        x = (np.arange(w, dtype=np.int64) * 2 + 1) * width // (2 * w)
+        y = (np.arange(h, dtype=np.int64) * 2 + 1) * height // (2 * h)
+        samples = np.empty((h, w), dtype=np.float32)
+        block = 512
+        for by in np.unique(y // block):
+            y0 = int(by) * block
+            yi = np.flatnonzero(y // block == by)
+            for bx in np.unique(x // block):
+                x0 = int(bx) * block
+                xi = np.flatnonzero(x // block == bx)
+                bw, bh = min(block, width - x0), min(block, height - y0)
+                raw = store.getTile(z, channel, t, x0, y0, bw, bh)
+                tile = np.frombuffer(raw, dtype=dtype).reshape(bh, bw)
+                samples[np.ix_(yi, xi)] = tile[np.ix_(y[yi] - y0, x[xi] - x0)]
+
+    finite = np.isfinite(samples)
+    rendered = np.zeros(samples.shape, dtype=np.uint8)
+    if finite.any():
+        values = samples[finite]
+        lo, hi = np.percentile(values, [1, 99.8])
+        if hi <= lo:
+            hi = float(values.max())
+        if hi > lo:
+            rendered[finite] = np.clip((values.astype(np.float64) - lo) * (255 / (hi - lo)), 0, 255)
+    output = BytesIO()
+    Image.fromarray(rendered).save(output, format='JPEG', quality=88)
+    return output.getvalue()
 
 
 def main():
@@ -138,7 +186,7 @@ def serve(args, conn, server, address, public_origin, web_prefix, token, app):
         conn.SERVICE_OPTS.setOmeroGroup('-1')
 
         class Handler(BaseHTTPRequestHandler):
-            def answer(self, status, mime, body, source=None, nonce=None, size=None):
+            def answer(self, status, mime, body, source=None, nonce=None, size=None, channel=None):
                 self.send_response(status)
                 if args.public_workspace and self.headers.get('Origin') == public_origin:
                     self.send_header('Access-Control-Allow-Origin', public_origin)
@@ -152,6 +200,9 @@ def serve(args, conn, server, address, public_origin, web_prefix, token, app):
                 if source:
                     self.send_header('X-OMERO-Region',json.dumps(source))
                     self.send_header('Access-Control-Expose-Headers','X-OMERO-Region')
+                if channel is not None:
+                    self.send_header('X-OMERO-Preview-Channel', str(channel))
+                    self.send_header('Access-Control-Expose-Headers','X-OMERO-Preview-Channel')
                 self.send_header('Cache-Control', 'no-store')
                 self.send_header('Content-Length', str(len(body) if size is None else size))
                 self.end_headers()
@@ -232,6 +283,12 @@ def serve(args, conn, server, address, public_origin, web_prefix, token, app):
                     if not (0 <= z < image.getSizeZ() and 0 <= t < image.getSizeT()):
                         raise ValueError('Choose a Z plane and time point available in this image.')
                     if current and req.get('action') == 'preview':
+                        if 'channel' in req:
+                            channel = req['channel']
+                            if type(channel) is not int:
+                                raise ValueError('Choose a valid preview channel.')
+                            return self.answer(200, 'image/jpeg', channel_preview(image, channel, z, t),
+                                               channel=channel)
                         jpg = image.getThumbnail(size=1024, z=z if image.getSizeZ()>1 else None,
                                                  t=t if image.getSizeT()>1 else None, direct=False)
                         if not jpg:
