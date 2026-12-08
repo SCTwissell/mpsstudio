@@ -1501,7 +1501,7 @@ class FolderHandler(BaseHTTPRequestHandler):
             terminal = self.server.terminal is not None
             self.reply(200, {"connector": "mps-hpc", "ready": terminal or self.server.remote.process.poll() is None,
                              "picker": self.server.connection_args.browse, "terminal": terminal,
-                             "manualPairing": terminal, "autoStart": os.environ.get("MPS_CONNECTOR_AUTOSTART") == "1", "connectorVersion": 119,
+                             "manualPairing": terminal, "autoStart": os.environ.get("MPS_CONNECTOR_AUTOSTART") == "1", "connectorVersion": 120,
                              "farm22Submission": bool(terminal and getattr(self.server.connection_args, "submit_jobs", False)),
                              "sessionJobs": bool(terminal and getattr(self.server.connection_args, "submit_jobs", False))})
             return
@@ -1565,7 +1565,7 @@ class FolderHandler(BaseHTTPRequestHandler):
         if action == "submission_capabilities":
             enabled = bool(terminal and getattr(self.server.connection_args, "submit_jobs", False))
             self.reply(200, {"version": 1, "scheduler": "farm22" if enabled else None,
-                             "recordLookup": enabled, "runtimePaths": enabled, "sessionJobs": enabled, "connectorVersion": 119})
+                             "recordLookup": enabled, "runtimePaths": enabled, "sessionJobs": enabled, "connectorVersion": 120})
             return
         if action in ("session_start", "session_status", "session_enqueue", "session_task_status",
                       "session_stop", "session_kill", "session_retry_source", "session_cancel_preview"):
