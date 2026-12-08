@@ -1501,7 +1501,7 @@ class FolderHandler(BaseHTTPRequestHandler):
             terminal = self.server.terminal is not None
             self.reply(200, {"connector": "mps-hpc", "ready": terminal or self.server.remote.process.poll() is None,
                              "picker": self.server.connection_args.browse, "terminal": terminal,
-                             "manualPairing": terminal, "connectorVersion": 111,
+                             "manualPairing": terminal, "connectorVersion": 112,
                              "farm22Submission": bool(terminal and getattr(self.server.connection_args, "submit_jobs", False)),
                              "sessionJobs": bool(terminal and getattr(self.server.connection_args, "submit_jobs", False))})
             return
@@ -1521,10 +1521,51 @@ class FolderHandler(BaseHTTPRequestHandler):
             self.reply(403, {"error": "Pair the HPC connector to read this folder."})
             return
         terminal = self.server.terminal
+        if action in ("job_defaults_get", "job_defaults_set"):
+            # v112: job settings for the signed-in account, kept privately on this computer.
+            account = source_check_account(self.server.connection_args, request.get("identity"))
+            if not account:
+                self.reply(400, {"error": "Sign in with the SSH account these job settings belong to."})
+                return
+            user, host = account
+            key = f"{user}@{host}:{request['identity']['port']}"
+            folder = Path.home() / ".mpsstudio"
+            store = folder / "job-defaults.json"
+            try:
+                saved = json.loads(store.read_text()) if store.is_file() else {}
+                if not isinstance(saved, dict):
+                    saved = {}
+            except (OSError, ValueError):
+                saved = {}
+            if action == "job_defaults_get":
+                entry = saved.get(key)
+                self.reply(200, {"defaults": entry if isinstance(entry, dict) else None})
+                return
+            settings = request.get("settings")
+            fields = ("scheduler", "scratch", "group", "queue", "python", "node", "workers", "memory", "wall")
+            if (not isinstance(settings, dict) or not set(settings) <= set(fields) or
+                    any(not isinstance(value, str) or len(value) > 2048 or "\n" in value for value in settings.values())):
+                self.reply(400, {"error": "These job settings could not be saved on this computer."})
+                return
+            saved[key] = {name: settings[name] for name in fields if name in settings}
+            try:
+                folder.mkdir(mode=0o700, exist_ok=True)
+                os.chmod(folder, 0o700)
+                temporary = folder / ".job-defaults.tmp"
+                descriptor = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+                with os.fdopen(descriptor, "w") as handle:
+                    json.dump(saved, handle, indent=1, sort_keys=True)
+                os.replace(temporary, store)
+                os.chmod(store, 0o600)
+            except OSError:
+                self.reply(500, {"error": "This computer could not save the job settings."})
+                return
+            self.reply(200, {"saved": True})
+            return
         if action == "submission_capabilities":
             enabled = bool(terminal and getattr(self.server.connection_args, "submit_jobs", False))
             self.reply(200, {"version": 1, "scheduler": "farm22" if enabled else None,
-                             "recordLookup": enabled, "runtimePaths": enabled, "sessionJobs": enabled, "connectorVersion": 111})
+                             "recordLookup": enabled, "runtimePaths": enabled, "sessionJobs": enabled, "connectorVersion": 112})
             return
         if action in ("session_start", "session_status", "session_enqueue", "session_task_status",
                       "session_stop", "session_kill", "session_retry_source", "session_cancel_preview"):
