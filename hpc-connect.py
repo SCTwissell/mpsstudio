@@ -1501,7 +1501,7 @@ class FolderHandler(BaseHTTPRequestHandler):
             terminal = self.server.terminal is not None
             self.reply(200, {"connector": "mps-hpc", "ready": terminal or self.server.remote.process.poll() is None,
                              "picker": self.server.connection_args.browse, "terminal": terminal,
-                             "manualPairing": terminal, "connectorVersion": 116,
+                             "manualPairing": terminal, "autoStart": os.environ.get("MPS_CONNECTOR_AUTOSTART") == "1", "connectorVersion": 117,
                              "farm22Submission": bool(terminal and getattr(self.server.connection_args, "submit_jobs", False)),
                              "sessionJobs": bool(terminal and getattr(self.server.connection_args, "submit_jobs", False))})
             return
@@ -1565,7 +1565,7 @@ class FolderHandler(BaseHTTPRequestHandler):
         if action == "submission_capabilities":
             enabled = bool(terminal and getattr(self.server.connection_args, "submit_jobs", False))
             self.reply(200, {"version": 1, "scheduler": "farm22" if enabled else None,
-                             "recordLookup": enabled, "runtimePaths": enabled, "sessionJobs": enabled, "connectorVersion": 116})
+                             "recordLookup": enabled, "runtimePaths": enabled, "sessionJobs": enabled, "connectorVersion": 117})
             return
         if action in ("session_start", "session_status", "session_enqueue", "session_task_status",
                       "session_stop", "session_kill", "session_retry_source", "session_cancel_preview"):
@@ -1624,7 +1624,104 @@ class FolderHandler(BaseHTTPRequestHandler):
         self.send_result(request)
 
 
+AUTOSTART_LABEL = "io.github.sctwissell.mpsstudio.connector"
+AUTOSTART_URL = "https://sctwissell.github.io/mpsstudio/hpc-connect.py"
+
+
+def autostart_paths():
+    home = Path.home()
+    return (home / "Library" / "Application Support" / "MPsStudio" / "connector",
+            home / "Library" / "LaunchAgents" / (AUTOSTART_LABEL + ".plist"),
+            home / "Library" / "Logs" / "MPsStudio")
+
+
+def install_autostart(parser, args):
+    """v117: run this connector in the background now and at each login (per-user LaunchAgent)."""
+    import plistlib
+    import shutil
+    if sys.platform != "darwin":
+        parser.exit(1, "Automatic start works on a Mac only. Use the start-each-time command instead.\n")
+    if ORIGIN != "https://sctwissell.github.io" or PORT != 18733:
+        parser.exit(1, "Automatic start is for the public MPsStudio site only.\n")
+    if not args.terminal:
+        parser.exit(1, "Automatic start needs --terminal.\n")
+    folder, agent, logs = autostart_paths()
+    for path in (folder, agent.parent, logs):
+        path.mkdir(parents=True, exist_ok=True)
+    os.chmod(folder, 0o700)
+    script = folder / "hpc-connect.py"
+    script.write_bytes(Path(__file__).read_bytes())
+    os.chmod(script, 0o600)
+    python = shutil.which("python3") or sys.executable
+    options = ["--host", args.host, "--terminal", *(["--port", str(args.port)] if args.port else []),
+               *(["--scheduler-status", args.scheduler_status] if args.scheduler_status else []),
+               *(["--submit-jobs"] if args.submit_jobs else [])]
+    start = folder / "start.sh"
+    start.write_text(
+        "#!/bin/bash\n"
+        "# MPsStudio HPC connector, started at login. Turn it off in MPsStudio > Connect to HPC.\n"
+        "umask 077\n"
+        'folder="$HOME/Library/Application Support/MPsStudio/connector"\n'
+        "# Another connector already open (for example one started in Terminal): wait and check again.\n"
+        f"if /usr/bin/nc -z {LOCAL_HOST} {PORT} >/dev/null 2>&1; then sleep 60; exit 0; fi\n"
+        "# Use the current public connector; keep the last good copy when offline.\n"
+        f"if /usr/bin/curl -fsSL --max-time 30 {shlex.quote(AUTOSTART_URL + '?autostart=1')} -o \"$folder/hpc-connect.next\" &&\n"
+        f"   {shlex.quote(python)} -c 'import sys; compile(open(sys.argv[1]).read(), sys.argv[1], \"exec\")' \"$folder/hpc-connect.next\"; then\n"
+        '  mv -f "$folder/hpc-connect.next" "$folder/hpc-connect.py"\n'
+        "fi\n"
+        'rm -f "$folder/hpc-connect.next"\n'
+        f"exec {shlex.quote(python)} \"$folder/hpc-connect.py\" {' '.join(shlex.quote(item) for item in options)}\n")
+    os.chmod(start, 0o700)
+    log = logs / "connector.log"
+    log.touch(mode=0o600, exist_ok=True)
+    os.chmod(log, 0o600)
+    agent.write_bytes(plistlib.dumps({
+        "Label": AUTOSTART_LABEL,
+        "ProgramArguments": ["/bin/bash", str(start)],
+        "RunAtLoad": True,
+        "KeepAlive": True,
+        "ThrottleInterval": 30,
+        "StandardOutPath": str(log),
+        "StandardErrorPath": str(log),
+        "EnvironmentVariables": {"PATH": "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin",
+                                 "MPS_CONNECTOR_AUTOSTART": "1"},
+    }))
+    domain = f"gui/{os.getuid()}"
+    subprocess.run(["launchctl", "bootout", f"{domain}/{AUTOSTART_LABEL}"], capture_output=True)
+    for attempt in range(6):
+        result = subprocess.run(["launchctl", "bootstrap", domain, str(agent)], capture_output=True, text=True)
+        if result.returncode == 0:
+            break
+        time.sleep(1)
+    else:
+        parser.exit(1, f"Could not turn on automatic start. {result.stderr.strip()}\n")
+    print("Automatic start is on. The HPC connector now runs in the background and starts each time you log in "
+          "to this Mac, so you can close this Terminal window.", flush=True)
+    print("If an earlier connector is still open in another Terminal window, close it with Ctrl+C; "
+          "the background one takes over within a minute.", flush=True)
+    print("To turn it off, use Turn off automatic start in MPsStudio > Connect to HPC.", flush=True)
+
+
+def remove_autostart():
+    """v117: stop the background connector and remove the LaunchAgent and start script."""
+    folder, agent, logs = autostart_paths()
+    if sys.platform == "darwin":
+        subprocess.run(["launchctl", "bootout", f"gui/{os.getuid()}/{AUTOSTART_LABEL}"], capture_output=True)
+    agent.unlink(missing_ok=True)
+    for name in ("start.sh", "hpc-connect.py", "hpc-connect.next"):
+        (folder / name).unlink(missing_ok=True)
+    for path in (folder, folder.parent):
+        try:
+            path.rmdir()
+        except OSError:
+            pass
+    print("Automatic start is off. The background HPC connector has stopped and will not start at login.", flush=True)
+
+
 def main():
+    if sys.argv[1:] == ["--remove-autostart"]:
+        remove_autostart()
+        return
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--host", required=True, help="SSH login, for example user@login.cluster.edu")
     location = parser.add_mutually_exclusive_group(required=True)
@@ -1636,6 +1733,8 @@ def main():
                         help="Enable authenticated read-only status for workspace previews on Farm22")
     parser.add_argument("--submit-jobs", action="store_true",
                         help="Enable explicit submission of generated, validated MPsStudio jobs on Farm22")
+    parser.add_argument("--install-autostart", action="store_true",
+                        help="Mac: run this connector in the background now and at each login")
     args = parser.parse_args()
     if args.submit_jobs and (not args.terminal or not FARM22_HOST.fullmatch(args.host.rsplit("@", 1)[-1]) or "@" not in args.host):
         parser.error("Job submission requires --terminal and a user@Farm22 SSH destination.")
@@ -1647,6 +1746,9 @@ def main():
         parser.error("Enter a folder path.")
     if args.port is not None and not 1 <= args.port <= 65535:
         parser.error("The SSH port must be from 1 to 65535.")
+    if args.install_autostart:
+        install_autostart(parser, args)
+        return
 
     try:
         server = ThreadingHTTPServer((LOCAL_HOST, PORT), FolderHandler)
