@@ -854,6 +854,9 @@ def session_wire_reply(response, message):
     return reply
 
 
+LEARNING_REMOTE = 'import bisect\nimport fcntl\nimport json\nimport os\nfrom pathlib import Path\nimport pwd\nimport re\nimport secrets\nimport stat\nimport sys\nimport tempfile\nimport time\n\nLIMIT = 4 * 1024 * 1024\nROW_LIMIT = 64 * 1024\nMAX_ROWS = 20000\nRETRAIN_EVERY = 20\nKEY = re.compile(r"[^\\x00-\\x1f|]{0,120}\\|[^\\x00-\\x1f|]{1,80}\\Z")\nCODE = re.compile(r"[0-9a-f]{16}\\Z")\nROW_ID = re.compile(r"[0-9a-f]{16}\\Z")\nTOOLS = ("pen", "erase", "line")\n\n\ndef reply(value):\n    print("MPS_LEARNING " + json.dumps(value, separators=(",", ":")), flush=True)\n\n\ndef private(path):\n    info = path.lstat()\n    return stat.S_ISDIR(info.st_mode) and info.st_uid == os.geteuid() and not info.st_mode & 0o077\n\n\ndef number(value, low=0, high=1e12):\n    return type(value) in (int, float) and low <= value < high\n\n\ndef numbers(values, limit):\n    return isinstance(values, list) and len(values) <= limit and all(number(v) for v in values)\n\n\ndef clean_row(row, user):\n    if not isinstance(row, dict) or not set(row) <= {"kind", "key", "image", "noise", "kept", "pixelArea", "counts", "strokes", "app"}:\n        raise ValueError("row fields")\n    kind, key, image, app = row.get("kind"), row.get("key"), row.get("image"), row.get("app")\n    if (kind not in ("noise", "edit") or not isinstance(key, str) or not KEY.fullmatch(key)\n            or not isinstance(image, str) or not CODE.fullmatch(image) or type(app) is not int or not 1 <= app <= 9999):\n        raise ValueError("row identity")\n    out = {"kind": kind, "key": key, "image": image, "user": user, "app": app,\n           "at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}\n    if kind == "noise":\n        noise, kept, area = row.get("noise"), row.get("kept"), row.get("pixelArea")\n        if not numbers(noise, 5000) or not noise or not numbers(kept, 300) or not (area is None or number(area, 1e-9, 1e6)):\n            raise ValueError("noise row")\n        out.update(noise=noise, kept=kept, pixelArea=area)\n    else:\n        counts, strokes = row.get("counts"), row.get("strokes", [])\n        if (not isinstance(counts, dict) or not set(counts) <= {"pen", "erase", "line", "flag"}\n                or not all(type(v) is int and 0 <= v <= 100000 for v in counts.values())):\n            raise ValueError("edit counts")\n        if not isinstance(strokes, list) or len(strokes) > 4000:\n            raise ValueError("edit strokes")\n        for op in strokes:\n            if (not isinstance(op, dict) or set(op) != {"t", "w", "p"} or op["t"] not in TOOLS or not number(op["w"], 1e-3, 513)\n                    or not isinstance(op["p"], list) or not 1 <= len(op["p"]) <= 20000\n                    or not all(isinstance(pt, list) and len(pt) == 2 and all(number(v, -1e9, 1e9) for v in pt) for pt in op["p"])):\n                raise ValueError("edit stroke")\n        out.update(counts=counts, strokes=strokes)\n    if len(json.dumps(out)) > ROW_LIMIT:\n        raise ValueError("row size")\n    return out\n\n\ndef threshold(noise, kept):\n    # Same rule as the workspace: the cut that maximizes the mean of noise removed and other objects kept.\n    if not noise or not kept:\n        return None\n    n, k = sorted(noise), sorted(kept)\n    best = None\n    for cut in sorted(set(n) | set(k)):\n        removed = bisect.bisect_left(n, cut) / len(n)\n        kept_share = (len(k) - bisect.bisect_left(k, cut)) / len(k)\n        score = (removed + kept_share) / 2\n        if best is None or score > best["score"]:\n            best = {"cut": cut, "score": score, "removed": removed, "keptShare": kept_share}\n    return best\n\n\ndef train(rows):\n    groups = {}\n    for row in rows:\n        if row["kind"] != "noise":\n            continue\n        unit = "um2" if row.get("pixelArea") else "px2"\n        scale = row["pixelArea"] if unit == "um2" else 1\n        pool = groups.setdefault(row["key"], {}).setdefault(unit, {"noise": [], "kept": [], "images": set()})\n        pool["noise"] += [v * scale for v in row["noise"]]\n        pool["kept"] += [v * scale for v in row["kept"]]\n        pool["images"].add(row["image"])\n    model = {}\n    for key, pools in groups.items():\n        unit, pool = max(pools.items(), key=lambda item: (len(item[1]["images"]), item[0] == "um2"))\n        best = threshold(pool["noise"], pool["kept"]) if len(pool["images"]) >= 3 else None\n        if best and best["score"] >= .75 and best["cut"] > 0:\n            model[key] = {**best, "unit": unit, "images": len(pool["images"])}\n    return model\n\n\ndef atomic(path, value, lines=False):\n    fd, temp = tempfile.mkstemp(prefix=".write-", dir=path.parent)\n    try:\n        with os.fdopen(fd, "w", encoding="utf-8") as stream:\n            if lines:\n                stream.writelines(json.dumps(item, separators=(",", ":")) + "\\n" for item in value)\n            else:\n                json.dump(value, stream, separators=(",", ":"))\n            stream.flush()\n            os.fsync(stream.fileno())\n        os.replace(temp, path)\n    finally:\n        try:\n            os.unlink(temp)\n        except FileNotFoundError:\n            pass\n\n\ndef read_rows(path):\n    try:\n        with path.open(encoding="utf-8") as stream:\n            return [json.loads(line) for line in stream if line.strip()]\n    except FileNotFoundError:\n        return []\n\n\ndef read_model(path):\n    try:\n        value = json.loads(path.read_text(encoding="utf-8"))\n        return value if isinstance(value, dict) else {}\n    except (FileNotFoundError, ValueError):\n        return {}\n\n\ndef summary(rows, model):\n    images = len({row["image"] for row in rows})\n    trained = model.get("trainedImages", 0)\n    return {"rows": len(rows), "images": images, "trainedImages": trained,\n            "nextTraining": max(trained + RETRAIN_EVERY, RETRAIN_EVERY), "keys": model.get("keys", {}),\n            "trainedAt": model.get("trainedAt")}\n\n\ndef retrain(rows, path):\n    model = {"trainedImages": len({row["image"] for row in rows}), "trainedAt": int(time.time()), "keys": train(rows)}\n    atomic(path, model)\n    return model\n\n\ndef main(user):\n    if pwd.getpwuid(os.geteuid()).pw_name != user:\n        return reply({"state": "account-mismatch"})\n    request = json.loads(sys.stdin.read(LIMIT + 1))\n    action = request.get("action")\n    base = Path.home() / "github_cloud"\n    try:\n        if not private(base):\n            return reply({"state": "no-folder"})\n    except FileNotFoundError:\n        return reply({"state": "no-folder"})\n    os.umask(0o077)\n    store = base / "mpsstudio-learning"\n    store.mkdir(mode=0o700, exist_ok=True)\n    if not private(store):\n        return reply({"state": "no-folder"})\n    rows_path, model_path = store / "rows.jsonl", store / "model.json"\n    fd = os.open(store / ".lock", os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW, 0o600)\n    with os.fdopen(fd, "rb+") as lock:\n        fcntl.flock(lock.fileno(), fcntl.LOCK_EX)\n        rows, model = read_rows(rows_path), read_model(model_path)\n        if action == "learning_model":\n            return reply({"state": "ok", **summary(rows, model)})\n        if action == "learning_append":\n            incoming = request.get("rows")\n            if not isinstance(incoming, list) or not 1 <= len(incoming) <= 50:\n                return reply({"state": "invalid"})\n            try:\n                cleaned = [clean_row(row, user) for row in incoming]\n            except (ValueError, TypeError, KeyError) as error:\n                return reply({"state": "invalid", "reason": str(error)[:80]})\n            identity = lambda row: (row["user"], row["kind"], row["key"], row["image"])\n            replaced = {identity(row) for row in cleaned}\n            rows = [row for row in rows if identity(row) not in replaced]\n            for row in cleaned:\n                row["id"] = secrets.token_hex(8)\n            rows += cleaned\n            if len(rows) > MAX_ROWS:\n                return reply({"state": "full"})\n            atomic(rows_path, rows, lines=True)\n            images = len({row["image"] for row in rows})\n            if images >= model.get("trainedImages", 0) + RETRAIN_EVERY:\n                model = retrain(rows, model_path)\n            return reply({"state": "saved", "saved": len(cleaned), **summary(rows, model)})\n        if action == "learning_list":\n            listed = [dict({key: row.get(key) for key in ("id", "at", "user", "kind", "key", "image", "app", "pixelArea", "counts")},\n                           noise=len(row.get("noise", [])), kept=len(row.get("kept", [])), strokes=len(row.get("strokes", [])))\n                      for row in reversed(rows[-1000:])]\n            return reply({"state": "ok", "listed": listed, **summary(rows, model)})\n        if action == "learning_remove":\n            ids = request.get("ids")\n            if not isinstance(ids, list) or not 1 <= len(ids) <= 1000 or not all(isinstance(i, str) and ROW_ID.fullmatch(i) for i in ids):\n                return reply({"state": "invalid"})\n            drop = set(ids)\n            kept_rows = [row for row in rows if row.get("id") not in drop]\n            removed = len(rows) - len(kept_rows)\n            atomic(rows_path, kept_rows, lines=True)\n            if model:\n                model = retrain(kept_rows, model_path)\n            return reply({"state": "removed", "removed": removed, **summary(kept_rows, model)})\n    return reply({"state": "invalid"})\n\n\nif __name__ == "__main__":\n    try:\n        main(sys.argv[1])\n    except (OSError, ValueError, KeyError, TypeError, IndexError, RecursionError):\n        reply({"state": "unavailable"})\n'
+
+
 def packed_session_program(source):
     payload = base64.b64encode(zlib.compress(source.encode("utf-8")))
     return ("import base64,zlib;exec(compile(zlib.decompress(base64.b64decode("
@@ -868,6 +871,7 @@ def session_program(identity, start=False):
 # A preview can make several short calls on the same SSH connection. Only a
 # new allocation needs a copy of the static worker; the request is JSON on stdin.
 SESSION_START_ENTRY = packed_session_program(SESSION_CONTROL)
+LEARNING_ENTRY = packed_session_program(LEARNING_REMOTE)
 SESSION_POLL_ENTRY = packed_session_program(re.sub(r"^SESSION_WORKER_SOURCE = .+\n", "", SESSION_CONTROL, count=1, flags=re.MULTILINE))
 
 
@@ -1111,6 +1115,37 @@ class SSHTerminal:
         finally:
             with self.session_lock:
                 self.session_starting[key] = (self.session_starting[key][0], time.monotonic(), reply)
+
+    def learning_action(self, request):
+        # v127: shared learning rows in ~/github_cloud on the signed-in HPC account, over the open SSH connection.
+        account = source_check_account(self.args, request.get("identity"))
+        action = request.get("action")
+        allowed = {"learning_model": set(), "learning_list": set(), "learning_append": {"rows"}, "learning_remove": {"ids"}}
+        if not account or action not in allowed or set(request) != {"action", "identity"} | allowed[action]:
+            return {"state": "invalid"}
+        message = {key: request[key] for key in request if key != "identity"}
+        data = json.dumps(message, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+        if len(data) > DIRECT_LIMIT:
+            return {"state": "invalid"}
+        with self.lock:
+            master, socket = self.process, self.socket
+            if not master or master.poll() is not None or not socket or not os.path.exists(socket):
+                return {"state": "offline"}
+        options = [*ssh_options(self.args), "-T", "-S", socket, "-o", "ControlMaster=no",
+                   "-o", "BatchMode=yes", "-o", "ProxyCommand=false"]
+        program = "bash -lc " + shlex.quote(shlex.join(["python3", "-I", "-B", "-c", LEARNING_ENTRY, account[0]]))
+        try:
+            process = subprocess.run([*options, "--", self.args.host, program], input=data, capture_output=True, timeout=30)
+        except (OSError, subprocess.SubprocessError):
+            return {"state": "unavailable"}
+        lines = [line[len(b"MPS_LEARNING "):] for line in process.stdout.splitlines() if line.startswith(b"MPS_LEARNING ")]
+        if process.returncode or len(lines) != 1 or len(lines[0]) > DIRECT_LIMIT:
+            return {"state": "unavailable"}
+        try:
+            value = json.loads(lines[0])
+        except (ValueError, RecursionError):
+            return {"state": "unavailable"}
+        return value if isinstance(value, dict) else {"state": "unavailable"}
 
     def session_call(self, socket, identity, message, data, master=None):
         options = [*ssh_options(self.args), "-T", "-S", socket, "-o", "ControlMaster=no",
@@ -1501,7 +1536,7 @@ class FolderHandler(BaseHTTPRequestHandler):
             terminal = self.server.terminal is not None
             self.reply(200, {"connector": "mps-hpc", "ready": terminal or self.server.remote.process.poll() is None,
                              "picker": self.server.connection_args.browse, "terminal": terminal,
-                             "manualPairing": terminal, "autoStart": os.environ.get("MPS_CONNECTOR_AUTOSTART") == "1", "connectorVersion": 126,
+                             "manualPairing": terminal, "autoStart": os.environ.get("MPS_CONNECTOR_AUTOSTART") == "1", "connectorVersion": 127,
                              "farm22Submission": bool(terminal and getattr(self.server.connection_args, "submit_jobs", False)),
                              "sessionJobs": bool(terminal and getattr(self.server.connection_args, "submit_jobs", False))})
             return
@@ -1565,11 +1600,14 @@ class FolderHandler(BaseHTTPRequestHandler):
         if action == "submission_capabilities":
             enabled = bool(terminal and getattr(self.server.connection_args, "submit_jobs", False))
             self.reply(200, {"version": 1, "scheduler": "farm22" if enabled else None,
-                             "recordLookup": enabled, "runtimePaths": enabled, "sessionJobs": enabled, "connectorVersion": 126})
+                             "recordLookup": enabled, "runtimePaths": enabled, "sessionJobs": enabled, "connectorVersion": 127})
             return
         if action in ("session_start", "session_status", "session_enqueue", "session_task_status",
                       "session_stop", "session_kill", "session_retry_source", "session_cancel_preview"):
             self.reply(200, terminal.session_action(request) if terminal else {"state": "unverified"})
+            return
+        if action in ("learning_model", "learning_list", "learning_append", "learning_remove"):
+            self.reply(200, terminal.learning_action(request) if terminal else {"state": "offline"})
             return
         if action == "workspace_submit_record":
             self.reply(200, terminal.direct_job_record(request) if terminal else {"state": "unverified"})
