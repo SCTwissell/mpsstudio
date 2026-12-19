@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Workspace</title>
+<style>html{color-scheme:dark}body{background:#111615;color:#cad7d1;font:15px/1.5 system-ui;margin:12vh 8vw}a,button{color:#a6d7bf}button{font:inherit;background:transparent;border:1px solid #526159;border-radius:6px;padding:4px 12px;cursor:pointer}a{margin-left:.7em}progress{display:block;width:min(95%,12rem);height:7px;margin:.75rem 0;accent-color:#ff9f43}[hidden]{display:none!important}</style></head>
+<body><main><p role="status" id="status">Opening the latest version of Workspace…</p><progress id="opening" aria-label="Opening Workspace"></progress><button type="button" id="retry" hidden>Refresh</button>
+<a id="fallback" href="MPsStudio-v240-ed744c63d18d.html" hidden>Open last known version (v240)</a>
+<noscript>Enable JavaScript to open Workspace.</noscript></main>
+<script>window.__MPS_BUILD={id:"ed744c63d18d",built:"2026-12-19",kind:"preview",ver:"240"};
+(async()=>{
+  const base=new URL('./',location.href);
+  const status=document.getElementById('status'),opening=document.getElementById('opening'),retry=document.getElementById('retry'),fallback=document.getElementById('fallback');
+  const publicSite=base.href==='https://sctwissell.github.io/mpsstudio/';
+  const fileFor=(version,build)=>'MPsStudio-v'+version+'-'+build+'.html';
+  const knownVersion=Number(window.__MPS_BUILD.ver);
+  const knownFile=fileFor(knownVersion,window.__MPS_BUILD.id);
+
+  function fresh(url){
+    url.searchParams.set('check',Date.now().toString(36));
+    return url;
+  }
+  async function readRelease(url,timeout){
+    const response=await fetch(fresh(url),{cache:'no-store',signal:AbortSignal.timeout(timeout)});
+    if(!response.ok)throw Error('Release list unavailable');
+    const j=await response.json();
+    if(!Number.isSafeInteger(j.version)||j.version<1||!/^[a-f0-9]{8,64}$/.test(j.build)||
+        j.file!==fileFor(j.version,j.build)||!/^\d{4}-\d{2}-\d{2}$/.test(j.date))throw Error('Invalid release list');
+    return j;
+  }
+  async function available(file){
+    try{
+      const response=await fetch(fresh(new URL(file,base)),{
+        method:'HEAD',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(3000)
+      });
+      return response.ok;
+    }catch{return false;}
+  }
+  async function latestPublic(){
+    const pages=readRelease(new URL('latest.json',base),3500);
+    if(!publicSite)return (await pages).file;
+    const git=readRelease(new URL('https://raw.githubusercontent.com/SCTwissell/mpsstudio/public-release/latest.json'),2500);
+    const sources=await Promise.allSettled([pages,git]);
+    const candidates=sources.flatMap(source=>source.status==='fulfilled'&&source.value.version>=knownVersion?[source.value]:[]);
+    candidates.push({version:knownVersion,file:knownFile});
+    candidates.sort((a,b)=>b.version-a.version);
+    for(const file of new Set(candidates.map(release=>release.file))){
+      if(await available(file))return file;
+    }
+    throw Error('Published release unavailable');
+  }
+  function releaseURL(file){
+    const target=new URL(file,base),params=new URLSearchParams(location.search);
+    params.delete('v');params.delete('mps-refresh');
+    target.search=params.toString();target.hash=location.hash;return target;
+  }
+  fallback.href=releaseURL(knownFile).href;
+  async function openLatest(){
+    retry.disabled=true;opening.hidden=false;status.textContent='Checking for the latest published version…';
+    try{location.replace(releaseURL(await latestPublic()).href);}
+    catch{status.textContent='Couldn’t check for updates. Try again or open the last known version.';retry.hidden=false;fallback.hidden=false;opening.hidden=true;}
+    finally{retry.disabled=false;}
+  }
+  retry.onclick=openLatest;await openLatest();
+})();</script></body></html>
