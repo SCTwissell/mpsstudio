@@ -1,0 +1,5 @@
+{
+  "mcpServers": {
+    "workspace": { "command": "/bin/sh", "args": ["./start.sh"], "cwd": "." }
+  }
+}
